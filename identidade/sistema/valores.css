@@ -1,0 +1,122 @@
+/* Caramelo: valores. As peças só usam estes nomes, nunca uma cor ou medida escrita direto.
+   O teste testes/test_sistema.py confere as cores com as do app e o contraste de cada par. */
+
+:root {
+  /* Fixos: não mudam à noite */
+  --pelo: #DB9A50;
+  --orelha: #A9652A;
+  --focinho: #FBEBD0;
+  --nariz: #2B1A0F;
+  --grifo-amarelo: #FFE45C;
+  --grifo-verde: #A5EC8F;
+  --grifo-azul: #8FDCF5;
+  --grifo-rosa: #FFB3D1;
+  --grifo-laranja: #FFC27A;
+
+  /* Letras */
+  --letra: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --letra-codigo: Consolas, ui-monospace, monospace;
+  --tam-titulo-1: clamp(2.125rem, 1.35rem + 3.3vw, 3.5rem);
+  --tam-titulo-2: clamp(1.625rem, 1.35rem + 1.2vw, 2.125rem);
+  --tam-titulo-3: 1.3125rem;
+  --tam-destaque: 1.25rem;
+  --tam-corpo: 1.0625rem;
+  --tam-miudo: 0.9375rem;
+  --linha-titulo: 1.12;
+  --linha-corpo: 1.6;
+  --largura-leitura: 65ch;
+
+  /* Espaço: múltiplos de 4 */
+  --esp-1: 0.25rem;
+  --esp-2: 0.5rem;
+  --esp-3: 0.75rem;
+  --esp-4: 1rem;
+  --esp-5: 1.5rem;
+  --esp-6: 2rem;
+  --esp-7: 3rem;
+  --esp-8: 4rem;
+  --esp-9: 6rem;
+  --margem: clamp(1.25rem, 5vw, 3rem);
+  --largura-pagina: 70rem;
+
+  /* Cantos, os mesmos do app */
+  --canto-p: 4px;
+  --canto-m: 6px;
+  --canto-g: 9px;
+
+  /* Traço e movimento */
+  --traco: 1px;
+  --traco-forte: 2px;
+  --tempo-curto: 120ms;
+  --tempo-grifo: 600ms;
+  --curva: cubic-bezier(.2, .7, .2, 1);
+}
+
+:root, [data-tema="dia"] {
+  color-scheme: light;
+  --cor-pagina: #FFFEFC;
+  --cor-painel: #FAF6F0;
+  --cor-faixa: #F5DDBB;
+  --cor-campo: #FFFFFF;
+  --cor-borda: #E8DDCE;
+  --cor-contorno: #9C866C;
+  --cor-texto: #2B1A0F;
+  --cor-fraco: #76563A;
+  --cor-linha: #A9652A;
+  --cor-realce: #DB9A50;
+  --cor-realce-passa: #E3AC67;
+  --cor-realce-aperta: #CF8C42;
+  --cor-sobre-realce: #2B1A0F;
+  --cor-passa: #F8F0E4;
+  --cor-marcado: #F7E8D3;
+  --cor-alerta: #B3261E;
+  --cor-dobra: #A9652A;
+}
+
+/* À noite: cinza com leve azul, sem marrom. Os dois blocos abaixo precisam ser iguais; o teste confere. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema]) {
+    color-scheme: dark;
+    --cor-pagina: #0F1115;
+    --cor-painel: #15181D;
+    --cor-faixa: #1B1E24;
+    --cor-campo: #262A32;
+    --cor-borda: #343A45;
+    --cor-contorno: #757D8B;
+    --cor-texto: #E8EAED;
+    --cor-fraco: #A3AAB6;
+    --cor-linha: #E8AE68;
+    --cor-realce: #DB9A50;
+    --cor-realce-passa: #E3AC67;
+    --cor-realce-aperta: #CF8C42;
+    --cor-sobre-realce: #2B1A0F;
+    --cor-passa: #282D36;
+    --cor-marcado: #2E3440;
+    --cor-alerta: #FF9C8C;
+    --cor-dobra: #DB9A50;
+  }
+}
+[data-tema="noite"] {
+  color-scheme: dark;
+  --cor-pagina: #0F1115;
+  --cor-painel: #15181D;
+  --cor-faixa: #1B1E24;
+  --cor-campo: #262A32;
+  --cor-borda: #343A45;
+  --cor-contorno: #757D8B;
+  --cor-texto: #E8EAED;
+  --cor-fraco: #A3AAB6;
+  --cor-linha: #E8AE68;
+  --cor-realce: #DB9A50;
+  --cor-realce-passa: #E3AC67;
+  --cor-realce-aperta: #CF8C42;
+  --cor-sobre-realce: #2B1A0F;
+  --cor-passa: #282D36;
+  --cor-marcado: #2E3440;
+  --cor-alerta: #FF9C8C;
+  --cor-dobra: #DB9A50;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --tempo-curto: 0ms; --tempo-grifo: 0ms; }
+}

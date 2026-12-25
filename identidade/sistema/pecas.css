@@ -1,0 +1,160 @@
+/* Caramelo: peças. Só usa os nomes de valores.css. */
+
+/* ---------------------------------------------------------------- base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--esp-6); }
+body { margin: 0; }
+body, [data-tema] { background: var(--cor-pagina); color: var(--cor-texto); }
+body { font: 400 var(--tam-corpo) / var(--linha-corpo) var(--letra); }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+h1, h2, h3 { font-weight: 700; line-height: var(--linha-titulo); text-wrap: balance; }
+p, li { text-wrap: pretty; }
+h1 { font-size: var(--tam-titulo-1); letter-spacing: -.015em; }
+h2 { font-size: var(--tam-titulo-2); letter-spacing: -.01em; }
+h3 { font-size: var(--tam-titulo-3); line-height: 1.25; }
+img, svg { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
+:focus-visible { outline: var(--traco-forte) solid var(--cor-linha); outline-offset: 3px; border-radius: var(--canto-p); }
+
+a { color: inherit; text-decoration: underline var(--cor-linha) var(--traco-forte); text-underline-offset: .22em; }
+a:hover { text-decoration-thickness: 3px; }
+
+.area { max-width: calc(var(--largura-pagina) + 2 * var(--margem)); margin-inline: auto; padding-inline: var(--margem); }
+.secao { padding-block: clamp(var(--esp-7), 8vw, var(--esp-9)); }
+.secao--painel { background: var(--cor-painel); }
+.secao--faixa { background: var(--cor-faixa); }
+.pilha > * + * { margin-top: var(--esp-4); }
+.grade { display: grid; gap: var(--esp-6) var(--esp-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.destaque { font-size: var(--tam-destaque); max-width: 48ch; }
+.miudo { font-size: var(--tam-miudo); color: var(--cor-fraco); }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- pular para o conteúdo */
+.pular { position: absolute; left: var(--esp-4); top: -6rem; z-index: 2; background: var(--cor-campo); padding: var(--esp-3) var(--esp-4); border-radius: var(--canto-m); }
+.pular:focus { top: var(--esp-3); }
+
+/* ---------------------------------------------------------------- ícone */
+.icone { width: 1.375rem; height: 1.375rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------------------------------------------------------- logotipo */
+.logo { display: inline-flex; vertical-align: top; align-items: center; gap: .55em; font-size: 1rem; text-decoration: none; color: var(--cor-texto); }
+.logo__cao { width: 2.25em; height: 2.25em; }
+.logo__nome { height: 1.35em; width: auto; fill: currentColor; }
+.logo--grande { font-size: 1.75rem; }
+
+/* ---------------------------------------------------------------- botão */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2);
+  min-height: 2.75rem; padding: var(--esp-2) var(--esp-4);
+  font: 700 var(--tam-corpo) / 1.2 var(--letra); text-align: center; text-decoration: none; cursor: pointer;
+  color: var(--cor-texto); background: var(--cor-campo);
+  border: var(--traco) solid var(--cor-contorno); border-radius: var(--canto-m);
+  transition: background var(--tempo-curto) var(--curva);
+}
+.botao:hover { background: var(--cor-passa); }
+.botao:active { background: var(--cor-marcado); }
+.botao[aria-pressed="true"] { background: var(--cor-marcado); border-color: var(--cor-linha); }
+.botao:focus-visible { border-radius: var(--canto-m); }
+.botao--principal { color: var(--cor-sobre-realce); background: var(--cor-realce); border-color: transparent; }
+.botao--principal:hover { background: var(--cor-realce-passa); }
+.botao--principal:active { background: var(--cor-realce-aperta); }
+.botao--grande { min-height: 3.5rem; padding: var(--esp-3) var(--esp-5); font-size: var(--tam-destaque); border-radius: var(--canto-g); }
+
+/* ---------------------------------------------------------------- grifo */
+.grifo {
+  --cor-grifo: var(--grifo-amarelo);
+  color: var(--nariz); padding: .02em .14em; margin-inline: -.04em;
+  background: linear-gradient(var(--cor-grifo), var(--cor-grifo)) no-repeat 0 0 / 100% 100%;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.grifo--verde { --cor-grifo: var(--grifo-verde); }
+.grifo--azul { --cor-grifo: var(--grifo-azul); }
+.grifo--rosa { --cor-grifo: var(--grifo-rosa); }
+.grifo--laranja { --cor-grifo: var(--grifo-laranja); }
+.grifo--passa { animation: grifar var(--tempo-grifo) var(--curva) .3s backwards; }
+@keyframes grifar { from { background-size: 0 100%; color: var(--cor-texto); } }
+
+/* ---------------------------------------------------------------- folha */
+.folha { background: var(--cor-painel); border: var(--traco) solid var(--cor-borda); border-radius: var(--canto-g); padding: var(--esp-5); }
+.folha--orelha {
+  --dobra: 2.75rem;
+  position: relative; background: var(--cor-faixa); border-color: transparent; border-radius: 0;
+  padding: var(--esp-6); padding-right: calc(var(--dobra) + var(--esp-4));
+  clip-path: polygon(0 0, calc(100% - var(--dobra)) 0, 100% var(--dobra), 100% 100%, 0 100%);
+}
+.folha--orelha::after {
+  content: ""; position: absolute; top: -1px; right: -1px; width: var(--dobra); height: var(--dobra);
+  background: var(--cor-dobra); border-bottom-left-radius: 32%;
+}
+
+/* ---------------------------------------------------------------- aviso */
+.aviso { display: flex; gap: var(--esp-3); background: var(--cor-marcado); border: var(--traco) solid var(--cor-borda); border-radius: var(--canto-g); padding: var(--esp-4); }
+.aviso > .icone { margin-top: .15em; color: var(--cor-linha); }
+.aviso--alerta { border-color: var(--cor-alerta); }
+.aviso--alerta > .icone { color: var(--cor-alerta); }
+.aviso__titulo { font-weight: 700; }
+
+/* ---------------------------------------------------------------- recurso */
+.recurso { display: grid; align-content: start; grid-template-columns: auto 1fr; gap: var(--esp-1) var(--esp-3); }
+.recurso > .icone { width: 1.75rem; height: 1.75rem; color: var(--cor-linha); }
+.recurso > p { grid-column: 2; color: var(--cor-fraco); }
+
+/* ---------------------------------------------------------------- passos */
+.passos { list-style: none; padding: 0; counter-reset: passo; display: grid; gap: var(--esp-5); }
+.passos > li { counter-increment: passo; display: grid; grid-template-columns: 2.5rem 1fr; }
+.passos > li::before { content: counter(passo); font-weight: 700; font-size: var(--tam-titulo-2); line-height: 1; color: var(--cor-linha); }
+.passos > li > * { grid-column: 2; }
+.passos p { color: var(--cor-fraco); }
+
+/* ---------------------------------------------------------------- pergunta */
+.pergunta { border-top: var(--traco) solid var(--cor-borda); }
+.pergunta:last-child { border-bottom: var(--traco) solid var(--cor-borda); }
+.pergunta > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); min-height: 3.25rem; padding-block: var(--esp-3); font-weight: 700; cursor: pointer; list-style: none; }
+.pergunta > summary::-webkit-details-marker { display: none; }
+.pergunta > summary:hover { color: var(--cor-linha); }
+.pergunta > summary > .icone { transition: transform var(--tempo-curto) var(--curva); }
+.pergunta[open] > summary > .icone { transform: rotate(180deg); }
+.pergunta > :not(summary) { max-width: var(--largura-leitura); padding-bottom: var(--esp-4); }
+
+/* ---------------------------------------------------------------- tela do app, com o cachorro apoiado */
+.tela { position: relative; }
+.tela--cao { padding-top: clamp(4rem, 11vw, 7rem); }
+.tela__cao { position: absolute; top: 0; right: 6%; width: clamp(5.2rem, 14.2vw, 9.1rem); }
+.tela img { position: relative; width: 100%; height: auto; border: var(--traco) solid var(--cor-contorno); border-radius: var(--canto-g); }
+.tela figcaption { margin-top: var(--esp-3); font-size: var(--tam-miudo); color: var(--cor-fraco); }
+
+/* ---------------------------------------------------------------- código para copiar */
+.codigo { display: flex; align-items: center; gap: var(--esp-3); background: var(--cor-painel); border: var(--traco) solid var(--cor-borda); border-radius: var(--canto-g); padding: var(--esp-3); }
+.codigo code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 400 var(--tam-miudo) / 1.5 var(--letra-codigo); }
+.codigo .botao { font-size: var(--tam-miudo); }
+
+/* ---------------------------------------------------------------- topo e rodapé */
+.topo > .area { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-5); padding-block: var(--esp-4); }
+.menu { display: flex; flex-wrap: wrap; gap: 0 var(--esp-5); list-style: none; padding: 0; }
+.menu a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration-color: transparent; }
+.menu a:hover, .menu a[aria-current] { text-decoration-color: var(--cor-linha); }
+.menu a[aria-current] { font-weight: 700; }
+.rodape { border-top: var(--traco) solid var(--cor-borda); padding-block: var(--esp-6); font-size: var(--tam-miudo); color: var(--cor-fraco); }
+.rodape > .area { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-3) var(--esp-6); align-items: center; }
+
+/* ---------------------------------------------------------------- abertura */
+.abertura { padding-top: clamp(var(--esp-6), 6vw, var(--esp-8)); }
+.abertura__acao { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3) var(--esp-4); margin-top: var(--esp-5); }
+.abertura .tela { margin-top: var(--esp-5); }
+
+/* O Caramelo só roda no Windows: em tela de toque pequena, o botão de baixar dá lugar ao de enviar. */
+@media (max-width: 48rem) and (pointer: coarse) { .so-computador { display: none !important; } }
+@media (min-width: 48.01rem), (pointer: fine), (pointer: none) { .so-celular { display: none !important; } }
+@media (max-width: 40rem) {
+  .botao--grande { width: 100%; font-size: var(--tam-corpo); }
+  .folha--orelha { padding: var(--esp-5); padding-top: calc(var(--dobra) + var(--esp-2)); }
+  .codigo { flex-direction: column; align-items: stretch; }
+}
+
+/* Alto contraste do Windows: as cores somem, então as bordas aparecem. */
+@media (forced-colors: active) {
+  .folha--orelha { clip-path: none; border-color: CanvasText; }
+  .folha--orelha::after { display: none; }
+  .botao--principal { border-color: ButtonText; }
+  .grifo { forced-color-adjust: none; }
+}

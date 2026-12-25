@@ -1,0 +1,52 @@
+<!--
+titulo: Ajuda: instalar e usar o Caramelo
+descricao: Como instalar o Caramelo, o que fazer se o Windows mostrar um alerta e respostas para as dúvidas mais comuns.
+-->
+<header class="titulo"><div class="area">
+  <div><h1>Ajuda</h1><p class="destaque">Instalar, entender o alerta do Windows e tirar dúvidas.</p></div>
+  <svg aria-hidden="true"><use href="#cao-lendo"/></svg>
+</div></header>
+<div class="area texto texto--indice">
+<nav class="indice" aria-label="Nesta página"><ul>
+  <li><a href="#instalar">Instalar</a></li>
+  <li><a href="#alerta">O Windows mostrou um alerta?</a></li>
+  <li><a href="#conferir">Conferir o arquivo</a></li>
+  <li><a href="#perguntas">Perguntas</a></li>
+  <li><a href="#erro">Avisar um erro</a></li>
+</ul></nav>
+<div class="corpo">
+<section id="instalar"><h2>Instalar</h2>
+  <ol class="passos">
+    <li><h3>Baixe o instalador</h3><p>Use só este site ou a <a href="{{versoes}}">página do projeto no GitHub</a>.</p></li>
+    <li><h3>Abra o arquivo</h3><p>Ele não pede administrador.</p></li>
+    <li><h3>Siga as telas</h3><p>No fim, você pode escolher o Caramelo como leitor padrão de PDF.</p></li>
+  </ol>
+</section>
+<section id="alerta"><h2>O Windows mostrou um alerta?</h2>
+  <p>É esperado. O instalador ainda não tem assinatura digital, e o Windows avisa quando não reconhece quem fez um programa.</p>
+  <div class="aviso aviso--alerta"><svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg><div><p class="aviso__titulo">Continue só se você baixou daqui ou do GitHub do projeto</p><p>Se o arquivo veio de outro lugar, apague e baixe de novo.</p></div></div>
+  <ol class="passos">
+    <li><h3>Clique em "Mais informações"</h3><p>Fica na tela "O Windows protegeu o computador".</p></li>
+    <li><h3>Clique em "Executar assim mesmo"</h3><p>A instalação começa.</p></li>
+  </ol>
+  <h3>Se não aparecer essa opção</h3>
+  <p>O Controle Inteligente de Aplicativos do Windows 11 pode estar bloqueando o app. Não recomendamos desligar essa proteção só para instalar o Caramelo.</p>
+</section>
+<section id="conferir"><h2>Conferir o arquivo</h2>
+  <p>Opcional. Serve para saber se o arquivo chegou inteiro. No PowerShell, rode o comando e compare o resultado com o código abaixo.</p>
+  <div class="codigo"><code id="comando">Get-FileHash "$HOME\Downloads\Caramelo-{{versao}}.exe"</code><button class="botao" type="button" data-copiar="comando" hidden><svg class="icone" aria-hidden="true"><use href="#i-copiar"/></svg><span data-rotulo aria-live="polite">Copiar</span></button></div>
+  <p class="miudo">SHA-256 da versão {{versao}}</p>
+  <div class="codigo"><code id="soma">{{soma}}</code></div>
+</section>
+<section id="perguntas"><h2>Perguntas</h2>
+  <div class="perguntas">
+{{perguntas}}
+  </div>
+</section>
+<section id="erro"><h2>Avisar um erro</h2>
+  <p>Conte a versão, que aparece no fim do menu do Caramelo, e o que você fez antes do erro. Não envie PDFs com dados pessoais.</p>
+  <p><a class="botao" href="{{erros}}">Avisar no GitHub</a></p>
+  <p>Não tem conta no GitHub? Escreva para {{email}}.</p>
+  <p>Achou uma falha de segurança? <a href="{{seguranca}}">Use o caminho reservado</a>.</p>
+</section>
+</div></div>

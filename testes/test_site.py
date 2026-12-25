@@ -1,0 +1,135 @@
+"""O site gerado: links certos, nada de fora, textos iguais aos aprovados, e nenhuma troca quando algo falha."""
+import html
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ / "site"))
+import gerar  # noqa: E402
+
+VERSAO = {"tamanho": "55 MB", "tamanho_completo": "244 MB", "soma": "a" * 64}
+
+
+@pytest.fixture(scope="module")
+def pronto(tmp_path_factory):
+    """O site montado uma vez só: converter as imagens é a parte demorada."""
+    d = tmp_path_factory.mktemp("pronto") / "site"
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(gerar, "EMAIL", "projeto@exemplo.com")
+        m.setattr(gerar, "DOMINIO_LIGADO", True)
+        m.setattr(gerar, "versao", lambda publicar: VERSAO)
+        gerar.gerar(d, True)
+    return d
+
+
+@pytest.fixture
+def site(app, pronto, tmp_path, monkeypatch):
+    monkeypatch.setattr(gerar, "EMAIL", "projeto@exemplo.com")
+    monkeypatch.setattr(gerar, "DOMINIO_LIGADO", True)
+    monkeypatch.setattr(gerar, "versao", lambda publicar: VERSAO)
+    return Path(shutil.copytree(pronto, tmp_path / "site"))
+
+
+def test_pronto_para_publicar(site):
+    assert not gerar.conferir(site)
+    assert (site / "CNAME").read_text("utf-8").strip() == "pdfcaramelo.com.br"
+    inicio, ajuda, erro = ((site / n).read_text("utf-8") for n in ("index.html", "ajuda/index.html", "404.html"))
+    assert f'{gerar.CODIGO}/releases/download/v{gerar.VERSAO}/Caramelo-{gerar.VERSAO}.exe"' in inicio
+    assert "noindex" not in inicio + ajuda and "noindex" in erro
+    assert "mailto:projeto@exemplo.com" in ajuda and VERSAO["soma"] in ajuda
+    assert not re.findall(r'(?:href|src|srcset)="(?!/|#|https://|mailto:)', erro)  # a página de erro abre em qualquer endereço
+
+
+def test_antes_de_ligar_o_dominio(app, tmp_path, monkeypatch):
+    """Sem CNAME, para o GitHub não mandar ninguém a um endereço que ainda não abre; e fora dos buscadores."""
+    monkeypatch.setattr(gerar, "DOMINIO_LIGADO", False)
+    monkeypatch.setattr(gerar, "versao", lambda publicar: VERSAO)
+    d = tmp_path / "docs"
+    gerar.gerar(d, True)
+    assert not (d / "CNAME").exists()
+    assert all("noindex" in f.read_text("utf-8") for f in d.rglob("*.html"))
+    assert 'href="/caramelo/estilo.css' in (d / "404.html").read_text("utf-8")
+
+
+def test_nada_de_fora(site):
+    for f in site.rglob("*.html"):
+        t = f.read_text("utf-8")
+        assert gerar.CSP in t
+        assert not [x for x in re.findall(r'<(?:script|img|source|link)[^>]*(?:src|srcset|href)="(https?:[^"]+)', t) if x != f"{gerar.SITE}/{gerar.PAGINAS.get({'index.html': 'inicio'}.get(f.relative_to(site).as_posix(), f.parent.name), '')}"]
+    assert "http" not in (site / "estilo.css").read_text("utf-8")
+
+
+@pytest.mark.parametrize("antes, depois, aviso", [
+    ('href="ajuda/#alerta"', 'href="ajuda/#nada"', "não existe o trecho"), ('href="novidades/"', 'href="novidade/"', "não existe novidade/"),
+    (' alt="O Caramelo', ' data-x="O Caramelo', "sem texto alternativo"), ("<h3>Páginas", "<h1>Páginas", "títulos"),
+    ('src="site.js', 'src="https://exemplo.com/a.js', "carrega ou aponta"), ("<main ", '<main style="color:red" ', "bloqueia")])
+def test_conferencia_acha_o_erro(site, antes, depois, aviso):
+    f = site / "index.html"
+    t = f.read_text("utf-8")
+    assert antes in t
+    f.write_text(t.replace(antes, depois, 1), "utf-8")
+    assert any(aviso in e for e in gerar.conferir(site))
+
+
+def test_falha_nao_troca_o_site(site, monkeypatch):
+    antes = {f: f.read_bytes() for f in site.rglob("*") if f.is_file()}
+    monkeypatch.setattr(gerar, "conferir", lambda d: ["algo errado"])
+    with pytest.raises(gerar.Parar):
+        gerar.gerar(site, True)
+    monkeypatch.setattr(gerar, "EMAIL", "")
+    with pytest.raises(gerar.Parar, match="e-mail"):
+        gerar.gerar(site, True)
+    assert antes == {f: f.read_bytes() for f in site.rglob("*") if f.is_file()}
+
+
+def test_nao_apaga_pasta_que_nao_e_o_site(app, tmp_path, monkeypatch):
+    monkeypatch.setattr(gerar, "versao", lambda publicar: VERSAO)
+    d = tmp_path / "docs"
+    d.mkdir()
+    (d / "meu.txt").write_text("importante")
+    with pytest.raises(gerar.Parar, match="não parece ser o site"):
+        gerar.gerar(d, False)
+    assert (d / "meu.txt").read_text() == "importante"
+
+
+def test_letras_abrem(site, app):
+    from PySide6.QtGui import QFontDatabase
+    for f in (site / "letras").glob("*.woff"):
+        n = QFontDatabase.addApplicationFont(str(f))
+        assert n < 0 or QFontDatabase.applicationFontFamilies(n)  # nem todo Qt lê WOFF; o tamanho e as tabelas são conferidos abaixo
+        import struct
+        import zlib
+        b = f.read_bytes()
+        assert struct.unpack(">I", b[8:12])[0] == len(b)
+        for i in range(struct.unpack(">H", b[12:14])[0]):
+            _, ini, z, tam, _ = struct.unpack(">4sIIII", b[44 + 20 * i:64 + 20 * i])
+            assert len(b[ini:ini + z] if z == tam else zlib.decompress(b[ini:ini + z])) == tam
+
+
+def test_textos_sao_os_aprovados(site):
+    """Cada frase das páginas está em TEXTOS.md."""
+    junto = lambda s: re.sub(r"[^\w]", "", s).lower()  # noqa: E731
+    doc = (RAIZ / "site" / "TEXTOS.md").read_text("utf-8").split("\n## Notas")[0]
+    for a, b in (("{1.1.0}", gerar.VERSAO), ("{55 MB}", "55 MB"), ("{244 MB}", "244 MB"), ("{e-mail do projeto}", "projeto@exemplo.com"), ("{código}", VERSAO["soma"])):
+        doc = doc.replace(a, b)
+    doc = junto(re.sub(r"\d+\. (?=\*\*)", "", doc))
+    faltam = []
+    for f in site.rglob("*.html"):
+        t = html.unescape(re.search(r"<main.*?</main>", f.read_text("utf-8"), re.S)[0])
+        if f.parent.name == "novidades":
+            t = t.split('<div class="corpo">')[0]
+        faltam += [b.strip() for b in re.split(r"</?(?:p|h1|h2|h3|h4|li|td|th|button|summary|br|span|div|section|legend|label|ul|code)\b[^>]*>", t)
+                   if len(junto(re.sub(r"<[^>]+>", "", b))) > 3 and junto(re.sub(r"<[^>]+>", "", b)) not in doc]
+    assert [x for x in faltam if "Cor do marca-texto" not in x] == []
+
+
+def test_marca_texto_e_nao_grifo(site):
+    """Palavra escolhida pelo dono: o site diz marca-texto."""
+    for f in site.rglob("*.html"):
+        t = re.sub(r"<svg.*?</svg>", "", f.read_text("utf-8"), flags=re.S)
+        visivel = re.sub(r"<[^>]+>", " ", t) + " ".join(re.findall(r'(?:alt|content|title|aria-label)="([^"]*)"', t))
+        assert not re.search(r"grif", visivel, re.I), f

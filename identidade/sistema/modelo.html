@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system do Caramelo</title>
+<link rel="icon" href="../caramelo.svg">
+<link rel="stylesheet" href="letras.css">
+<link rel="stylesheet" href="valores.css">
+<link rel="stylesheet" href="pecas.css">
+<style>
+/* Só desta página de consulta */
+.consulta { display: grid; gap: var(--esp-8); padding-block: var(--esp-7); }
+.consulta > section { display: grid; gap: var(--esp-5); min-width: 0; }
+.consulta > section > p, .consulta article > p { max-width: var(--largura-leitura); }
+article { display: grid; gap: var(--esp-3); min-width: 0; padding-top: var(--esp-5); border-top: 1px solid var(--cor-borda); }
+.rolar { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: var(--tam-miudo); }
+th, td { text-align: left; padding: var(--esp-2) var(--esp-4) var(--esp-2) 0; border-bottom: 1px solid var(--cor-borda); vertical-align: middle; }
+th { font-weight: 400; } thead th { font-weight: 700; }
+code { font-family: var(--letra-codigo); font-size: .92em; } p > code { white-space: nowrap; }
+.amostra { display: inline-block; width: 2.5rem; height: 1.5rem; margin-right: var(--esp-2); vertical-align: middle; border: 1px solid var(--cor-contorno); border-radius: var(--canto-p); }
+.exemplo { border: 1px dashed var(--cor-contorno); border-radius: var(--canto-g); padding: var(--esp-5); min-width: 0; }
+.codigo-fonte { font-size: var(--tam-miudo); min-width: 0; } .codigo-fonte summary { cursor: pointer; color: var(--cor-fraco); min-height: 1.75rem; }
+pre { margin: 0; overflow-x: auto; background: var(--cor-painel); border: 1px solid var(--cor-borda); border-radius: var(--canto-g); padding: var(--esp-4); line-height: 1.5; }
+.lista { list-style: none; padding: 0; display: grid; gap: var(--esp-2) var(--esp-4); }
+.lista li { display: flex; align-items: center; gap: var(--esp-3); } .lista code { min-width: 6rem; }
+.lista--icones { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.barra { height: 1rem; background: var(--cor-realce); }
+.caes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--esp-4); }
+.caes figure { background: var(--cor-painel); padding: var(--esp-4); border-radius: var(--canto-g); } .caes svg { width: 7rem; height: 7rem; margin-inline: auto; }
+.caes figcaption { margin-top: var(--esp-3); font-size: var(--tam-miudo); text-align: center; }
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-4); }
+.dois { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--esp-4); } .dois > div { padding: var(--esp-5); border-radius: var(--canto-g); border: 1px solid var(--cor-borda); }
+</style>
+</head>
+<body>
+{{desenhos}}
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topo"><div class="area">
+  <a class="logo" href="#conteudo" aria-label="Caramelo, design system">
+    <svg class="logo__cao" aria-hidden="true"><use href="#cao-simbolo"/></svg>
+    <svg class="logo__nome" viewBox="0 0 586.2 121" aria-hidden="true"><use href="#nome"/></svg>
+  </a>
+  <nav aria-label="Partes"><ul class="menu">
+    <li><a href="#valores">Valores</a></li><li><a href="#pecas">Peças</a></li><li><a href="#padroes">Padrões</a></li><li><a href="#acesso">Acessibilidade</a></li>
+  </ul></nav>
+  <div class="fila" role="group" aria-label="Tema desta página">
+    <button class="botao" type="button" data-por-tema="dia">Dia</button><button class="botao" type="button" data-por-tema="noite">Noite</button>
+  </div>
+</div></header>
+
+<main id="conteudo" class="area consulta">
+<section>
+  <h1>Design system do Caramelo</h1>
+  <p class="destaque">As cores, as letras e as peças prontas para montar o site e o que vier depois, com a mesma cara do app.</p>
+  <p>As regras de uso e o histórico estão em <a href="SISTEMA.md">SISTEMA.md</a>. A ideia, a voz e os desenhos estão no <a href="../guia.md">guia da marca</a>.</p>
+</section>
+
+<section id="valores">
+  <h2>Valores</h2>
+  <article><h3>Cores</h3>
+    <p>As peças só usam estes nomes. O valor muda sozinho entre dia e noite.</p>
+    <div class="rolar" tabindex="0" role="region" aria-label="Tabela de cores"><table><thead><tr><th scope="col">Nome</th><th scope="col">Dia</th><th scope="col">Noite</th></tr></thead><tbody>{{cores}}</tbody></table></div>
+  </article>
+  <article><h3>Contraste</h3>
+    <p>Medido em cada par usado pelas peças. O teste do projeto falha se um deles ficar abaixo do mínimo.</p>
+    <div class="rolar" tabindex="0" role="region" aria-label="Tabela de contrastes"><table><thead><tr><th scope="col">Onde</th><th scope="col">Par</th><th scope="col">Mínimo</th><th scope="col">Dia</th><th scope="col">Noite</th></tr></thead><tbody>{{contrastes}}</tbody></table></div>
+  </article>
+  <article><h3>Letras</h3>
+    <p style="font-size:var(--tam-titulo-1);font-weight:700;line-height:var(--linha-titulo)">Título 1</p>
+    <p style="font-size:var(--tam-titulo-2);font-weight:700;line-height:var(--linha-titulo)">Título 2</p>
+    <p style="font-size:var(--tam-titulo-3);font-weight:700">Título 3</p>
+    <p class="destaque">Destaque, para a frase que abre uma parte.</p>
+    <p>Corpo, para todo o resto. Linhas de até 65 letras, porque linhas longas cansam.</p>
+    <p class="miudo">Miúdo, para versão, tamanho e legenda.</p>
+  </article>
+  <article><h3>Espaço</h3><ul class="lista">{{espacos}}</ul></article>
+  <article><h3>Ícones</h3>
+    <p>São os mesmos do app, com traço de 1,7. Sempre com um texto ao lado.</p>
+    <ul class="lista lista--icones">{{icones}}</ul>
+  </article>
+</section>
+
+<section id="pecas">
+  <h2>Peças</h2>
+  <article><h3>Logotipo</h3>
+    <p>Um por página, no topo. O nome é um desenho, então não precisa baixar a letra Boldonse.</p>
+    <!--peca-->
+    <a class="logo logo--grande" href="#pecas" aria-label="Caramelo, início">
+      <svg class="logo__cao" aria-hidden="true"><use href="#cao-simbolo"/></svg>
+      <svg class="logo__nome" viewBox="0 0 586.2 121" aria-hidden="true"><use href="#nome"/></svg>
+    </a>
+    <!--/peca-->
+  </article>
+  <article><h3>Cachorro</h3>
+    <p>O símbolo identifica. Os outros três só aparecem na situação deles.</p>
+    <div class="caes">
+      <figure><svg aria-hidden="true"><use href="#cao-simbolo"/></svg><figcaption>símbolo: identifica o app</figcaption></figure>
+      <figure><svg aria-hidden="true"><use href="#cao-lendo"/></svg><figcaption>lendo: ajuda</figcaption></figure>
+      <figure><svg aria-hidden="true"><use href="#cao-procurando"/></svg><figcaption>procurando: nada encontrado</figcaption></figure>
+      <figure data-tema="noite"><svg aria-hidden="true"><use href="#cao-dormindo"/></svg><figcaption>dormindo: noite e pausa</figcaption></figure>
+    </div>
+  </article>
+  <article><h3>Botão</h3>
+    <p>O principal leva à ação que importa: um por tela. O comum serve para todo o resto. O texto diz o que acontece.</p>
+    <!--peca-->
+    <div class="fila">
+      <a class="botao botao--principal botao--grande" href="#pecas"><svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar para Windows</a>
+      <a class="botao botao--principal" href="#pecas">Baixar</a>
+      <button class="botao" type="button">Ver o código</button>
+    </div>
+    <!--/peca-->
+  </article>
+  <article><h3>Link</h3>
+    <!--peca-->
+    <p>O link tem a cor do texto e um sublinhado caramelo. Veja <a href="#pecas">como conferir o arquivo</a>.</p>
+    <!--/peca-->
+  </article>
+  <article><h3>Marca-texto</h3>
+    <p>Uma ou duas palavras por título, em uma cor. O amarelo é o padrão. Na abertura, <code>grifo--passa</code> desliza uma vez.</p>
+    <!--peca-->
+    <p class="destaque">Leia, <mark class="grifo">marque</mark> e edite.</p>
+    <!--/peca-->
+    <p class="fila"><mark class="grifo">amarelo</mark><mark class="grifo grifo--verde">verde</mark><mark class="grifo grifo--azul">azul</mark><mark class="grifo grifo--rosa">rosa</mark><mark class="grifo grifo--laranja">laranja</mark></p>
+  </article>
+  <article><h3>Folha</h3>
+    <p>Agrupa um assunto. A que tem a orelha dobrada diz "é aqui": só uma por tela.</p>
+    <!--peca-->
+    <div class="dois">
+      <div class="folha pilha">
+        <h3>Versão completa</h3>
+        <p>Já traz os modelos de recorte de imagem.</p>
+      </div>
+      <section class="folha folha--orelha pilha">
+        <h3>Baixe o Caramelo</h3>
+        <p>Para Windows 10 ou 11, de 64 bits.</p>
+      </section>
+    </div>
+    <!--/peca-->
+  </article>
+  <article><h3>Aviso</h3>
+    <p>O comum explica. O de alerta fica para risco real, e o título diz qual é: a cor sozinha não basta.</p>
+    <!--peca-->
+    <div class="aviso">
+      <svg class="icone" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><p class="aviso__titulo">O Windows mostrou um alerta?</p><p>É esperado, porque o instalador ainda não tem assinatura digital.</p></div>
+    </div>
+    <!--/peca-->
+    <!--peca-->
+    <div class="aviso aviso--alerta">
+      <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+      <div><p class="aviso__titulo">Confira antes de enviar</p><p>Abra o arquivo salvo e veja se tudo o que é sigiloso foi apagado.</p></div>
+    </div>
+    <!--/peca-->
+  </article>
+  <article><h3>Recurso</h3>
+    <!--peca-->
+    <ul class="grade" style="list-style:none;padding:0">
+      <li class="recurso"><svg class="icone" aria-hidden="true"><use href="#i-grifo"/></svg><h3>Cinco cores à mão</h3><p>Selecione o texto e marque com um clique.</p></li>
+      <li class="recurso"><svg class="icone" aria-hidden="true"><use href="#i-ocr"/></svg><h3>Página escaneada</h3><p>Reconhece o texto para buscar e copiar.</p></li>
+      <li class="recurso"><svg class="icone" aria-hidden="true"><use href="#i-anonimizar"/></svg><h3>Anonimizar</h3><p>Apaga o conteúdo, em vez de só cobrir.</p></li>
+    </ul>
+    <!--/peca-->
+  </article>
+  <article><h3>Passos</h3>
+    <!--peca-->
+    <ol class="passos">
+      <li><h3>Baixe o instalador</h3><p>Só deste site ou do GitHub do projeto.</p></li>
+      <li><h3>Abra o arquivo</h3><p>Não pede administrador.</p></li>
+      <li><h3>Siga as telas</h3><p>No fim, o Caramelo já pode ser aberto.</p></li>
+    </ol>
+    <!--/peca-->
+  </article>
+  <article><h3>Pergunta</h3>
+    <!--peca-->
+    <div>
+      <details class="pergunta"><summary>É grátis mesmo?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Sim. O código é aberto, e não há conta nem anúncio.</p></details>
+      <details class="pergunta"><summary>Funciona no celular?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Não. O Caramelo roda no Windows 10 ou 11, de 64 bits.</p></details>
+    </div>
+    <!--/peca-->
+  </article>
+  <article><h3>Código para copiar</h3>
+    <!--peca-->
+    <div class="codigo">
+      <code id="soma">exemplo0000000000000000000000000000000000000000000000000000exemplo</code>
+      <button class="botao" type="button" data-copiar="soma" hidden><svg class="icone" aria-hidden="true"><use href="#i-copiar"/></svg><span data-rotulo aria-live="polite">Copiar</span></button>
+    </div>
+    <!--/peca-->
+  </article>
+</section>
+
+<section id="padroes">
+  <h2>Padrões</h2>
+  <article><h3>Abertura</h3>
+    <p>Título com uma palavra marcada, uma ação, o requisito e a tela real do app. No celular, o botão vira "Enviar para o computador".</p>
+    <!--peca-->
+    <header class="abertura">
+      <p style="font:700 var(--tam-titulo-1)/var(--linha-titulo) var(--letra);letter-spacing:-.015em">Leia, <mark class="grifo grifo--passa">marque</mark> e edite.<br>Seus PDFs sem assinatura ou planos premium.</p>
+      <div class="abertura__acao">
+        <a class="botao botao--principal botao--grande so-computador" href="#padroes"><svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar para Windows</a>
+        <button class="botao botao--principal botao--grande so-celular" type="button" data-enviar="https://pdfcaramelo.com.br" hidden><svg class="icone" aria-hidden="true"><use href="#i-enviar"/></svg><span data-rotulo aria-live="polite">Enviar para o computador</span></button>
+        <p class="so-celular">O Caramelo roda no Windows. Abra <strong>pdfcaramelo.com.br</strong> no seu computador.</p>
+        <p class="miudo">Grátis, em português e de código aberto.<br>Windows 10 ou 11, de 64 bits.</p>
+      </div>
+      <figure class="tela tela--cao">
+        <svg class="tela__cao" viewBox="4 21 222 222" aria-hidden="true"><use href="#cao-simbolo" x="4" y="21" width="222" height="222"/></svg>
+        <picture><source srcset="../../imagens/tela_escura.png" media="(prefers-color-scheme: dark)"><img src="../../imagens/tela_clara.png" width="1320" height="860" alt="O Caramelo aberto em um texto com trechos marcados em amarelo e azul"></picture>
+      </figure>
+    </header>
+    <!--/peca-->
+  </article>
+  <article><h3>Página não encontrada</h3>
+    <!--peca-->
+    <div class="fila">
+      <svg width="140" height="140" aria-hidden="true"><use href="#cao-procurando"/></svg>
+      <div class="pilha"><h3>Esta página não existe</h3><p>O endereço pode ter mudado.</p><a class="botao" href="#padroes">Ir para o início</a></div>
+    </div>
+    <!--/peca-->
+  </article>
+  <article><h3>Dia e noite lado a lado</h3>
+    <p>A página segue o tema do computador. <code>data-tema</code> força um deles em qualquer bloco.</p>
+    <div class="dois">
+      <div class="pilha" data-tema="dia"><h3>Dia</h3><p>Seus PDFs ficam <mark class="grifo">com você</mark>.</p><a class="botao botao--principal" href="#padroes">Baixar</a></div>
+      <div class="pilha" data-tema="noite"><h3>Noite</h3><p>Seus PDFs ficam <mark class="grifo">com você</mark>.</p><a class="botao botao--principal" href="#padroes">Baixar</a></div>
+    </div>
+  </article>
+</section>
+
+<section id="acesso">
+  <h2>Acessibilidade</h2>
+  <ul>
+    <li>Todo texto tem contraste de pelo menos 4,5 para 1, de dia e à noite.</li>
+    <li>Botões e links do menu têm no mínimo 44 pontos de altura.</li>
+    <li>O foco do teclado é um contorno de 2 pontos, afastado da peça.</li>
+    <li>A cor nunca informa sozinha: há sempre texto.</li>
+    <li>Com "reduzir movimento" ligado, nada desliza.</li>
+    <li>No alto contraste do Windows, as folhas ganham borda.</li>
+  </ul>
+</section>
+</main>
+
+<footer class="rodape"><div class="area"><p>© 2026 Lucas Galvão Santos. O nome e o cachorro são <a href="../../MARCA.md">reservados</a>.</p><p>Versão 1</p></div></footer>
+<script src="pecas.js"></script>
+<script>
+// Só desta página de consulta
+const raiz = document.documentElement, botoes = [...document.querySelectorAll("[data-por-tema]")];
+const mostrar = () => { const t = raiz.dataset.tema || (matchMedia("(prefers-color-scheme: dark)").matches ? "noite" : "dia"); botoes.forEach(b => b.setAttribute("aria-pressed", b.dataset.porTema === t)); };
+botoes.forEach(b => b.addEventListener("click", () => { raiz.dataset.tema = b.dataset.porTema; mostrar(); }));
+mostrar();
+</script>
+</body>
+</html>
