@@ -26,7 +26,7 @@ import montar  # noqa: E402
 from editor import CODIGO, VERSAO  # noqa: E402
 
 SITE = "https://pdfcaramelo.com.br"
-DOMINIO_LIGADO = False  # vira True quando o DNS apontar para o GitHub; até lá, o site abre em github.io/caramelo e pede aos buscadores que esperem
+DOMINIO_LIGADO = True  # com False, o site é montado para github.io/caramelo, sem CNAME e fora dos buscadores
 EMAIL = "pdfcaramelo@gmail.com"  # o e-mail do projeto, que aparece na ajuda; sem ele, o site não é gerado para publicar
 SISTEMA = RAIZ / "identidade" / "sistema"
 PAGINAS = {"inicio": "", "novidades": "novidades/", "ajuda": "ajuda/", "privacidade": "privacidade/", "404": None}
