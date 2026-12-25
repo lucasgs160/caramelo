@@ -1,0 +1,22 @@
+# Dados de quem usa: nunca publicar
+dados/
+*.log
+
+# Gerados ou baixados
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+instalador/
+modelos/
+
+# Só deste computador
+copia-do-codigo/
+*.lnk
+.claude/
+
+# Chaves de assinatura: nunca publicar
+*.pem
+*.key
+*.chave

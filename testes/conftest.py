@@ -1,0 +1,43 @@
+import os, sys
+from pathlib import Path
+import pytest
+os.environ.setdefault("EDITOR_PDF_DADOS", str(Path(os.environ["TEMP"]) / "editor-pdf-testes"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import pymupdf
+
+
+@pytest.fixture(scope="session")
+def app():
+    from PySide6.QtWidgets import QApplication
+    yield QApplication.instance() or QApplication([])
+
+
+@pytest.fixture
+def pdf(tmp_path):
+    """3 páginas: comum, girada 90° e com recorte deslocado."""
+    d = pymupdf.open()
+    for i in range(3):
+        p = d.new_page(width=600, height=800)
+        p.insert_text((100, 200), f"Texto da pagina {i + 1}", fontsize=20)
+        p.insert_text((100, 240), "Segunda linha menor", fontsize=9)
+    d[1].set_rotation(90)
+    d[2].set_cropbox(pymupdf.Rect(50, 100, 550, 700))
+    c = tmp_path / "original.pdf"
+    d.save(str(c)); d.close()
+    return c
+
+
+@pytest.fixture
+def formulario(tmp_path):
+    d = pymupdf.open(); d.new_page(); d.new_page(); p, q = d[0], d[1]
+    def campo(pg, tipo, nome, r, **k):
+        w = pymupdf.Widget(); w.field_type = tipo; w.field_name = nome; w.rect = pymupdf.Rect(r)
+        for a, v in k.items(): setattr(w, a, v)
+        pg.add_widget(w)
+    campo(p, pymupdf.PDF_WIDGET_TYPE_TEXT, "nome", (50, 50, 300, 70))
+    campo(p, pymupdf.PDF_WIDGET_TYPE_CHECKBOX, "aceito", (50, 90, 65, 105))
+    campo(p, pymupdf.PDF_WIDGET_TYPE_COMBOBOX, "uf", (50, 120, 150, 140), choice_values=["MG", "SP", "RJ"])
+    campo(q, pymupdf.PDF_WIDGET_TYPE_TEXT, "obs", (50, 50, 300, 150), field_flags=4096)
+    c = tmp_path / "form.pdf"
+    d.save(str(c)); d.close()
+    return c

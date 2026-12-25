@@ -1,0 +1,82 @@
+<p align="center"><img src="editor/marca/caramelo.svg" width="96" alt="Cachorro caramelo, símbolo do app"></p>
+
+# Caramelo
+
+Leitor e editor de PDF para Windows, em português, gratuito e de código aberto. Feito para ler e grifar livros, estudar artigos e resolver o dia a dia com PDFs, sem enviar seus documentos para a internet.
+
+**[Baixar para Windows](https://github.com/lucasgs160/caramelo/releases/latest)** · grátis, sem conta e sem anúncio
+
+![Um texto com trechos grifados, no modo claro](imagens/tela_clara.png)
+
+## O que ele faz
+
+- **Ler e estudar:** abas que voltam onde você parou, busca que ignora acentos, sumário, tela cheia e modo escuro.
+- **Marcar:** grifar, sublinhar, riscar, desenhar e comentar.
+- **Editar:** textos, imagens e formas sobre a página; inserir, girar, reordenar, juntar e dividir páginas.
+- **Formulários:** preencher, e também criar os campos.
+- **Páginas escaneadas:** reconhece o texto com o OCR do Windows, para buscar, copiar e grifar.
+- **Anonimizar:** apaga o conteúdo do arquivo salvo, em vez de só cobrir.
+- **Imagens:** recortar, tirar o fundo e isolar um elemento.
+- **E mais:** senha, compactação, numeração, marca-d'água e impressão com prévia.
+
+O Caramelo não altera o texto que já existe no PDF nem faz assinatura digital: ele reserva o espaço para você assinar no gov.br.
+
+![O mesmo texto no modo escuro](imagens/tela_escura.png)
+
+## Instalar
+
+Precisa do Windows 10 (versão 1809 ou mais nova) ou 11, de 64 bits. Não pede administrador.
+
+1. Na [página de versões](https://github.com/lucasgs160/caramelo/releases/latest), em *Assets*, baixe um dos instaladores:
+   - **Caramelo-(versão).exe**: menor, indicado para a maioria. Os modelos de recorte de imagem (cerca de 215 MB) são baixados só se você usar essa função.
+   - **Caramelo-(versão)-completo.exe**: já traz os modelos, para usar sem internet.
+2. Abra o arquivo e siga as telas.
+
+**O Windows mostrou um alerta?** O instalador ainda não tem assinatura digital, então pode aparecer "O Windows protegeu o computador". Continue só se você baixou o arquivo da página oficial do projeto: clique em **Mais informações** e em **Executar assim mesmo**.
+
+**Versões novas:** o app avisa com um botão **Atualizar**, no alto da janela. Nada é instalado sem o seu clique, e cada atualização é conferida por uma assinatura antes de ser aberta. O que mudou está em [Novidades](NOVIDADES.md).
+
+## Privacidade
+
+- Seus documentos ficam no seu computador. Não há conta, anúncio nem coleta de dados de uso.
+- O app só acessa a internet para duas coisas: ver, uma vez por dia, se há versão nova, e baixar os modelos de recorte, depois que você aceita. A consulta não envia nada seu e pode ser desligada em **Sobre o Caramelo**. Clicar em um link do PDF abre o seu navegador.
+- As abas abertas ficam guardadas em `%LOCALAPPDATA%\Caramelo`, com as edições, até você fechá-las. Ao desinstalar, o app pergunta se deve apagar esses dados.
+
+## Rodar pelo código
+
+Com o Python 3.14 no Windows:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requisitos-dev.txt
+.venv\Scripts\python.exe -m editor
+```
+
+Para testar:
+
+```powershell
+.venv\Scripts\python.exe -m pytest testes
+```
+
+Para gerar o programa e o instalador, com o [Inno Setup 6](https://jrsoftware.org/isdl.php) instalado:
+
+```powershell
+.venv\Scripts\python.exe empacotar\gerar.py
+.venv\Scripts\python.exe empacotar\provar.py build\Caramelo\Caramelo.exe
+```
+
+As decisões do projeto estão na [especificação](ESPECIFICACAO.md).
+
+## Ajudar
+
+Sugestões e avisos de erro são bem-vindos na área de *Issues*. Conte a versão, que aparece no fim do menu do Caramelo, e o que você fez antes do erro. Não envie PDFs com dados pessoais.
+
+Falhas de segurança têm [um caminho próprio](SECURITY.md).
+
+## Licença
+
+© 2026 Lucas Galvão Santos. O código está sob a [GNU AGPL 3](LICENSE): você pode usar, copiar, modificar e redistribuir, e quem distribuir uma versão modificada precisa oferecer o código dela sob a mesma licença. O Caramelo é oferecido sem nenhuma garantia.
+
+O nome Caramelo e o desenho do cachorro são [reservados](MARCA.md).
+
+O app usa, entre outros, [PyMuPDF](https://github.com/pymupdf/PyMuPDF) (AGPL 3), [Qt e PySide6](https://www.qt.io/) (LGPL 3), [ONNX Runtime](https://onnxruntime.ai/) (MIT) e os modelos ISNet e MobileSAM (Apache 2.0), obtidos do projeto [rembg](https://github.com/danielgatis/rembg).
