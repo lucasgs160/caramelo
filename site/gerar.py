@@ -199,6 +199,12 @@ def frase(t: str) -> str:
 SEPARA = re.compile(r'(<svg\b.*?</svg>|<code\b.*?</code>|<(?P<t>\w+)[^>]*\slang="\w\w"[^>]*>.*?</(?P=t)>|<!doctype[^>]*>|\{\{(?:desenhos|cabeca|conteudo|perguntas|lista_novidades|idiomas)\}\}|</?(?!(?:a|strong|mark)\b)\w+[^>]*>)', re.S)
 
 
+def atributos(t: str):
+    """Os textos que ficam dentro das tags, como a descrição de uma imagem."""
+    for n, x in enumerate(re.split(r'(?<=\s)((?:alt|title|aria-label)=")([^"{]+)', t)):
+        yield n % 3 == 2, x
+
+
 def pecas(t: str):
     """As partes do texto, em ordem: (é frase, parte). Juntas, refazem `t`."""
     i = 0
@@ -210,11 +216,11 @@ def pecas(t: str):
                 or re.fullmatch(r"()()((?:(?!<a\b).)*)(</a>\s*)", solto, re.S):  # a ligação que envolve a frase inteira não faz parte dela
             antes, solto, depois = antes + x[1], x[3], x[4] + depois
         dentro = solto.rstrip()
-        yield from ((False, antes), (bool(re.search(r"[^\W\d_]", re.sub(r"<[^>]+>|\{\{\w+\}\}|&\w+;", "", dentro))), dentro), (False, solto[len(dentro):] + depois))
+        yield from atributos(antes)  # a ligação pode ter nome próprio, como a do logo
+        yield from ((bool(re.search(r"[^\W\d_]", re.sub(r"<[^>]+>|\{\{\w+\}\}|&\w+;", "", dentro))), dentro), (False, solto[len(dentro):] + depois))
         if m:
             fixo = m[0].startswith(("<svg", "<code", "<!")) or m["t"]
-            for n, x in enumerate(re.split(r'(?<=\s)((?:alt|title|aria-label)=")([^"{]+)', m[0]) if not fixo else [m[0]]):
-                yield n % 3 == 2, x
+            yield from [(False, m[0])] if fixo else atributos(m[0])
             i = m.end()
 
 

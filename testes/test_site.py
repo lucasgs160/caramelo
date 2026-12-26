@@ -190,6 +190,12 @@ def test_frase_sem_traducao_para_tudo(site, monkeypatch):
         gerar.pagina(site, "inicio", gerar.valores(True), True, "en")
 
 
+def test_nome_do_logo_traduzido(site):
+    """Só o leitor de tela lê esse nome: em português, ninguém perceberia olhando a página."""
+    for c, nome in (("", "Caramelo, início"), ("en", "Caramelo, home"), ("es", "Caramelo, inicio"), ("fr", "Caramelo, accueil")):
+        assert f'aria-label="{nome}"' in (site / c / "index.html").read_text("utf-8")
+
+
 def test_novidades_iguais_em_todos_os_idiomas():
     formato = lambda t: [(x[:8] if x.startswith("## ") else "-") for x in t.splitlines() if x.startswith(("## ", "- "))]  # noqa: E731
     pt = formato((RAIZ / "NOVIDADES.md").read_text("utf-8"))
