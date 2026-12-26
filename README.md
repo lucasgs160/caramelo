@@ -2,7 +2,7 @@
 
 # Caramelo
 
-*English, español, français: the app speaks your language. See the site in [English](https://pdfcaramelo.com.br/en/), [español](https://pdfcaramelo.com.br/es/) or [français](https://pdfcaramelo.com.br/fr/).*
+**[Read this in English](README.en.md)** · Site em [English](https://pdfcaramelo.com.br/en/), [español](https://pdfcaramelo.com.br/es/) e [français](https://pdfcaramelo.com.br/fr/)
 
 Leitor e editor de PDF para Windows, gratuito e de código aberto, em português, inglês, espanhol e francês. Feito para ler e marcar livros, estudar artigos e resolver o dia a dia com PDFs, sem enviar seus documentos para a internet.
 
