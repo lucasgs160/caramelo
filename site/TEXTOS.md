@@ -102,7 +102,7 @@ Links: Baixar a versão completa, com os modelos de imagem ({244 MB}) · O Windo
 ### 8. Rodapé
 
 © 2026 Lucas Galvão Santos. Código sob a AGPL 3. O nome e o cachorro são reservados.
-Código · Avisar um erro · Segurança · Licença
+Código · Avisar um erro · Segurança · Licença · Política de assinatura (Code signing policy)
 
 ---
 
@@ -232,6 +232,45 @@ Nesses momentos, o GitHub, que guarda os arquivos, vê o endereço IP da conexã
 ## Se você escrever para o projeto
 
 O que você publica no GitHub fica visível para todos. O e-mail chega só à caixa do projeto, que fica no Gmail. Nos dois casos, não envie PDFs nem dados pessoais.
+
+---
+
+## Política de assinatura · `/assinatura/`
+
+**Título na busca:** Política de assinatura do Caramelo (Code signing policy)
+**Descrição na busca:** Quem aprova as versões do Caramelo, o que pode ser assinado e em que situação está a assinatura do instalador.
+
+# Política de assinatura
+
+Quem aprova cada versão do Caramelo e o que pode ser assinado.
+
+## Situação atual
+
+O instalador ainda não tem uma assinatura que o Windows reconheça. O plano é pedir a da SignPath Foundation, gratuita para projetos de código aberto. Esta página será atualizada quando houver resposta.
+
+As atualizações feitas pelo próprio app já são conferidas com a chave do projeto antes de serem abertas.
+
+## Quem responde pelo projeto
+
+- **Autor e revisor:** Lucas Galvão Santos. Mudanças enviadas por outras pessoas são revisadas antes de entrar.
+- **Aprovador:** Lucas Galvão Santos. Cada versão é aprovada à mão antes de ser assinada.
+
+## O que pode ser assinado
+
+Só o programa e os instaladores gerados a partir do código público do Caramelo. As bibliotecas de outros projetos vão junto como foram publicadas por eles.
+
+## Privacidade
+
+O Caramelo não envia seus documentos a ninguém. A página de privacidade diz quando ele usa a internet e como evitar.
+
+## Code signing policy
+
+Caramelo releases are not code signed yet. We plan to apply to SignPath Foundation.
+- **Committer and reviewer:** Lucas Galvão Santos
+- **Approver:** Lucas Galvão Santos
+- **Privacy policy:** documents never leave the computer. Once a day the app asks GitHub whether a new version exists, and this can be turned off. Updates and image models are downloaded only after the user agrees. See the privacy page, in Portuguese.
+
+*A SignPath exige o termo "Code signing policy" na página inicial e na de download. O trecho em inglês é para quem avalia o pedido. Se o pedido for aceito, a página passa a dizer: "Free code signing provided by SignPath.io, certificate by SignPath Foundation".*
 
 ---
 

@@ -1,5 +1,6 @@
 """O site gerado: links certos, nada de fora, textos iguais aos aprovados, e nenhuma troca quando algo falha."""
 import html
+import json
 import re
 import shutil
 import sys
@@ -42,6 +43,16 @@ def test_pronto_para_publicar(site):
     assert "noindex" not in inicio + ajuda and "noindex" in erro
     assert "mailto:projeto@exemplo.com" in ajuda and VERSAO["soma"] in ajuda
     assert not re.findall(r'(?:href|src|srcset)="(?!/|#|https://|mailto:)', erro)  # a página de erro abre em qualquer endereço
+
+
+def test_o_que_buscadores_e_signpath_leem(site):
+    inicio, politica, mapa = ((site / n).read_text("utf-8") for n in ("index.html", "assinatura/index.html", "sitemap.xml"))
+    ficha, = re.findall(r'<script type="application/ld\+json">(.*?)</script>', inicio)
+    pagina, app = json.loads(ficha)["@graph"]
+    assert pagina["name"] == app["name"] == "Caramelo" and app["softwareVersion"] == gerar.VERSAO and app["offers"]["price"] == "0"
+    assert f'href="{app["downloadUrl"]}"' in inicio
+    assert "Code signing policy" in inicio and 'href="assinatura/"' in inicio and "Code signing policy" in politica
+    assert f"{gerar.SITE}/assinatura/" in mapa
 
 
 def test_antes_de_ligar_o_dominio(app, tmp_path, monkeypatch):

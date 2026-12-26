@@ -4,7 +4,7 @@
 
 Leitor e editor de PDF para Windows, em português, gratuito e de código aberto. Feito para ler e grifar livros, estudar artigos e resolver o dia a dia com PDFs, sem enviar seus documentos para a internet.
 
-**[Baixar para Windows](https://github.com/lucasgs160/caramelo/releases/latest)** · grátis, sem conta e sem anúncio
+**[Baixar para Windows](https://github.com/lucasgs160/caramelo/releases/latest)** · [Site do Caramelo](https://pdfcaramelo.com.br/) · grátis, sem conta e sem anúncio
 
 ![Um texto com trechos grifados, no modo claro](imagens/tela_clara.png)
 
@@ -41,6 +41,10 @@ Precisa do Windows 10 (versão 1809 ou mais nova) ou 11, de 64 bits. Não pede a
 - Seus documentos ficam no seu computador. Não há conta, anúncio nem coleta de dados de uso.
 - O app só acessa a internet para duas coisas: ver, uma vez por dia, se há versão nova, e baixar os modelos de recorte, depois que você aceita. A consulta não envia nada seu e pode ser desligada em **Sobre o Caramelo**. Clicar em um link do PDF abre o seu navegador.
 - As abas abertas ficam guardadas em `%LOCALAPPDATA%\Caramelo`, com as edições, até você fechá-las. Ao desinstalar, o app pergunta se deve apagar esses dados.
+
+## Política de assinatura (Code signing policy)
+
+O instalador ainda não tem uma assinatura que o Windows reconheça. Quem aprova as versões e o que pode ser assinado está na [política de assinatura](https://pdfcaramelo.com.br/assinatura/) (*code signing policy*, also in English).
 
 ## Rodar pelo código
 

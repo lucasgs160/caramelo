@@ -29,7 +29,7 @@ SITE = "https://pdfcaramelo.com.br"
 DOMINIO_LIGADO = True  # com False, o site é montado para github.io/caramelo, sem CNAME e fora dos buscadores
 EMAIL = "pdfcaramelo@gmail.com"  # o e-mail do projeto, que aparece na ajuda; sem ele, o site não é gerado para publicar
 SISTEMA = RAIZ / "identidade" / "sistema"
-PAGINAS = {"inicio": "", "novidades": "novidades/", "ajuda": "ajuda/", "privacidade": "privacidade/", "404": None}
+PAGINAS = {"inicio": "", "novidades": "novidades/", "ajuda": "ajuda/", "privacidade": "privacidade/", "assinatura": "assinatura/", "404": None}
 PESO = 300_000  # o máximo que a página inicial pode baixar
 CSP = "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
 
@@ -204,6 +204,8 @@ def pagina(d: Path, nome: str, fixos: dict[str, str], publicar: bool) -> str:
                    f'<meta property="og:image" content="{SITE}/imagens/cartao.png">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
                    '<meta property="og:image:alt" content="Leia, marque e edite. Seus PDFs sem assinatura ou planos premium. Ao lado, o cachorro do Caramelo.">',
                    '<meta name="twitter:card" content="summary_large_image">']
+    if nome == "inicio":
+        cabeca.append(ficha())
     v = {**fixos, **liga, **dados, "conteudo": corpo.strip(), "cabeca": "\n".join(cabeca),
          "tela_clara": arq("imagens/tela_clara.webp"), "tela_escura": arq("imagens/tela_escura.webp")}
     r = (AQUI / "modelo.html").read_text("utf-8")
@@ -212,6 +214,17 @@ def pagina(d: Path, nome: str, fixos: dict[str, str], publicar: bool) -> str:
     if nome != "inicio":
         r = r.replace(f'<li><a href="{liga.get(nome)}">', f'<li><a href="{liga.get(nome)}" aria-current="page">', 1)
     return r
+
+
+def ficha() -> str:
+    """O que o app é, no formato que os buscadores leem. É só dado: o navegador não executa."""
+    site = {"@type": "WebSite", "name": "Caramelo", "alternateName": "PDF Caramelo", "url": f"{SITE}/", "inLanguage": "pt-BR"}
+    app = {"@type": "SoftwareApplication", "name": "Caramelo", "url": f"{SITE}/", "description": "Leitor e editor de PDF para Windows, gratuito e em português.",
+           "applicationCategory": "BusinessApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": VERSAO, "inLanguage": "pt-BR",
+           "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}, "license": f"{CODIGO}/blob/main/LICENSE",
+           "downloadUrl": f"{CODIGO}/releases/download/v{VERSAO}/Caramelo-{VERSAO}.exe", "image": f"{SITE}/imagens/cartao.png", "sameAs": CODIGO}
+    dados = json.dumps({"@context": "https://schema.org", "@graph": [site, app]}, ensure_ascii=False).replace("<", "\\u003c")
+    return f'<script type="application/ld+json">{dados}</script>'
 
 
 def valores(publicar: bool) -> dict[str, str]:
@@ -240,7 +253,7 @@ class Leitor(HTMLParser):
             self.titulos.append(int(tag[1]))
         if tag == "img" and not (a.get("alt") and a.get("width") and a.get("height")):
             self.erros.append("imagem sem texto alternativo ou sem medida")
-        if "style" in a or tag == "style" or (tag == "script" and "src" not in a) or any(n.startswith("on") for n in a):
+        if "style" in a or tag == "style" or (tag == "script" and "src" not in a and a.get("type") != "application/ld+json") or any(n.startswith("on") for n in a):
             self.erros.append(f"estilo ou código dentro da página, que a política de conteúdo bloqueia: <{tag}>")
         if tag == "a":
             self.ligas.append(a.get("href", ""))
