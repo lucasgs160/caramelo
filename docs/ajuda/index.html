@@ -11,11 +11,19 @@
 <link rel="icon" href="../icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icone-180.png">
 <link rel="preload" href="../letras/bricolage-700.woff?v=19ea349a" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../estilo.css?v=d4514310">
-<script src="../site.js?v=9f83126b" defer></script>
+<link rel="stylesheet" href="../estilo.css?v=09dcdfbe">
+<script src="../site.js?v=52fc96f7" defer></script>
 <link rel="canonical" href="https://pdfcaramelo.com.br/ajuda/">
+<link rel="alternate" hreflang="pt-BR" href="https://pdfcaramelo.com.br/ajuda/">
+<link rel="alternate" hreflang="en" href="https://pdfcaramelo.com.br/en/help/">
+<link rel="alternate" hreflang="es" href="https://pdfcaramelo.com.br/es/ayuda/">
+<link rel="alternate" hreflang="fr" href="https://pdfcaramelo.com.br/fr/aide/">
+<link rel="alternate" hreflang="x-default" href="https://pdfcaramelo.com.br/en/help/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:site_name" content="Caramelo">
 <meta property="og:title" content="Ajuda: instalar e usar o Caramelo">
 <meta property="og:description" content="Como instalar o Caramelo, o que fazer se o Windows mostrar um alerta e respostas para as dúvidas mais comuns.">
@@ -67,6 +75,7 @@
     <li><a href="../privacidade/">Privacidade</a></li>
     <li><a href="https://github.com/lucasgs160/caramelo">Código</a></li>
   </ul></nav>
+  <details class="idiomas"><summary><span class="so-leitor">Idioma: </span>Português<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><ul><li><a href="../ajuda/" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português</a></li><li><a href="../en/help/" lang="en" hreflang="en">English</a></li><li><a href="../es/ayuda/" lang="es" hreflang="es">Español</a></li><li><a href="../fr/aide/" lang="fr" hreflang="fr">Français</a></li></ul></details>
 </div></div>
 <main id="conteudo">
 <header class="titulo"><div class="area">
@@ -101,9 +110,9 @@
 </section>
 <section id="conferir"><h2>Conferir o arquivo</h2>
   <p>Opcional. Serve para saber se o arquivo chegou inteiro. No PowerShell, rode o comando e compare o resultado com o código abaixo.</p>
-  <div class="codigo"><code id="comando">Get-FileHash "$HOME\Downloads\Caramelo-1.2.0.exe"</code><button class="botao" type="button" data-copiar="comando" hidden><svg class="icone" aria-hidden="true"><use href="#i-copiar"/></svg><span data-rotulo aria-live="polite">Copiar</span></button></div>
-  <p class="miudo">SHA-256 da versão 1.2.0</p>
-  <div class="codigo"><code id="soma">3066c235d3bc2bd10013607ac1a3531c78ff1dde3a08669eb4668972a553103b</code></div>
+  <div class="codigo"><code id="comando">Get-FileHash "$HOME\Downloads\Caramelo-1.3.0.exe"</code><button class="botao" type="button" data-copiar="comando" hidden><svg class="icone" aria-hidden="true"><use href="#i-copiar"/></svg><span data-rotulo aria-live="polite">Copiar</span></button></div>
+  <p class="miudo">SHA-256 da versão 1.3.0</p>
+  <div class="codigo"><code id="soma">cadaa58b7e90139496da4cc8c68289b9178a029f504d7f10463cf058b4e73823</code></div>
 </section>
 <section id="perguntas"><h2>Perguntas</h2>
   <div class="perguntas">
@@ -115,6 +124,7 @@
     <details class="pergunta"><summary>Posso assinar um documento?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>O Caramelo cria a linha com nome e CPF e reserva o espaço do selo. A assinatura é feita depois, no site do gov.br.</p></details>
     <details class="pergunta"><summary>O texto reconhecido saiu com erros. Por quê?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>O reconhecimento é o do próprio Windows. Letras apagadas atrapalham, e os números sempre merecem conferência. Se o Windows não tiver o português instalado, o Caramelo avisa.</p></details>
     <details class="pergunta"><summary>Como deixo o Caramelo como leitor padrão?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Nas Configurações do Windows, abra Aplicativos, depois Aplicativos padrão, e procure por .pdf.</p></details>
+    <details class="pergunta"><summary>Em que idiomas ele funciona?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Português, inglês, espanhol e francês. O Caramelo segue o idioma do Windows, e você pode trocar em Idioma, no menu do Caramelo.</p></details>
     <details class="pergunta"><summary>Como desinstalo?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Nas Configurações do Windows, em Aplicativos. O Caramelo pergunta se deve apagar também as abas e as configurações.</p></details>
   </div>
 </section>

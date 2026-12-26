@@ -301,6 +301,18 @@ a:hover { text-decoration-thickness: 3px; }
 
 @media (max-width: 40rem) { .topo .menu { column-gap: var(--esp-4); } }
 
+/* A escolha do idioma, no alto. Na tela estreita, fica na linha do logotipo e o menu desce */
+.topo nav { margin-left: auto; }
+.idiomas { position: relative; }
+.idiomas summary { display: flex; align-items: center; gap: var(--esp-1); min-height: 2.75rem; cursor: pointer; list-style: none; }
+.idiomas summary::-webkit-details-marker { display: none; }
+.idiomas[open] summary .icone { transform: rotate(180deg); }
+.idiomas ul { position: absolute; right: 0; z-index: 2; margin: 0; padding: var(--esp-1) 0; list-style: none; background: var(--cor-pagina); border: var(--traco) solid var(--cor-contorno); border-radius: var(--canto-m); }
+.idiomas a { display: flex; align-items: center; min-height: 2.75rem; padding-inline: var(--esp-4); text-decoration-color: transparent; }
+.idiomas a:hover { text-decoration-color: var(--cor-linha); }
+.idiomas a[aria-current] { font-weight: 700; }
+@media (max-width: 40rem) { .topo nav { order: 1; width: 100%; } }
+
 /* Dois lados: o título ou o texto à esquerda, o resto à direita */
 .lados { display: grid; gap: var(--esp-6) clamp(var(--esp-6), 7vw, var(--esp-9)); }
 @media (min-width: 56rem) { .lados { grid-template-columns: 5fr 6fr; align-items: start; } .lados--centro { align-items: center; } }
@@ -375,3 +387,4 @@ a:hover { text-decoration-thickness: 3px; }
 .perdido { display: grid; justify-items: start; gap: var(--esp-5); padding-block: clamp(var(--esp-7), 10vw, var(--esp-9)); }
 .perdido > svg { width: clamp(9rem, 26vw, 15rem); height: auto; aspect-ratio: 236 / 240; }
 .perdido .abertura__acao { margin-top: 0; }
+.perdido .linhas { font-size: inherit; width: 100%; max-width: 36rem; }
