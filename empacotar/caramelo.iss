@@ -1,5 +1,8 @@
 ; Instalador do Caramelo, só para o usuário atual: não pede administrador. Use empacotar\gerar.py.
 #define Dados "{localappdata}\Caramelo"
+; o componente que desenha as miniaturas: o identificador está em miniaturas\Miniaturas.cs, e o segundo é o do Windows
+#define Miniatura "{{6D3B7E52-0C41-4F0B-9B0E-3B1F5C7A2E10}"
+#define TipoMiniatura "{{E357FCCD-A995-4576-B01F-234630154E96}"
 [Setup]
 AppId={{8C1F6A52-3D0B-4E57-9A7C-CA2A3E10F0DF}
 AppName=Caramelo
@@ -43,6 +46,8 @@ Type: filesandordirs; Name: "{app}\anterior"
 
 [Files]
 Source: "..\build\Caramelo\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; o Windows pode estar usando o da versão anterior: cada um tem nome próprio, e nenhum é escrito por cima
+Source: "..\build\miniaturas\{#Miniaturas}"; DestDir: "{app}\miniaturas"; Flags: ignoreversion onlyifdoesntexist
 #ifdef Completo
 Source: "..\modelos\*.onnx"; DestDir: "{app}\modelos"; Flags: ignoreversion
 #endif
@@ -59,7 +64,18 @@ Name: "{autodesktop}\Caramelo"; Filename: "{app}\Caramelo.exe"; AppUserModelID: 
 [Registry]
 ; o tipo de arquivo
 Root: HKA; Subkey: "Software\Classes\Caramelo.PDF"; ValueType: string; ValueData: "Documento PDF"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\Caramelo.PDF\DefaultIcon"; ValueType: string; ValueData: "{app}\Caramelo.exe,0"
+Root: HKA; Subkey: "Software\Classes\Caramelo.PDF\DefaultIcon"; ValueType: string; ValueData: "{app}\_internal\editor\documento.ico"
+; a primeira página como miniatura. Sem ela, ou quando ela falha, o Windows mostra o ícone acima.
+; TypeOverlay vazio: o cachorro já está no desenho, sem outro do Windows por cima
+Root: HKA; Subkey: "Software\Classes\Caramelo.PDF"; ValueType: string; ValueName: "TypeOverlay"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\CLSID\{#Miniatura}"; ValueType: string; ValueData: "Miniaturas do Caramelo"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\CLSID\{#Miniatura}\InprocServer32"; ValueType: string; ValueData: "{sys}\mscoree.dll"
+Root: HKA; Subkey: "Software\Classes\CLSID\{#Miniatura}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Both"
+Root: HKA; Subkey: "Software\Classes\CLSID\{#Miniatura}\InprocServer32"; ValueType: string; ValueName: "Class"; ValueData: "Miniatura"
+Root: HKA; Subkey: "Software\Classes\CLSID\{#Miniatura}\InprocServer32"; ValueType: string; ValueName: "Assembly"; ValueData: "Miniaturas, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+Root: HKA; Subkey: "Software\Classes\CLSID\{#Miniatura}\InprocServer32"; ValueType: string; ValueName: "RuntimeVersion"; ValueData: "v4.0.30319"
+Root: HKA; Subkey: "Software\Classes\CLSID\{#Miniatura}\InprocServer32"; ValueType: string; ValueName: "CodeBase"; ValueData: "{code:EnderecoMiniaturas}"
+Root: HKA; Subkey: "Software\Classes\Caramelo.PDF\ShellEx\{#TipoMiniatura}"; ValueType: string; ValueData: "{#Miniatura}"
 Root: HKA; Subkey: "Software\Classes\Caramelo.PDF\shell\open\command"; ValueType: string; ValueData: """{app}\Caramelo.exe"" ""%1"""
 ; "Abrir com"
 Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "Caramelo.PDF"; ValueData: ""; Flags: uninsdeletevalue
@@ -106,14 +122,63 @@ begin
   Result := False;
 end;
 
+// o .NET quer o caminho como é: com # e % escritos em código, ele não acha o arquivo
+function EnderecoMiniaturas(Param: String): String;
+begin
+  Result := ExpandConstant('{app}\miniaturas\{#Miniaturas}');
+  StringChangeEx(Result, '\', '/', True);
+  Result := 'file:///' + Result;
+end;
+
+// Tira os componentes das versões anteriores. O que o Windows ainda estiver usando fica para a próxima vez
+<event('CurStepChanged')>
+procedure TirarMiniaturasAntigas(Passo: TSetupStep);
+var
+  F: TFindRec;
+  Pasta: String;
+begin
+  Pasta := ExpandConstant('{app}\miniaturas\');
+  if (Passo = ssPostInstall) and FindFirst(Pasta + 'Miniaturas-*.exe', F) then
+  try
+    repeat
+      if CompareText(F.Name, '{#Miniaturas}') <> 0 then
+        DeleteFile(Pasta + F.Name);
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+end;
+
 function TemVersaoEmPasta: Boolean;
 begin
   Result := FileExists(ExpandConstant('{src}\..\editor\__main__.py')) and FileExists(ExpandConstant('{src}\..\dados\sessao.json'))
     and not FileExists(ExpandConstant('{#Dados}\dados\sessao.json'));
 end;
 
+// O Windows segura por vários minutos o componente que usou. Ele não deixa apagar, mas deixa mudar de pasta: vai para a temporária
+procedure TirarMiniaturas;
+var
+  F: TFindRec;
+  Pasta: String;
+begin
+  Pasta := ExpandConstant('{app}\miniaturas\');
+  if FindFirst(Pasta + 'Miniaturas-*.exe', F) then
+  try
+    repeat
+      if not DeleteFile(Pasta + F.Name) then
+        RenameFile(Pasta + F.Name, GenerateUniqueName(ExpandConstant('{%TEMP}'), '.exe'));
+    until not FindNext(F);
+  finally
+    FindClose(F);
+  end;
+  RemoveDir(Pasta);
+  RemoveDir(ExpandConstant('{app}'));
+end;
+
 procedure CurUninstallStepChanged(Passo: TUninstallStep);
 begin
+  if Passo = usPostUninstall then
+    TirarMiniaturas;
   // o que é da pessoa só sai se ela disser que sim; sem ninguém para responder, fica
   if (Passo = usPostUninstall) and DirExists(ExpandConstant('{#Dados}')) and not UninstallSilent then
     if MsgBox('Apagar também as abas, as edições ainda não salvas e as configurações do Caramelo?' + #13#10#13#10 +

@@ -176,6 +176,24 @@ Python com PySide6 (interface), PyMuPDF (PDF), o OCR do próprio Windows (pelo c
 
 1. Confirmar a medida do selo em um PDF realmente assinado pelo gov.br. Não impede a construção.
 
+### Miniaturas no Windows
+
+- **Miniaturas dos PDFs no Windows** (1.2.0):
+  - A primeira página com o cachorro em 57% do lado. Sem ela (senha, arquivo estragado, mais de 200 MB, mais de 10 segundos ou tamanho pequeno), aparece `editor/documento.ico`, desenhado por `empacotar/icones.py`.
+  - O componente é `empacotar/miniaturas/Miniaturas.cs`, compilado por `gerar.py` com o que já vem no Windows. Usa o leitor de PDF do Windows, em um processo separado, porque ele derruba o processo ao encerrar.
+  - Fica em `miniaturas`, na pasta do programa, com nome próprio a cada mudança: a atualização não precisa trocar um arquivo em uso.
+  - Sempre ligada, sem opção de desligar (decisão de 25/12/2026).
+  - A página é desenhada grande e depois reduzida: direto no tamanho da miniatura, o leitor do Windows borra as letras pequenas.
+
+### Para a próxima versão
+
+- **Trocar "grifo" por "marca-texto"** (pedido em 25/12/2026), para o app falar como o site:
+  - "Grifo" vira "Marca-texto"; "Grifo livre", "Marca-texto livre"; "Grifar", "Marcar".
+  - Lugares: `janela_base.py`, `janela.py`, `janela_opcoes.py`, `janela_paginas.py`, `impressao.py`, `pecas.py` e `vista.py`. Só o texto que aparece na tela, as dicas e os nomes para leitor de tela.
+  - O nome interno `grifo` não muda: abas guardadas e PDFs já salvos dependem dele.
+  - Conferir se "Marcar" não se confunde com a marcação de "Anonimizar" e se os textos mais longos cabem nas barras.
+  - Trocar também no `README.md`, refazer `imagens/tela_clara.png` e `tela_escura.png`, gerar o site de novo e anotar em `NOVIDADES.md`.
+
 ## Fontes
 
 - Área da assinatura gov.br: https://www.ufrgs.br/ppgav/wp-content/uploads/2026/07/GUIA-ASSINATURA-ELETRONICA.pdf

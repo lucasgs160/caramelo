@@ -1,5 +1,10 @@
 # Novidades
 
+## 1.2.0
+
+- As pastas do Windows mostram a primeira página de cada PDF, com o cachorro no canto. Vale quando o Caramelo é o leitor padrão.
+- Os PDFs têm um ícone próprio, uma folha com o cachorro na frente. Ele aparece nos tamanhos pequenos e quando não há prévia, como nos PDFs com senha.
+
 ## 1.1.0
 
 - O Caramelo avisa quando há uma versão nova e se atualiza com um clique. Dá para desligar em "Sobre o Caramelo".

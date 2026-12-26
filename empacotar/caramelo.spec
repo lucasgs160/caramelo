@@ -7,7 +7,7 @@ raiz = Path(SPECPATH).parent
 a = Analysis(
     [str(raiz / "empacotar" / "entrada.py")],
     pathex=[str(raiz), str(raiz / "empacotar")],
-    datas=[(str(raiz / "editor" / n), d) for n, d in (("icone.ico", "editor"), ("icones", "editor/icones"), ("marca", "editor/marca"))],
+    datas=[(str(raiz / "editor" / n), d) for n, d in (("icone.ico", "editor"), ("documento.ico", "editor"), ("icones", "editor/icones"), ("marca", "editor/marca"))],
     binaries=collect_dynamic_libs("winrt"),
     hiddenimports=collect_submodules("winrt"),
     # O Caramelo não usa: análise de layout do PyMuPDF, ferramentas de teste e o que vem junto com elas.

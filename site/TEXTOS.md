@@ -210,6 +210,7 @@ Seus documentos ficam no seu computador. Esta página explica o resto.
 - **Uso:** ele não coleta dados de uso e não tem conta nem anúncio.
 - **Abas abertas:** ficam guardadas no seu computador, sem criptografia, com o conteúdo dos documentos. Fechar a aba apaga essa cópia.
 - **Arquivos recentes:** a tela inicial guarda a lista e uma miniatura da primeira página, até você escolher "Limpar recentes". PDF com senha não ganha miniatura.
+- **Miniaturas nas pastas:** quando o Caramelo é o leitor padrão, o Windows mostra a primeira página dos PDFs e guarda essa imagem no seu computador. PDF com senha não ganha miniatura.
 - **Links:** clicar em um link do PDF abre o seu navegador.
 
 ## Quando o app usa a internet

@@ -6,6 +6,7 @@
 
 O resultado fica na pasta instalador. A versão está em editor/__init__.py.
 """
+import hashlib
 import importlib.metadata as md
 import os
 import shutil
@@ -19,6 +20,7 @@ from editor import AUTOR, CODIGO, VERSAO  # noqa: E402
 
 BUILD, SAIDA = RAIZ / "build", RAIZ / "instalador"
 PROG = BUILD / "Caramelo"
+MINIATURAS = BUILD / "miniaturas"
 # Sobras que o PyInstaller leva junto e o Caramelo não carrega.
 SOBRAS = ["pymupdf/layout", "pymupdf/mupdf-devel", "PySide6/opengl32sw.dll", "PySide6/Qt6Pdf.dll", "PySide6/Qt6Qml*.dll", "PySide6/Qt6Quick*.dll", "PySide6/Qt6OpenGL.dll",
           "PySide6/Qt6VirtualKeyboard.dll", "PySide6/plugins/imageformats/qpdf.dll", "PySide6/plugins/platforminputcontexts",
@@ -49,6 +51,24 @@ def programa():
         + ", ".join(f"StringStruct({k!r}, {v!r})" for k, v in textos.items()) + "])]), VarFileInfo([VarStruct('Translation', [1046, 1200])])])",
         encoding="utf-8")
     rodar(sys.executable, "-m", "PyInstaller", "--noconfirm", "--distpath", BUILD, "--workpath", BUILD / "trabalho", RAIZ / "empacotar" / "caramelo.spec")
+
+
+def miniaturas(pasta: Path = MINIATURAS) -> Path:
+    """Compila as miniaturas dos PDFs com o que já vem no Windows.
+
+    O nome leva um pedaço do conteúdo: o Windows pode estar usando o da versão anterior quando a nova é instalada.
+    """
+    win = Path(os.environ["SystemRoot"])
+    net, tipos = win / "Microsoft.NET" / "Framework64" / "v4.0.30319", win / "System32" / "WinMetadata"
+    fonte = RAIZ / "empacotar" / "miniaturas"
+    refs = [*(tipos / f"Windows.{n}.winmd" for n in ("Data", "Foundation", "Storage", "UI")), net / "System.Runtime.WindowsRuntime.dll", "System.Drawing.dll",
+            *(next((win / "Microsoft.NET" / "assembly" / "GAC_MSIL" / n).glob(f"*/{n}.dll")) for n in ("System.Runtime", "System.Runtime.InteropServices.WindowsRuntime"))]
+    shutil.rmtree(pasta, ignore_errors=True)
+    pasta.mkdir(parents=True)
+    feito = pasta / "Miniaturas.exe"  # o nome com que o .NET o conhece, escrito também em caramelo.iss
+    rodar(net / "csc.exe", "/nologo", "/target:winexe", "/platform:x64", "/optimize+", "/utf8output", f"/out:{feito}", f"/win32icon:{RAIZ / 'editor' / 'icone.ico'}",
+          f"/resource:{fonte / 'cao.png'},cao.png", *(f"/reference:{r}" for r in refs), fonte / "Miniaturas.cs")
+    return feito.rename(pasta / f"Miniaturas-{hashlib.sha256(feito.read_bytes()).hexdigest()[:8]}.exe")
 
 
 def cortar():
@@ -86,7 +106,8 @@ def instalador(completo: bool):
     if not iscc:
         sys.exit("Falta o Inno Setup 6: https://jrsoftware.org/isdl.php")
     SAIDA.mkdir(exist_ok=True)
-    return subprocess.Popen([str(iscc), "/Qp", f"/DVersao={VERSAO}", *(["/DCompleto"] if completo else []), str(RAIZ / "empacotar" / "caramelo.iss")], cwd=RAIZ)
+    mini, = MINIATURAS.glob("Miniaturas-*.exe")
+    return subprocess.Popen([str(iscc), "/Qp", f"/DVersao={VERSAO}", f"/DMiniaturas={mini.name}", *(["/DCompleto"] if completo else []), str(RAIZ / "empacotar" / "caramelo.iss")], cwd=RAIZ)
 
 
 if __name__ == "__main__":
@@ -94,6 +115,7 @@ if __name__ == "__main__":
     if "so-instalador" not in oque:
         programa()
         cortar()
+        miniaturas()
     if "programa" not in oque:
         ps = [instalador(False)] + ([instalador(True)] if "completo" in oque else [])
         if any([p.wait() for p in ps]):

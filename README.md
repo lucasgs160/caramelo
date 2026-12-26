@@ -41,6 +41,7 @@ Precisa do Windows 10 (versão 1809 ou mais nova) ou 11, de 64 bits. Não pede a
 - Seus documentos ficam no seu computador. Não há conta, anúncio nem coleta de dados de uso.
 - O app só acessa a internet para duas coisas: ver, uma vez por dia, se há versão nova, e baixar os modelos de recorte, depois que você aceita. A consulta não envia nada seu e pode ser desligada em **Sobre o Caramelo**. Clicar em um link do PDF abre o seu navegador.
 - As abas abertas ficam guardadas em `%LOCALAPPDATA%\Caramelo`, com as edições, até você fechá-las. Ao desinstalar, o app pergunta se deve apagar esses dados.
+- Quando o Caramelo é o leitor padrão, o Windows mostra a primeira página dos PDFs e guarda essa imagem no seu computador. PDF com senha não ganha miniatura.
 
 ## Política de assinatura (Code signing policy)
 
