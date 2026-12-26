@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QDialog, QFileDialog, QHBoxLayout, QMessageBox, QP
 
 from . import pintura, tema
 from .assinatura import AREA_TEXTO, DialogoAssinatura, achar_lugar, acomodar, com_area_minima, montar_blocos, problema
+from .idioma import tr
 from .imagem import EditorImagem, FILTRO, codificar, ler_imagem
 from .sessao import nova_pagina_branca
 from .vista_base import ESTILOS
@@ -14,7 +15,7 @@ from .vista_base import ESTILOS
 class Objetos:
     # ================================================================ imagens
     def incluir_imagem(self):
-        n, _ = QFileDialog.getOpenFileName(self, "Incluir imagem", "", FILTRO)
+        n, _ = QFileDialog.getOpenFileName(self, tr("Incluir imagem"), "", FILTRO)
         if n:
             self._imagem_de_arquivo(n)
 
@@ -22,7 +23,7 @@ class Objetos:
         try:
             img, dados, ext = ler_imagem(n)
         except (ValueError, OSError) as e:
-            QMessageBox.warning(self, "Incluir imagem", str(e))
+            QMessageBox.warning(self, tr("Incluir imagem"), str(e))
             return
         self._nova_imagem(img, dados, ext)
 
@@ -76,19 +77,19 @@ class Objetos:
         chave = "texto" if o["t"] == "nota" else "nota"
         existe = any(x["id"] == o["id"] for x in self.aba.estado.da_pagina(uid))
         d = QDialog(self)
-        d.setWindowTitle("Comentário")
+        d.setWindowTitle(tr("Comentário"))
         d.setMinimumSize(380, 240)
         v = QVBoxLayout(d)
         t = QPlainTextEdit(o.get(chave, ""))
-        t.setPlaceholderText("Escreva o comentário")
+        t.setPlaceholderText(tr("Escreva o comentário"))
         v.addWidget(t)
         h = QHBoxLayout()
         if existe and o.get(chave):
-            x = QPushButton("Excluir comentário")
+            x = QPushButton(tr("Excluir comentário"))
             x.clicked.connect(lambda: d.done(2))
             h.addWidget(x)
         h.addStretch()
-        c, s = QPushButton("Cancelar"), QPushButton("Salvar")
+        c, s = QPushButton(tr("Cancelar")), QPushButton(tr("Salvar"))
         s.setObjectName("principal")
         c.clicked.connect(d.reject)
         s.clicked.connect(d.accept)
@@ -157,10 +158,10 @@ class Objetos:
         v.selecionar(pag.uid, [o["id"] for o in novos])
 
     def _sem_lugar(self, i):
-        m = QMessageBox(QMessageBox.Question, "Espaço para assinatura", f"A página {i + 1} não tem espaço livre para o selo do gov.br ({AREA_TEXTO}).", parent=self)
-        m.setInformativeText("O app não consegue empurrar o texto que já existe no PDF. Posso criar uma página para as assinaturas logo depois desta.")
-        n = m.addButton("Criar nova página", QMessageBox.AcceptRole)
-        m.addButton("Cancelar", QMessageBox.RejectRole)
+        m = QMessageBox(QMessageBox.Question, tr("Espaço para assinatura"), tr("A página {0} não tem espaço livre para o selo do gov.br ({1}).", i + 1, AREA_TEXTO), parent=self)
+        m.setInformativeText(tr("O app não consegue empurrar o texto que já existe no PDF. Posso criar uma página para as assinaturas logo depois desta."))
+        n = m.addButton(tr("Criar nova página"), QMessageBox.AcceptRole)
+        m.addButton(tr("Cancelar"), QMessageBox.RejectRole)
         m.exec()
         return "nova" if m.clickedButton() is n else "cancelar"
 
@@ -169,7 +170,7 @@ class Objetos:
         a, v = self.aba, self.vista
         o, it = v.selecionados()[0], v.item_de(v.sel_uid)
         if not problema(a, it.pag, o, a.estado.da_pagina(it.pag.uid)):
-            self.avisar("A área do selo já está livre.")
+            self.avisar(tr("A área do selo já está livre."))
             return
         self._corrigir_assinaturas([(it, o, "")])
 
@@ -194,7 +195,7 @@ class Objetos:
             if n:
                 v.mostrar(it.i, pintura.caixa(n))
                 v.selecionar(it.pag.uid, [n["id"]])
-        self.avisar("Assinatura levada para uma nova página." if novas else "Assinatura levada para um espaço livre.")
+        self.avisar(tr("Assinatura levada para uma nova página.") if novas else tr("Assinatura levada para um espaço livre."))
 
     def _levar(self, e, de, para, o):
         n = com_area_minima(o)
@@ -209,14 +210,14 @@ class Objetos:
         ruins = self.vista.assinaturas_com_problema()
         if not ruins:
             return True
-        onde = "\n".join(f"• {o['nome']}, página {it.i + 1}: " + {
-            "menor": "área menor que o selo", "girada": "assinatura girada", "ocupada": "há conteúdo na área"}[m]
+        onde = "\n".join(tr("• {0}, página {1}: ", o['nome'], it.i + 1) + {
+            "menor": tr("área menor que o selo"), "girada": tr("assinatura girada"), "ocupada": tr("há conteúdo na área")}[m]
             for it, o, m in ruins[:8])
-        m = QMessageBox(QMessageBox.Warning, "Espaço para assinatura", "O selo do gov.br não cabe nestes espaços:\n\n" + onde, parent=self)
-        m.setInformativeText("Posso levar cada assinatura para o espaço livre mais próximo ou para uma nova página.")
-        c = m.addButton("Corrigir e salvar", QMessageBox.AcceptRole)
-        s = m.addButton("Salvar assim mesmo", QMessageBox.DestructiveRole)
-        m.addButton("Cancelar", QMessageBox.RejectRole)
+        m = QMessageBox(QMessageBox.Warning, tr("Espaço para assinatura"), tr("O selo do gov.br não cabe nestes espaços:\n\n") + onde, parent=self)
+        m.setInformativeText(tr("Posso levar cada assinatura para o espaço livre mais próximo ou para uma nova página."))
+        c = m.addButton(tr("Corrigir e salvar"), QMessageBox.AcceptRole)
+        s = m.addButton(tr("Salvar assim mesmo"), QMessageBox.DestructiveRole)
+        m.addButton(tr("Cancelar"), QMessageBox.RejectRole)
         m.setDefaultButton(c)
         m.exec()
         if m.clickedButton() is c:

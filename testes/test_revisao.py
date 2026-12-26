@@ -186,5 +186,5 @@ def test_sem_registro_nenhum_volta_o_pdf(app, tmp_path):
 
 @pytest.mark.parametrize("lixo", ["[1]", "{", "5", '{"recentes": 3, "cores_grifo": [1], "ferramentas": {"a": 1}, "geometria": null, "painel": "x"}'])
 def test_configuracao_danificada_volta_ao_padrao(app, tmp_path, lixo):
-    [(tmp_path / n).write_text(lixo, "utf-8") for n in ("config.json", "sessao.json")]; s = Sessao(tmp_path); assert s.config == PADRAO and s.abas_salvas() == ([], 0)
+    [(tmp_path / n).write_text(lixo, "utf-8") for n in ("config.json", "sessao.json")]; s = Sessao(tmp_path); assert {**s.config, "idioma": PADRAO["idioma"]} == PADRAO and s.abas_salvas() == ([], 0)
     (tmp_path / "config.json").write_text('{"escuro": true, "recentes": ["a.pdf"]}', "utf-8"); s = Sessao(tmp_path); assert s.config["escuro"] is True and s.config["recentes"] == ["a.pdf"]; s.config["cores_grifo"].append("x"); assert "x" not in PADRAO["cores_grifo"]

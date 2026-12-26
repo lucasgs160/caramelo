@@ -105,7 +105,7 @@ def test_compactar_avisa_que_a_assinatura_perde_a_validade(j):
 def test_nome_das_cores(cor, nome): assert tema.nome_cor(cor) in (nome, "azul" if cor == "#1d2430" else nome)
 
 def test_botoes_tem_nome_e_tamanho(j):
-    j._ferramenta("selecionar"); esperar(20); bs = [b for b in j.opcoes.dentro.findChildren(QToolButton) if not b.isHidden()]; assert len(bs) >= 5 and all(b.accessibleName() and b.height() >= 24 for b in bs) and "Grifar de amarelo" in [b.accessibleName() for b in bs]
+    j._ferramenta("selecionar"); esperar(20); bs = [b for b in j.opcoes.dentro.findChildren(QToolButton) if not b.isHidden()]; assert len(bs) >= 5 and all(b.accessibleName() and b.height() >= 24 for b in bs) and "Marcar de amarelo" in [b.accessibleName() for b in bs]
     assert all(b.accessibleName() for b, *_ in j.guia.painel.nav)
 
 def test_contraste_dos_contornos():

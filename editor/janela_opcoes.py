@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QButtonGroup, QColorDialog, QDoubleSpinBox, QFont
                                QSlider, QToolButton)
 
 from . import pintura, tema
+from .idioma import tr
 from .janela_base import DE_GRIFO, NOMES
 from .pecas import Dica
 from .vista_base import ESTILOS
@@ -20,24 +21,24 @@ def _amostra(cor, ativa, marca) -> str:
 class BarraOpcoes:
     def _opcoes_montagem(self, ctx, objs, rot, bt):
         v, add = self.vista, self.lop.addWidget
-        rot("Montar formulário", "titulo")
+        rot(tr("Montar formulário"), "titulo")
         add(self._sep())
         if objs:
             if ctx[2] == "um" and objs[0]["tipo"] not in ("botao", "assina", "opcao"):
-                bt("copiar", "Cria um campo igual: o que preencher em um aparece no outro", v.repetir_campo, "Repetir")
-            bt("mais", "Copia as configurações para um campo novo (Ctrl+D)", v.duplicar, "Duplicar")
+                bt("copiar", tr("Cria um campo igual: o que preencher em um aparece no outro"), v.repetir_campo, tr("Repetir"))
+            bt("mais", tr("Copia as configurações para um campo novo (Ctrl+D)"), v.duplicar, tr("Duplicar"))
             self._menu_alinhar(objs, ctx, bt, False)
-            bt("lixeira", "Excluir (Delete)", v.apagar_selecao)
+            bt("lixeira", tr("Excluir (Delete)"), v.apagar_selecao)
         else:
-            rot({"campo": "Clique na página ou arraste para dar o tamanho."
-                          + (" Cada clique soma uma resposta à pergunta." if v.tipo_campo == "opcao" else ""),
-                 "ordem": "Clique nos campos na ordem em que a tecla Tab deve passar. Clicar de novo tira o número."}.get(
-                     v.ferramenta, "Clique em um campo para ajustar, arraste para mover."), "dica")
+            rot({"campo": tr("Clique na página ou arraste para dar o tamanho.")
+                          + (tr(" Cada clique soma uma resposta à pergunta.") if v.tipo_campo == "opcao" else ""),
+                 "ordem": tr("Clique nos campos na ordem em que a tecla Tab deve passar. Clicar de novo tira o número.")}.get(
+                     v.ferramenta, tr("Clique em um campo para ajustar, arraste para mover.")), "dica")
         self.lop.addStretch()
-        b = bt("ordem", "Definir a ordem da tecla Tab", lambda: self._ferramenta("selecionar" if v.ferramenta == "ordem" else "ordem"), "Ordem do Tab")
+        b = bt("ordem", tr("Definir a ordem da tecla Tab"), lambda: self._ferramenta("selecionar" if v.ferramenta == "ordem" else "ordem"), tr("Ordem do Tab"))
         b.setCheckable(True)
         b.setChecked(v.ferramenta == "ordem")
-        ok = QPushButton("Concluir e preencher")
+        ok = QPushButton(tr("Concluir e preencher"))
         ok.setObjectName("principal")
         ok.clicked.connect(lambda: v.definir_montagem(False))
         add(ok)
@@ -123,49 +124,49 @@ class BarraOpcoes:
             return
         if ctx[0] == "ext":
             nota = self.vista.sel_ext[1]["nota"]
-            rot("Marcação feita em outro programa", "titulo")
+            rot(tr("Marcação feita em outro programa"), "titulo")
             if nota:
                 rot(nota[:90].replace("\n", " "), "dica")
-            bt("lixeira", "Excluir (Delete)", self.vista.apagar_selecao)
+            bt("lixeira", tr("Excluir (Delete)"), self.vista.apagar_selecao)
             self.lop.addStretch()
             return
         if ctx[0] == "tsel":
-            rot("Grifar", "titulo")
+            rot(tr("Marcar|texto"), "titulo")
             self._cores_rapidas()
             add(self._sep())
-            for t, n in (("sublinhado", "Sublinhar"), ("riscado", "Riscar")):
-                bt(t, f"{n} ({n[0]})", lambda t=t: self._marcar(t), n)
-            bt("nota", "Grifar e escrever um comentário", self._comentar_texto, "Comentar")
-            bt("anonimizar", "Apagar do arquivo, para sempre, ao salvar", lambda: self._marcar("anon"), "Anonimizar")
+            for t, n, tecla in (("sublinhado", tr("Sublinhar"), "S"), ("riscado", tr("Riscar"), "R")):
+                bt(t, f"{n} ({tecla})", lambda t=t: self._marcar(t), n)
+            bt("nota", tr("Marcar e escrever um comentário"), self._comentar_texto, tr("Comentar"))
+            bt("anonimizar", tr("Apagar do arquivo, para sempre, ao salvar"), lambda: self._marcar("anon"), tr("Anonimizar"))
             add(self._sep())
-            bt("copiar", "Copiar (Ctrl+C)", self.vista.copiar, "Copiar")
+            bt("copiar", tr("Copiar (Ctrl+C)"), self.vista.copiar, tr("Copiar"))
             self.lop.addStretch()
             return
         if ctx[0] == "ferr" and ctx[1] in ("anon", "tarja"):
-            rot("Anonimizar", "titulo")
-            for f, ic, tx in (("anon", "grifo", "Seguir o texto"), ("tarja", "anonimizar", "Tarja livre")):
+            rot(tr("Anonimizar"), "titulo")
+            for f, ic, tx in (("anon", "grifo", tr("Seguir o texto")), ("tarja", "anonimizar", tr("Tarja livre"))):
                 b = bt(ic, tx, lambda f=f: self._ferramenta(f), tx)
                 b.setCheckable(True)
                 b.setChecked(f == ctx[1])
             add(self._sep())
-            bt("buscar", "Achar uma palavra e marcar todas as vezes em que aparece", self._buscar_para_anon, "Buscar palavra")
+            bt("buscar", tr("Achar uma palavra e marcar todas as vezes em que aparece"), self._buscar_para_anon, tr("Buscar palavra"))
             add(self._sep())
-            rot("Marque o que deve sumir. Ao salvar, é apagado do arquivo para sempre.", "dica")
+            rot(tr("Marque o que deve sumir. Ao salvar, é apagado do arquivo para sempre."), "dica")
             self.lop.addStretch()
             return
         tipos = ctx[1] if ctx[0] == "sel" else (ctx[1],)
         t = self._tipo_opcoes = tipos[0]
-        dicas = {"selecionar": "Clique em um objeto para editar ou arraste sobre o texto para selecionar.",
-                 "mao": "Arraste para mover a página.", "borracha": "Passe sobre riscos e grifos para apagar.",
-                 "texto": "Clique na página para escrever. Também serve para preencher formulários sem campos.",
-                 "nota": "Clique onde quer deixar o comentário.",
-                 "grifo": "Arraste sobre o texto.", "sublinhado": "Arraste sobre o texto.", "riscado": "Arraste sobre o texto.",
-                 "marca": "Pinte livremente. Segure Shift para uma linha reta."}
+        dicas = {"selecionar": tr("Clique em um objeto para editar ou arraste sobre o texto para selecionar."),
+                 "mao": tr("Arraste para mover a página."), "borracha": tr("Passe sobre riscos e marca-texto para apagar."),
+                 "texto": tr("Clique na página para escrever. Também serve para preencher formulários sem campos."),
+                 "nota": tr("Clique onde quer deixar o comentário."),
+                 "grifo": tr("Arraste sobre o texto."), "sublinhado": tr("Arraste sobre o texto."), "riscado": tr("Arraste sobre o texto."),
+                 "marca": tr("Pinte livremente. Segure Shift para uma linha reta.")}
         if len(tipos) == 1 and t in NOMES:
             nome = dict(pintura.FORMAS).get(ctx[-1], NOMES[t]) if t == "forma" else NOMES[t]
             rot(nome, "titulo")
         elif ctx[0] == "sel":
-            rot(f"{len(objs)} objetos", "titulo")
+            rot(tr("{0} objetos", len(objs)), "titulo")
         tem = lambda c: all(c in ESTILOS.get(x, {}) for x in tipos)
         if tem("cor"):
             self._cores("cores_grifo" if set(tipos) <= DE_GRIFO else "cores_caneta", "cor")
@@ -173,7 +174,7 @@ class BarraOpcoes:
             self._opcoes_texto()
         if tem("esp") and t != "texto":
             add(self._sep())
-            rot("Espessura")
+            rot(tr("Espessura"))
             e = QDoubleSpinBox()
             e.setRange(.5, 60)
             e.setSingleStep(1 if t == "marca" else .5)
@@ -184,16 +185,16 @@ class BarraOpcoes:
             add(e)
         if tem("fundo") and not (t == "forma" and ctx[-1] in {*pintura.LINHAS, "visto", "xis"}):
             add(self._sep())
-            self._cor_opcional("Preenchimento", "fundo")
+            self._cor_opcional(tr("Preenchimento"), "fundo")
             if t == "texto":
-                self._cor_opcional("Borda", "traco")
+                self._cor_opcional(tr("Borda"), "traco")
         if tem("opac"):
             add(self._sep())
-            rot("Opacidade").setProperty("encolhe", True)
+            rot(tr("Opacidade")).setProperty("encolhe", True)
             s = QSlider(Qt.Horizontal)
             s.setRange(5, 100)
             s.setFixedWidth(64)
-            s.setAccessibleName("Opacidade")
+            s.setAccessibleName(tr("Opacidade"))
             r = rot("")
             s.valueChanged.connect(lambda x: r.setText(f"{x}%"))
             s.setTracking(False)
@@ -209,7 +210,7 @@ class BarraOpcoes:
             self.lop.insertWidget(self.lop.indexOf(r), s)
         if ctx[0] == "ferr":
             if t == "selecionar":
-                rot("Grifar com", "titulo")
+                rot(tr("Marcar com"), "titulo")
                 self._cores_rapidas()
                 add(self._sep())
             if t in dicas:
@@ -219,48 +220,48 @@ class BarraOpcoes:
             return
         v = self.vista
         if tipos == ("anon",):
-            rot("O que está sob a marcação será apagado para sempre ao salvar.", "dica")
-            bt("lixeira", "Tirar a marcação (Delete)", v.apagar_selecao, "Tirar a marcação")
+            rot(tr("O que está sob a marcação será apagado para sempre ao salvar."), "dica")
+            bt("lixeira", tr("Tirar a marcação (Delete)"), v.apagar_selecao, tr("Tirar a marcação"))
             self.lop.addStretch()
             return
         add(self._sep())
         if len(objs) == 1 and t == "imagem":
-            bt("tinta", "Abrir o editor de imagem", lambda: self._editar_objeto(v.sel_uid, v.selecionados()[0]), "Editar imagem")
+            bt("tinta", tr("Abrir o editor de imagem"), lambda: self._editar_objeto(v.sel_uid, v.selecionados()[0]), tr("Editar imagem"))
         if len(objs) == 1 and t == "assinatura":
-            bt("tinta", "Mudar nome, CPF ou cargo", lambda: self._editar_objeto(v.sel_uid, v.selecionados()[0]), "Editar dados")
-            bt("buscar", "Mover para o espaço livre mais próximo", self._reposicionar, "Achar lugar livre")
+            bt("tinta", tr("Mudar nome, CPF ou cargo"), lambda: self._editar_objeto(v.sel_uid, v.selecionados()[0]), tr("Editar dados"))
+            bt("buscar", tr("Mover para o espaço livre mais próximo"), self._reposicionar, tr("Achar lugar livre"))
         if len(objs) == 1 and (t == "nota" or "quads" in objs[0]):
-            bt("nota", "Escrever ou ler o comentário", lambda: self._editar_nota(v.sel_uid, v.selecionados()[0]), "Comentário")
+            bt("nota", tr("Escrever ou ler o comentário"), lambda: self._editar_nota(v.sel_uid, v.selecionados()[0]), tr("Comentário"))
         if any("quads" not in o for o in objs):
             self._menu_alinhar(objs, ctx, bt)
-        b = bt("camadas", "Camadas", lambda: None)
+        b = bt("camadas", tr("Camadas"), lambda: None)
         m = QMenu(b)
-        for tx, k in (("Trazer para a frente", "frente"), ("Avançar uma camada", "avancar"), ("Recuar uma camada", "recuar"),
-                      ("Enviar para o fundo", "fundo")):
+        for tx, k in ((tr("Trazer para a frente"), "frente"), (tr("Avançar uma camada"), "avancar"), (tr("Recuar uma camada"), "recuar"),
+                      (tr("Enviar para o fundo"), "fundo")):
             m.addAction(tx, lambda k=k: v.ordenar(k))
         b.setMenu(m)
         b.setPopupMode(QToolButton.InstantPopup)
-        bt("lixeira", "Excluir (Delete)", v.apagar_selecao)
+        bt("lixeira", tr("Excluir (Delete)"), v.apagar_selecao)
         self.lop.addStretch()
 
     def _menu_alinhar(self, objs, ctx, bt, agrupar=True):
         v = self.vista
-        b = bt("ob_esq", "Alinhar e distribuir", lambda: None)
+        b = bt("ob_esq", tr("Alinhar e distribuir"), lambda: None)
         m = QMenu(b)
-        for ic, tx, k in (("ob_esq", "Alinhar à esquerda", "esq"), ("ob_centro_h", "Centralizar na horizontal", "centro_h"),
-                          ("ob_dir", "Alinhar à direita", "dir"), ("ob_topo", "Alinhar ao topo", "topo"),
-                          ("ob_centro_v", "Centralizar na vertical", "centro_v"), ("ob_base", "Alinhar à base", "base")):
+        for ic, tx, k in (("ob_esq", tr("Alinhar à esquerda"), "esq"), ("ob_centro_h", tr("Centralizar na horizontal"), "centro_h"),
+                          ("ob_dir", tr("Alinhar à direita"), "dir"), ("ob_topo", tr("Alinhar ao topo"), "topo"),
+                          ("ob_centro_v", tr("Centralizar na vertical"), "centro_v"), ("ob_base", tr("Alinhar à base"), "base")):
             m.addAction(tema.icone(ic), tx, lambda k=k: v.alinhar(k))
         m.addSeparator()
-        for tx, k in (("Distribuir na horizontal", "dist_h"), ("Distribuir na vertical", "dist_v")):
+        for tx, k in ((tr("Distribuir na horizontal"), "dist_h"), (tr("Distribuir na vertical"), "dist_v")):
             m.addAction(tx, lambda k=k: v.alinhar(k)).setEnabled(len(objs) > 2)
         if not agrupar:
             b.setMenu(m)
             b.setPopupMode(QToolButton.InstantPopup)
             return
         m.addSeparator()
-        m.addAction("Agrupar (Ctrl+G)", v.agrupar).setEnabled(len(objs) > 1 and not ctx[3])
-        m.addAction("Desagrupar", lambda: v.agrupar(False)).setEnabled(ctx[3])
+        m.addAction(tr("Agrupar (Ctrl+G)"), v.agrupar).setEnabled(len(objs) > 1 and not ctx[3])
+        m.addAction(tr("Desagrupar"), lambda: v.agrupar(False)).setEnabled(ctx[3])
         b.setMenu(m)
         b.setPopupMode(QToolButton.InstantPopup)
 
@@ -292,8 +293,8 @@ class BarraOpcoes:
             b = QToolButton()
             b.setFixedSize(26, 24)
             nome = tema.nome_cor(c)
-            b.setToolTip(f"Grifar de {nome} (tecla {i + 1})")
-            b.setAccessibleName(f"Grifar de {nome}")
+            b.setToolTip(tr("Marcar de {0} (tecla {1})", nome, i + 1))
+            b.setAccessibleName(tr("Marcar de {0}", nome))
             b.setStyleSheet(_amostra(c, False, True))
             b.clicked.connect(lambda _=False, i=i: self._cor_rapida(i, True))
             self.lop.addWidget(b)
@@ -324,8 +325,8 @@ class BarraOpcoes:
             b = QToolButton()
             b.setFixedSize(26 if marca else 24, 24)
             nome = tema.nome_cor(c)
-            b.setToolTip(nome.capitalize() + (f" (tecla {i + 1})" if i < 9 else "") + ". Botão direito para trocar ou remover.")
-            b.setAccessibleName(f"Cor {nome}")
+            b.setToolTip(nome.capitalize() + (tr(" (tecla {0})", i + 1) if i < 9 else "") + tr(". Botão direito para trocar ou remover."))
+            b.setAccessibleName(tr("Cor {0}", nome))
             b.clicked.connect(lambda _=False, c=c: self._mudar(**{chave: c}))
             b.setContextMenuPolicy(Qt.CustomContextMenu)
             b.customContextMenuRequested.connect(lambda p, b=b, i=i: self._menu_cor(b, p, lista, i))
@@ -334,8 +335,8 @@ class BarraOpcoes:
         mais = QToolButton()
         mais.setFixedSize(24, 24)
         mais.setIcon(tema.icone("mais"))
-        mais.setToolTip("Adicionar cor favorita")
-        mais.setAccessibleName("Adicionar cor favorita")
+        mais.setToolTip(tr("Adicionar cor favorita"))
+        mais.setAccessibleName(tr("Adicionar cor favorita"))
         mais.clicked.connect(lambda: self._nova_cor(lista, chave))
         self.lop.addWidget(mais)
 
@@ -349,7 +350,7 @@ class BarraOpcoes:
         m = QMenu(self)
 
         def trocar():
-            c = QColorDialog.getColor(QColor(self.cfg[lista][i]), self, "Trocar cor favorita")
+            c = QColorDialog.getColor(QColor(self.cfg[lista][i]), self, tr("Trocar cor favorita"))
             if c.isValid():
                 self.cfg[lista][i] = c.name()
                 self._refazer_opcoes()
@@ -357,12 +358,12 @@ class BarraOpcoes:
         def tirar():
             self.cfg[lista].pop(i)
             self._refazer_opcoes()
-        m.addAction("Trocar esta cor…", trocar)
-        m.addAction("Remover das favoritas", tirar).setEnabled(len(self.cfg[lista]) > 1)
+        m.addAction(tr("Trocar esta cor…"), trocar)
+        m.addAction(tr("Remover das favoritas"), tirar).setEnabled(len(self.cfg[lista]) > 1)
         m.exec(b.mapToGlobal(p))
 
     def _nova_cor(self, lista, chave):
-        c = QColorDialog.getColor(QColor(self._valor(chave) or "#000000"), self, "Nova cor favorita")
+        c = QColorDialog.getColor(QColor(self._valor(chave) or "#000000"), self, tr("Nova cor favorita"))
         if c.isValid():
             if c.name() not in self.cfg[lista]:
                 self.cfg[lista] = (self.cfg[lista] + [c.name()])[-10:]
@@ -382,7 +383,7 @@ class BarraOpcoes:
         b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         b.setPopupMode(QToolButton.InstantPopup)
         m = QMenu(b)
-        m.addAction("Sem " + nome.lower(), lambda: self._mudar(**{chave: ""}))
+        m.addAction(tr("Sem {0}", nome.lower()), lambda: self._mudar(**{chave: ""}))
 
         def escolher():
             c = QColorDialog.getColor(QColor(self._valor(chave) or "#ffffff"), self, nome)
@@ -393,7 +394,7 @@ class BarraOpcoes:
             pm.fill(QColor(c))
             m.addAction(tema.QIcon(pm), c, lambda c=c: self._mudar(**{chave: c}))
         m.addSeparator()
-        m.addAction("Outra cor…", escolher)
+        m.addAction(tr("Outra cor…"), escolher)
         b.setMenu(m)
         self.lop.addWidget(b)
 
@@ -416,7 +417,7 @@ class BarraOpcoes:
         f = QFontComboBox()
         f.setFixedWidth(150)
         f.setEditable(False)
-        f.setAccessibleName("Fonte")
+        f.setAccessibleName(tr("Fonte"))
         f.currentFontChanged.connect(lambda x: self._mudar(fonte=x.family()))
 
         def sinc_f():
@@ -429,11 +430,11 @@ class BarraOpcoes:
         t.setRange(4, 200)
         t.setDecimals(1)
         t.setKeyboardTracking(False)
-        t.setAccessibleName("Tamanho da letra")
+        t.setAccessibleName(tr("Tamanho da letra"))
         t.valueChanged.connect(lambda x: self._mudar(tam=x))
         self._ligar(t, lambda: self._valor("tam"))
         add(t)
-        for ic, dica, k in (("negrito", "Negrito", "negrito"), ("italico", "Itálico", "italico")):
+        for ic, dica, k in (("negrito", tr("Negrito"), "negrito"), ("italico", tr("Itálico"), "italico")):
             b = QToolButton()
             b.setIcon(tema.icone(ic))
             b.setToolTip(dica)
@@ -442,8 +443,8 @@ class BarraOpcoes:
             self._sinc.append(lambda b=b, k=k: b.setChecked(bool(self._valor(k))))
             add(b)
         g = QButtonGroup(self.opcoes)
-        for ic, dica, k in (("al_esq", "Alinhar à esquerda", "esq"), ("al_centro", "Centralizar", "centro"),
-                            ("al_dir", "Alinhar à direita", "dir"), ("al_just", "Justificar", "just")):
+        for ic, dica, k in (("al_esq", tr("Alinhar à esquerda"), "esq"), ("al_centro", tr("Centralizar"), "centro"),
+                            ("al_dir", tr("Alinhar à direita"), "dir"), ("al_just", tr("Justificar"), "just")):
             b = QToolButton()
             b.setIcon(tema.icone(ic))
             b.setToolTip(dica)

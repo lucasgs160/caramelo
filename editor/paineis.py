@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QHBoxLayout, QLa
 
 from . import fixos, campos, pintura, tema
 from .anonimizar import por_cima
+from .idioma import tr, trn
 from .pecas import sem_formato
 
 MIME = "application/x-editor-pdf-paginas"
@@ -32,7 +33,7 @@ class ModeloPaginas(QAbstractListModel):
         if papel == Qt.SizeHintRole:
             return QSize(150, ALT)
         if papel in (Qt.ToolTipRole, Qt.AccessibleTextRole):
-            return f"Página {i.row() + 1}"
+            return tr("Página {0}", i.row() + 1)
         return None
 
     def flags(self, i):
@@ -133,14 +134,14 @@ class PintorAchado(QStyledItemDelegate):
             f.setBold(True)
             p.setFont(f)
             p.setPen(QColor(tema.C["fraco"]))
-            p.drawText(QRectF(r.left() + 6, r.top() + 5, r.width() - 12, alt), Qt.AlignLeft | Qt.AlignVCenter, f"Página {i + 1}")
+            p.drawText(QRectF(r.left() + 6, r.top() + 5, r.width() - 12, alt), Qt.AlignLeft | Qt.AlignVCenter, tr("Página {0}", i + 1))
             p.setFont(op.font)
             r.setTop(r.top() + alt + 4)
         if op.state & (QStyle.State_Selected | QStyle.State_MouseOver):
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(tema.C["marcado" if op.state & QStyle.State_Selected else "passa"]))
             p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 4, 4)
-        antes, achado, depois = idx.data(Qt.UserRole + 1) or ("", f"Resultado {k + 1}", "")
+        antes, achado, depois = idx.data(Qt.UserRole + 1) or ("", tr("Resultado {0}", k + 1), "")
         p.setPen(QColor(tema.C["texto"]))
         self._texto(p, op.font, antes, achado, depois, r.adjusted(6, 4, -6, 0), alt)
         p.restore()
@@ -243,7 +244,7 @@ class Painel(QWidget):
         topo.setSpacing(2)
         self.grupo = QButtonGroup(self)
         self.pilha = QStackedWidget()
-        for k, t in enumerate(("Páginas", "Sumário", "Busca")):
+        for k, t in enumerate((tr("Páginas"), tr("Sumário"), tr("Busca"))):
             b = QToolButton()
             b.setText(t)
             b.setProperty("quieto", True)
@@ -338,7 +339,7 @@ class Painel(QWidget):
         self.arvore = QTreeWidget()
         self.arvore.setHeaderHidden(True)
         self.arvore.itemClicked.connect(lambda it, _: self._ir_base(it.data(0, Qt.UserRole)))
-        self.sem = QLabel("Este PDF não tem sumário.")
+        self.sem = QLabel(tr("Este PDF não tem sumário."))
         self.sem.setObjectName("dica")
         self.sem.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
         self.sem.setContentsMargins(10, 24, 10, 10)
@@ -358,7 +359,7 @@ class Painel(QWidget):
         for nivel, titulo, pg, *_ in self._itens:
             it = QTreeWidgetItem([titulo.strip()])
             it.setData(0, Qt.UserRole, pg - 1)
-            it.setToolTip(0, sem_formato(f"{titulo.strip()}\nPágina {onde[pg - 1] + 1}" if pg - 1 in onde else titulo.strip()))
+            it.setToolTip(0, sem_formato(tr("{0}\nPágina {1}", titulo.strip(), onde[pg - 1] + 1) if pg - 1 in onde else titulo.strip()))
             it.setDisabled(pg - 1 not in onde)
             del pais[nivel - 1:]
             (pais[-1].addChild if pais else self.arvore.addTopLevelItem)(it)
@@ -378,11 +379,11 @@ class Painel(QWidget):
         h = QHBoxLayout()
         h.setSpacing(2)
         self.campo = QLineEdit()
-        self.campo.setPlaceholderText("Buscar no documento")
-        self.campo.setAccessibleName("Buscar no documento")
+        self.campo.setPlaceholderText(tr("Buscar no documento"))
+        self.campo.setAccessibleName(tr("Buscar no documento"))
         self.campo.setClearButtonEnabled(True)
         ant, prox = QToolButton(), QToolButton()
-        self.nav = [(ant, "anterior", "Resultado anterior (Shift+F3)", -1), (prox, "proximo", "Próximo resultado (F3)", 1)]
+        self.nav = [(ant, "anterior", tr("Resultado anterior (Shift+F3)"), -1), (prox, "proximo", tr("Próximo resultado (F3)"), 1)]
         v.addWidget(self.campo)
         self.situacao = QLabel()
         self.situacao.setObjectName("dica")
@@ -395,12 +396,12 @@ class Painel(QWidget):
             b.clicked.connect(lambda _=False, d=d: self.andar(d))
             h.addWidget(b, 0, Qt.AlignTop)
         v.addLayout(h)
-        self.b_ocr = QPushButton("Reconhecer o texto delas")
+        self.b_ocr = QPushButton(tr("Reconhecer o texto delas"))
         self.b_ocr.clicked.connect(self.pediuOcr)
         self.b_ocr.hide()
         v.addWidget(self.b_ocr)
         self.b_anon = QPushButton()
-        self.b_anon.setToolTip("Marca todos os resultados. O conteúdo é apagado para sempre quando você salvar.")
+        self.b_anon.setToolTip(tr("Marca todos os resultados. O conteúdo é apagado para sempre quando você salvar."))
         self.b_anon.clicked.connect(self.pediuAnon)
         self.b_anon.hide()
         self.anonimizando = False  # a busca foi aberta para achar o que apagar
@@ -453,7 +454,7 @@ class Painel(QWidget):
         self.b_ocr.hide()
         self._feita = t
         if len(t) >= 2:
-            self.situacao.setText("Buscando…")
+            self.situacao.setText(tr("Buscando…"))
             self.buscador.procurar(t, self.vista.aba.estado.pags)
 
     def _achou(self, n, i, quads):
@@ -465,7 +466,7 @@ class Painel(QWidget):
         for k in range(len(quads)):
             if self.resultados.count() >= self.buscador.MAXIMO:
                 break
-            it = QListWidgetItem(f"Página {i + 1}" + (f"  ({k + 1} de {len(quads)})" if len(quads) > 1 else ""))
+            it = QListWidgetItem(tr("Página {0}", i + 1) + (tr("  ({0} de {1})", k + 1, len(quads)) if len(quads) > 1 else ""))
             it.setData(Qt.UserRole, (i, pag.uid, k))
             self.resultados.addItem(it)
         if self.resultados.currentRow() < 0 and i >= self.vista.atual:
@@ -480,23 +481,22 @@ class Painel(QWidget):
             if it and any(t):
                 it.setData(Qt.UserRole + 1, t)
                 it.setToolTip("".join(t).replace("<", "‹"))  # texto do PDF não é formatação
-                it.setData(Qt.AccessibleTextRole, f"Página {i + 1}: {''.join(t)}")
+                it.setData(Qt.AccessibleTextRole, tr("Página {0}: {1}", i + 1, ''.join(t)))
 
     def _andou(self, n, i):
         if n == self.buscador.rodada:
-            self.situacao.setText(f"Buscando… página {i + 1} de {len(self.buscador.pags)}")
+            self.situacao.setText(tr("Buscando… página {0} de {1}", i + 1, len(self.buscador.pags)))
 
     def _acabou(self, n, sem_texto=0):
         if n != self.buscador.rodada:
             return
         total = sum(map(len, self.vista.achados.values()))
-        mostra = f"{total} resultado{'s' if total != 1 else ''}"
+        mostra = trn(total, "{0} resultado", "{0} resultados")
         if total > self.resultados.count():
-            mostra += f" (lista com os primeiros {self.resultados.count()})"
-        t = mostra if total else "Nada encontrado."
+            mostra += tr(" (lista com os primeiros {0})", self.resultados.count())
+        t = mostra if total else tr("Nada encontrado.")
         if sem_texto:
-            t += (" Uma página escaneada ficou fora da busca." if sem_texto == 1 else
-                  f" {sem_texto} páginas escaneadas ficaram fora da busca.")
+            t += " " + trn(sem_texto, "Uma página escaneada ficou fora da busca.", "{0} páginas escaneadas ficaram fora da busca.")
         self.situacao.setText(t)
         self.b_ocr.setVisible(bool(sem_texto))
         self.oferecer_anon()
@@ -506,7 +506,7 @@ class Painel(QWidget):
     def oferecer_anon(self):
         """Só aparece quando a pessoa está anonimizando, para não pesar na busca comum."""
         n = sum(map(len, self.vista.achados.values()))
-        self.b_anon.setText("Anonimizar o resultado" if n == 1 else f"Anonimizar os {n} resultados")
+        self.b_anon.setText(trn(n, "Anonimizar o resultado", "Anonimizar os {0} resultados"))
         self.b_anon.setVisible(bool(n) and (self.anonimizando or self.vista.ferramenta in ("anon", "tarja")))
 
     def _escolheu(self, linha):

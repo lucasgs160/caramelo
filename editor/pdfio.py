@@ -20,6 +20,7 @@ from PySide6.QtCore import QBuffer, QIODevice, QMarginsF, QPointF, QRectF, QSize
 from PySide6.QtGui import QImage, QPageSize, QPainter, QPdfWriter
 
 from . import anonimizar, campos as regras, campos_pdf, fixos, ocr, pintura
+from .idioma import tr
 from .modelo import MARCACOES, Estado, Pag, gravar_json, novo_id
 from .tardio import np, pymupdf
 
@@ -65,17 +66,17 @@ def _endereco(uri: str) -> str:
 def abrir_doc(caminho, senha=None):
     with open(caminho, "rb") as f:
         if b"%PDF" not in f.read(2048):
-            raise PdfInvalido("O arquivo não é um PDF.")
+            raise PdfInvalido(tr("O arquivo não é um PDF."))
     try:
         d = pymupdf.open(str(caminho), filetype="pdf")
     except Exception as e:
-        raise PdfInvalido("O arquivo não é um PDF válido ou está danificado.") from e
+        raise PdfInvalido(tr("O arquivo não é um PDF válido ou está danificado.")) from e
     if d.needs_pass and not (senha and d.authenticate(senha)):
         d.close()
         raise SenhaNecessaria()
     if d.page_count == 0:
         d.close()
-        raise PdfInvalido("O PDF não tem páginas.")
+        raise PdfInvalido(tr("O PDF não tem páginas."))
     return d
 
 
@@ -765,7 +766,7 @@ class Acervo:
                 n = conf.page_count
                 conf.close()
             if n != len(pags):
-                raise OSError(f"A conferência falhou: {n} páginas gravadas de {len(pags)}.")
+                raise OSError(tr("A conferência falhou: {0} páginas gravadas de {1}.", n, len(pags)))
             os.replace(tmp, destino)
         finally:
             for t in (tmp, tmp2):

@@ -70,7 +70,7 @@ def test_nada_de_fora(site):
     for f in site.rglob("*.html"):
         t = f.read_text("utf-8")
         assert gerar.CSP in t
-        assert not [x for x in re.findall(r'<(?:script|img|source|link)[^>]*(?:src|srcset|href)="(https?:[^"]+)', t) if x != f"{gerar.SITE}/{gerar.PAGINAS.get({'index.html': 'inicio'}.get(f.relative_to(site).as_posix(), f.parent.name), '')}"]
+        assert not re.findall(r'<(?:script|img|source|link)[^>]*(?:src|srcset|href)="https?:[^"]+', re.sub(r'<link rel="(?:canonical|alternate)"[^>]*>', "", t)), f
     assert "http" not in (site / "estilo.css").read_text("utf-8")
 
 
@@ -129,7 +129,7 @@ def test_textos_sao_os_aprovados(site):
         doc = doc.replace(a, b)
     doc = junto(re.sub(r"\d+\. (?=\*\*)", "", doc))
     faltam = []
-    for f in site.rglob("*.html"):
+    for f in (site / ("404.html" if c is None else f"{c}index.html") for c in gerar.PAGINAS.values()):
         t = html.unescape(re.search(r"<main.*?</main>", f.read_text("utf-8"), re.S)[0])
         if f.parent.name == "novidades":
             t = t.split('<div class="corpo">')[0]
@@ -144,3 +144,60 @@ def test_marca_texto_e_nao_grifo(site):
         t = re.sub(r"<svg.*?</svg>", "", f.read_text("utf-8"), flags=re.S)
         visivel = re.sub(r"<[^>]+>", " ", t) + " ".join(re.findall(r'(?:alt|content|title|aria-label)="([^"]*)"', t))
         assert not re.search(r"grif", visivel, re.I), f
+
+
+# ---------------------------------------------------------------- idiomas
+def test_cada_pagina_aponta_para_as_irmas(site):
+    """O buscador só aceita a ligação entre idiomas se ela for de mão dupla e incluir a própria página."""
+    mapa = (site / "sitemap.xml").read_text("utf-8")
+    for nome in (n for n, c in gerar.PAGINAS.items() if c is not None):
+        esperado = {gerar.LINGUA[i]: f"{gerar.SITE}/{c[nome]}" for i, c in gerar.CAMINHOS.items()}
+        esperado["x-default"] = esperado["en"]
+        for i, c in gerar.CAMINHOS.items():
+            t = (site / c[nome] / "index.html").read_text("utf-8")
+            assert dict(re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', t)) == esperado
+            assert f'<html lang="{gerar.LINGUA[i]}">' in t and f'<link rel="canonical" href="{esperado[gerar.LINGUA[i]]}">' in t and f"<loc>{esperado[gerar.LINGUA[i]]}</loc>" in mapa
+            assert re.findall(r'aria-current="true">([^<]+)<', t) == [gerar.NOMES[i]] and "{{" not in t
+
+
+def test_traducoes_do_site_completas(site):
+    """Toda frase traduzida é usada, e não sobra português nas páginas dos outros idiomas."""
+    usadas = set()
+    class Olho(dict):
+        def get(self, k, padrao=None):
+            usadas.add(k)
+            return super().get(k, padrao)
+    ler = gerar.ler_idioma
+    for i in ("en", "es", "fr"):
+        usadas.clear()
+        with pytest.MonkeyPatch.context() as m:
+            m.setattr(gerar, "ler_idioma", lambda x: Olho(ler(x)))
+            fixos = gerar.valores(True)
+            for nome in gerar.CAMINHOS[i]:
+                gerar.pagina(site, nome, fixos, True, i)
+        assert set(ler(i)) == usadas, i
+        for k, v in ler(i).items():
+            assert sorted(re.findall(r"\{\{\w+\}\}|</?\w+", k)) == sorted(re.findall(r"\{\{\w+\}\}|</?\w+", v)), k
+        for nome, c in gerar.CAMINHOS[i].items():
+            t = re.sub(r'<details class="idiomas">.*?</details>', "", (site / c / "index.html").read_text("utf-8"), flags=re.S)
+            assert not re.search(r"\b(?:não|você|seus|gov\.br|CPF)\b", re.sub(r"<[^>]+>", " ", t)), (i, nome)
+
+
+def test_frase_sem_traducao_para_tudo(site, monkeypatch):
+    ler = gerar.ler_idioma
+    monkeypatch.setattr(gerar, "ler_idioma", lambda i: {k: v for k, v in ler(i).items() if k != "Baixar para Windows"})
+    with pytest.raises(gerar.Parar, match="Baixar para Windows"):
+        gerar.pagina(site, "inicio", gerar.valores(True), True, "en")
+
+
+def test_novidades_iguais_em_todos_os_idiomas():
+    formato = lambda t: [(x[:8] if x.startswith("## ") else "-") for x in t.splitlines() if x.startswith(("## ", "- "))]  # noqa: E731
+    pt = formato((RAIZ / "NOVIDADES.md").read_text("utf-8"))
+    for i in ("en", "es", "fr"):
+        assert formato((RAIZ / "novidades" / f"{i}.md").read_text("utf-8")) == pt, i
+
+
+def test_nao_publica_os_idiomas_antes_do_app(monkeypatch):
+    monkeypatch.setattr(gerar, "VERSAO", "1.2.0")
+    with pytest.raises(gerar.Parar, match="1.3.0"):
+        gerar.versao(True)

@@ -11,14 +11,15 @@ from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QImage, QImageR
                            QTextDocument, QTextOption, QTransform)
 
 from . import campos
+from .idioma import tr
 
 FONTE_BASE = 100  # o texto é composto em 100 px e reduzido: igual em tela, papel e PDF
 ALINHAR = {"esq": Qt.AlignLeft, "centro": Qt.AlignHCenter, "dir": Qt.AlignRight,
            "just": Qt.AlignJustify}
-FORMAS = [("retangulo", "Retângulo"), ("arredondado", "Retângulo arredondado"),
-          ("elipse", "Elipse"), ("triangulo", "Triângulo"), ("losango", "Losango"),
-          ("estrela", "Estrela"), ("linha", "Linha"), ("seta", "Seta"),
-          ("visto", "Visto"), ("xis", "X")]
+FORMAS = [("retangulo", tr("Retângulo")), ("arredondado", tr("Retângulo arredondado")),
+          ("elipse", tr("Elipse")), ("triangulo", tr("Triângulo")), ("losango", tr("Losango")),
+          ("estrela", tr("Estrela")), ("linha", tr("Linha")), ("seta", tr("Seta")),
+          ("visto", tr("Visto")), ("xis", "X")]
 LINHAS = {"linha", "seta"}
 # o que se guarda no PDF; a tarja de anonimizar nunca vai para ele
 TIPOS = {"grifo", "sublinhado", "riscado", "marca", "tinta", "forma", "texto", "imagem", "nota", "assinatura", "campo"}
@@ -33,9 +34,9 @@ def leitor_de_imagem(caminho) -> QImageReader:
     r.setDecideFormatFromContent(True)
     fmt = bytes(r.format()).decode().lower()
     if not fmt:
-        raise ValueError("Não foi possível abrir a imagem.")
+        raise ValueError(tr("Não foi possível abrir a imagem."))
     if fmt not in FORMATOS:
-        raise ValueError("Este tipo de imagem não é aceito. Use PNG, JPG, BMP, GIF, WebP ou TIFF.")
+        raise ValueError(tr("Este tipo de imagem não é aceito. Use PNG, JPG, BMP, GIF, WebP ou TIFF."))
     return r
 
 
@@ -243,8 +244,8 @@ def caminho_tinta(o: dict) -> QPainterPath:
 
 # ---------------------------------------------------------------- assinatura
 
-AVISOS_SELO = {"ocupada": "Há conteúdo nesta área: o selo não cabe", "menor": "Área menor que o selo do gov.br",
-               "girada": "Assinatura girada: o selo não cabe"}
+AVISOS_SELO = {"ocupada": tr("Há conteúdo nesta área: o selo não cabe"), "menor": tr("Área menor que o selo do gov.br"),
+               "girada": tr("Assinatura girada: o selo não cabe")}
 
 
 def partes_assinatura(o: dict) -> dict:
@@ -252,7 +253,7 @@ def partes_assinatura(o: dict) -> dict:
     r = ret(o)
     y = r.top() + o["reserva"]
     tam = o.get("tam", 10)
-    linhas = [o["nome"], "CPF: " + o["cpf"]] + ([o["cargo"]] if o.get("cargo") else [])
+    linhas = [o["nome"], *(["CPF: " + o["cpf"]] if o["cpf"] else []), *(x for x in (o.get("doc"), o.get("cargo")) if x)]
     return {"reserva": QRectF(r.left(), r.top(), r.width(), o["reserva"]), "y": y,
             "textos": [(QRectF(r.left(), y + 2 + i * tam * 1.3, r.width(), tam * 1.3), t, i == 0)
                        for i, t in enumerate(linhas)], "tam": tam}
@@ -457,7 +458,7 @@ class _Pintor:
             f.setPixelSize(8)
             p.setFont(f)
             p.drawText(res, Qt.AlignCenter | Qt.TextWordWrap,
-                       AVISOS_SELO.get(conflito, "Área do selo gov.br\n(não aparece no PDF)"))
+                       AVISOS_SELO.get(conflito, tr("Área do selo gov.br\n(não aparece no PDF)")))
         p.setPen(QPen(cor_na_tela("#000000", escuro), .8, Qt.SolidLine, Qt.FlatCap))
         p.drawLine(QPointF(r.left(), partes["y"]), QPointF(r.right(), partes["y"]))
         k = partes["tam"] / FONTE_BASE
@@ -524,7 +525,7 @@ class _Pintor:
             _linha(p, o["rotulo"], dentro, o, cor)
         elif tipo == "assina":
             if ed:
-                _linha(p, "Assinatura digital", dentro, {**o, "tam": 0, "alinhar": "centro"}, QColor("#5a6b85"))
+                _linha(p, tr("Assinatura digital"), dentro, {**o, "tam": 0, "alinhar": "centro"}, QColor("#5a6b85"))
         else:
             if tipo == "lista" and ed:  # a seta só aparece na tela, como nos outros leitores
                 m = min(7, r.height() * .35)

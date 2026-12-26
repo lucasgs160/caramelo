@@ -102,6 +102,7 @@ Links: Baixar a versão completa, com os modelos de imagem ({244 MB}) · O Windo
 ### 8. Rodapé
 
 © 2026 Lucas Galvão Santos. Código sob a AGPL 3. O nome e o cachorro são reservados.
+No alto, ao lado do menu, a escolha do idioma: Português · English · Español · Français. Leva à mesma página.
 Código · Avisar um erro · Segurança · Licença · Política de assinatura (Code signing policy)
 
 ---
@@ -168,6 +169,9 @@ O reconhecimento é o do próprio Windows. Letras apagadas atrapalham, e os núm
 
 **Como deixo o Caramelo como leitor padrão?**
 Nas Configurações do Windows, abra Aplicativos, depois Aplicativos padrão, e procure por .pdf.
+
+**Em que idiomas ele funciona?**
+Português, inglês, espanhol e francês. O Caramelo segue o idioma do Windows, e você pode trocar em Idioma, no menu do Caramelo.
 
 **Como desinstalo?**
 Nas Configurações do Windows, em Aplicativos. O Caramelo pergunta se deve apagar também as abas e as configurações.
@@ -269,7 +273,7 @@ O Caramelo não envia seus documentos a ninguém. A página de privacidade diz q
 Caramelo releases are not code signed yet. We plan to apply to SignPath Foundation.
 - **Committer and reviewer:** Lucas Galvão Santos
 - **Approver:** Lucas Galvão Santos
-- **Privacy policy:** documents never leave the computer. Once a day the app asks GitHub whether a new version exists, and this can be turned off. Updates and image models are downloaded only after the user agrees. See the privacy page, in Portuguese.
+- **Privacy policy:** documents never leave the computer. Once a day the app asks GitHub whether a new version exists, and this can be turned off. Updates and image models are downloaded only after the user agrees. See the privacy page.
 
 *A SignPath exige o termo "Code signing policy" na página inicial e na de download. O trecho em inglês é para quem avalia o pedido. Se o pedido for aceito, a página passa a dizer: "Free code signing provided by SignPath.io, certificate by SignPath Foundation".*
 
@@ -284,6 +288,10 @@ Caramelo releases are not code signed yet. We plan to apply to SignPath Foundati
 O endereço pode ter mudado ou ter sido digitado com algum erro.
 
 **[ Ir para o início ]** · Ver a ajuda
+
+This page does not exist. Go to the home page
+Esta página no existe. Ir al inicio
+Cette page n’existe pas. Aller à l’accueil
 
 *Imagem:* o cachorro procurando.
 
@@ -327,6 +335,13 @@ Páginas assim costumam trazer depoimentos e números. O Caramelo ainda não tem
 | App não informa versão nem computador | `editor/atualizar.py`, função `_pedido` |
 | Modelos somam 215 MB | `editor/recorte.py`, `ARQUIVOS` |
 | Tamanhos e SHA-256 | `instalador/versao.json`, assinado, e os arquivos no GitHub |
+
+### Idiomas
+
+Este arquivo é a fonte, em português. As traduções ficam em `site/idiomas/en.json`, `es.json` e `fr.json`, uma por frase, e as das versões, em `novidades/`.
+Quando uma frase muda aqui e na página, `gerar.py` para e diz quais faltam traduzir.
+
+O que muda além da língua: fora do português não se fala em gov.br nem em CPF, e os nomes dos botões do Windows são os de cada idioma.
 
 ### Decidido em 25/12/2026
 

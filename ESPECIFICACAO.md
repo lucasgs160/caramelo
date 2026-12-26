@@ -34,7 +34,7 @@ As cópias de trabalho ficam no computador, com o conteúdo dos documentos. Fech
 - A barra de ferramentas tem 39 pontos de altura e a de opções, 30. O painel lateral começa recolhido em cada abertura; F4 ou o primeiro botão da barra o mostra.
 - As edições são gravadas separadas do PDF, para não regravar o livro inteiro a cada mudança.
 - O OCR pode ser feito por intervalo de páginas, com pausa e retomada.
-- Teste obrigatório da versão 1: abrir, rolar, buscar, grifar e salvar em um livro com mais de 1.000 páginas.
+- Teste obrigatório da versão 1: abrir, rolar, buscar, marcar e salvar em um livro com mais de 1.000 páginas.
 
 ## 3. Impressão
 
@@ -44,10 +44,10 @@ As cópias de trabalho ficam no computador, com o conteúdo dos documentos. Fech
 
 ## 4. Marcação e edição
 
-- Grifo ajustado à altura da letra, para texto real ou reconhecido por OCR.
-- Grifo livre, para imagens e páginas escaneadas.
+- Marca-texto ajustado à altura da letra, para texto real ou reconhecido por OCR.
+- Marca-texto livre, para imagens e páginas escaneadas.
 - Sublinhar, riscar, desenhar à mão e comentar.
-- Cores favoritas de grifo e de pincel.
+- Cores favoritas de marca-texto e de pincel.
 - Caixa de texto, foto e formas.
 - Para todos os objetos: alinhamento, distribuição, camadas, opacidade, rotação e agrupamento.
 - **Anonimizar** (pronto): apaga o conteúdo do arquivo, e não só cobre. Ver a seção 6-B.
@@ -130,7 +130,7 @@ Substitui a assinatura dentro do app. Não há certificado digital nem imagem de
 **Situação:** pronto. Usa o OCR em português do Windows, sem internet.
 - Em um PDF escaneado, o app oferece reconhecer o PDF todo, só a página ou deixar para depois. Também está no menu Páginas e na busca.
 - Roda em segundo plano, a partir da página aberta, e pode ser interrompido.
-- Depois, buscar, copiar, grifar, sublinhar e riscar funcionam como em um PDF comum, inclusive em páginas tortas, giradas e deitadas.
+- Depois, buscar, copiar, marcar, sublinhar e riscar funcionam como em um PDF comum, inclusive em páginas tortas, giradas e deitadas.
 - O texto é gravado invisível sob a imagem; a aparência da página não muda.
 - Reconhecer texto conta como edição: o arquivo original só muda ao salvar. Em PDF assinado, o app pergunta antes.
 - A busca ignora acentos e maiúsculas em qualquer PDF.
@@ -144,10 +144,22 @@ Substitui a assinatura dentro do app. Não há certificado digital nem imagem de
 - Numerar páginas e marca-d'água (prontas): acompanham páginas inseridas, movidas ou excluídas e continuam editáveis ao reabrir. Em páginas extraídas, viram texto fixo.
 - Exportar páginas como imagem.
 
+## 7-A. Idiomas
+
+- App, instalador e site em português, inglês, espanhol e francês (pedido em 26/12/2026).
+- Na primeira vez, o app segue o idioma do Windows; se for outro, usa o inglês. Quem já usava o Caramelo continua em português.
+- A troca fica em Idioma, no menu do Caramelo, e vale ao abrir de novo. O app oferece reabrir na hora, com as mesmas abas.
+- O texto em português é a chave da tradução, em `editor/idiomas`. Falta de tradução aparece em português e é acusada nos testes.
+- Fora do português, o espaço para assinar pede nome, documento opcional e cargo, sem CPF nem gov.br. Assinaturas que já têm CPF não mudam.
+- Os formatos dos campos de formulário são os brasileiros em todos os idiomas: data dia/mês/ano, vírgula nos decimais, R$, CPF, CNPJ, CEP e telefone.
+- O reconhecimento de texto prefere o idioma do app e avisa quando o Windows não o tem.
+- As novidades de cada versão são escritas também em `novidades/`, e vão assinadas no aviso de atualização.
+- O site só pode ser publicado com os idiomas a partir da versão 1.3.0, a primeira do app que os tem. `site/gerar.py` confere.
+
 ## 8. Fora do projeto
 
 - Fluxogramas e infográficos: cancelados a pedido em 23/12/2026, por serem função de editor de texto ou de apresentação, e não de leitor e editor de PDF.
-- Alterar o texto que já existe no PDF, assinatura digital dentro do app, exportar para Word, resumo de grifos, perfis de preenchimento, atalhos personalizáveis e pasta padrão. Os atalhos comuns do Windows, como Ctrl+S, funcionam normalmente.
+- Alterar o texto que já existe no PDF, assinatura digital dentro do app, exportar para Word, resumo dos trechos marcados, perfis de preenchimento, atalhos personalizáveis e pasta padrão. Os atalhos comuns do Windows, como Ctrl+S, funcionam normalmente.
 
 ## 9. Etapas
 
@@ -185,14 +197,17 @@ Python com PySide6 (interface), PyMuPDF (PDF), o OCR do próprio Windows (pelo c
   - Sempre ligada, sem opção de desligar (decisão de 25/12/2026).
   - A página é desenhada grande e depois reduzida: direto no tamanho da miniatura, o leitor do Windows borra as letras pequenas.
 
-### Para a próxima versão
+### Janela de atualização ao abrir
 
-- **Trocar "grifo" por "marca-texto"** (pedido em 25/12/2026), para o app falar como o site:
-  - "Grifo" vira "Marca-texto"; "Grifo livre", "Marca-texto livre"; "Grifar", "Marcar".
-  - Lugares: `janela_base.py`, `janela.py`, `janela_opcoes.py`, `janela_paginas.py`, `impressao.py`, `pecas.py` e `vista.py`. Só o texto que aparece na tela, as dicas e os nomes para leitor de tela.
-  - O nome interno `grifo` não muda: abas guardadas e PDFs já salvos dependem dele.
-  - Conferir se "Marcar" não se confunde com a marcação de "Anonimizar" e se os textos mais longos cabem nas barras.
-  - Trocar também no `README.md`, refazer `imagens/tela_clara.png` e `tela_escura.png`, gerar o site de novo e anotar em `NOVIDADES.md`.
+- **Desde a 1.3.0:** quando a consulta do dia acha uma versão nova, abre a `DialogoAtualizar`, com o que mudou, "Agora não" e o botão de baixar.
+  - Uma vez a cada abertura do app, uns 5 segundos depois de tudo aparecer. Espera se há outra janela ou menu aberto, texto sendo escrito, tela cheia ou janela minimizada.
+  - "Não mostrar de novo" vale só para aquela versão (`versao_dispensada`, nas configurações). O botão "Atualizar" continua no alto, e a versão seguinte volta a avisar.
+  - Não abre com a consulta desligada, quando ela falha ou quando a própria pessoa buscou em "Sobre o Caramelo".
+  - Aberta sozinha, nenhum botão começa como principal: o Enter de quem digitava não inicia a atualização.
+
+### Marca-texto
+
+- Desde a 1.3.0, os textos dizem "marca-texto" e "marcar". O nome interno continua `grifo`: abas guardadas e PDFs já salvos dependem dele.
 
 ## Fontes
 

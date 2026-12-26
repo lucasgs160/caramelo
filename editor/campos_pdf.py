@@ -7,6 +7,7 @@ import re
 from PySide6.QtCore import QRectF
 
 from . import campos, pintura
+from .idioma import tr
 from .tardio import pymupdf
 
 CHAVE = "EditorPDF"
@@ -87,12 +88,12 @@ def acoes_do_campo(o, livres=()) -> dict:
     elif f == "cnpj":  # aceita letras nas 12 primeiras posições
         a = {"K": 'if(event.willCommit&&event.value){var d=String(event.value).toUpperCase().replace(/[^0-9A-Z]/g,"");'
                   'var m=/^([0-9A-Z]{2})([0-9A-Z]{3})([0-9A-Z]{3})([0-9A-Z]{4})([0-9]{2})$/.exec(d);'
-                  f'if(!m){{app.alert({js("CNPJ: são 14 letras ou números, e os 2 últimos são números.")});}}'
+                  f'if(!m){{app.alert({js(tr("CNPJ: são 14 letras ou números, e os 2 últimos são números."))});}}'
                   'else event.value=m[1]+"."+m[2]+"."+m[3]+"/"+m[4]+"-"+m[5];}'}
     elif f in _SO_DIGITOS:
         n, de, para = _SO_DIGITOS[f]
         a = {"K": 'if(event.willCommit&&event.value){var d=String(event.value).replace(/\\D/g,"");'
-                  f'if(d.length!={n}){{app.alert({js(campos.FORMATOS[f] + ": são " + str(n) + " números.")});}}'
+                  f'if(d.length!={n}){{app.alert({js(tr("{0}: são {1} números.", campos.FORMATOS[f], n))});}}'
                   f'else event.value=d.replace({de},{js(para)});}}'}
     elif f == "telefone":
         a = {"K": 'if(event.willCommit&&event.value){var d=String(event.value).replace(/\\D/g,"");'

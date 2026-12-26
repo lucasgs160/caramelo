@@ -10,6 +10,7 @@ from PySide6.QtCore import QByteArray, QMimeData, QPointF, QRectF
 from PySide6.QtGui import QGuiApplication, QImage
 
 from . import assinatura, campos, pintura
+from .idioma import tr
 from .modelo import novo_id
 from .vista_base import ESTILOS, MIME, ajustar_altura
 
@@ -116,7 +117,7 @@ class EdicaoObjetos:
         desl = {}
         if como in ("dist_h", "dist_v"):
             if len(cx) < 3:
-                self.aviso.emit("Selecione três ou mais objetos para distribuir.")
+                self.aviso.emit(tr("Selecione três ou mais objetos para distribuir."))
                 return
             h = como == "dist_h"
             ordem = sorted(cx, key=lambda k: cx[k].center().x() if h else cx[k].center().y())
@@ -178,7 +179,7 @@ class EdicaoObjetos:
         elif m.hasUrls() and m.urls()[0].isLocalFile():
             img = pintura.abrir_imagem(m.urls()[0].toLocalFile())
             if img.isNull():
-                self.aviso.emit("O arquivo copiado não é uma imagem.")
+                self.aviso.emit(tr("O arquivo copiado não é uma imagem."))
             else:
                 self.recebeuImagem.emit(img, m.urls()[0].toLocalFile())
         elif m.hasText() and m.text().strip():
@@ -230,7 +231,7 @@ class EdicaoObjetos:
         e = e.com_objs(it.pag.uid, e.da_pagina(it.pag.uid) + tuple(novos))
         e = assinatura.acomodar(self.aba, e, it.pag, {o["id"] for o in novos})
         if e is None:
-            self.aviso.emit("Não colado: esta página não tem espaço livre para o selo do gov.br.")
+            self.aviso.emit(tr("Não colado: esta página não tem espaço livre para o selo do gov.br."))
             return
         self.aba.aplicar(e, {it.pag.uid})
         self.selecionar(it.pag.uid, [o["id"] for o in novos])

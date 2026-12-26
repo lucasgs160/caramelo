@@ -19,10 +19,11 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
-from PySide6.QtWidgets import QDialog, QProgressBar, QVBoxLayout
+from PySide6.QtWidgets import QCheckBox, QDialog, QProgressBar, QVBoxLayout
 
 from . import CODIGO, VERSAO
 from .dialogos import _botoes, _texto
+from .idioma import ATUAL, tr
 from .local import INSTALADO, PESSOAL
 
 # Chave pública (o arquivo caramelo.pub). Para trocar de chave, ponha a nova ao lado desta por algumas versões.
@@ -74,7 +75,7 @@ def _ecdsa(ponto: bytes, resumo: bytes, rs: bytes) -> bool:
     b.BCryptDestroyKey.argtypes, b.BCryptCloseAlgorithmProvider.argtypes = [p], [p, ctypes.c_ulong]
     alg, chave = p(), p()
     if b.BCryptOpenAlgorithmProvider(ctypes.byref(alg), "ECDSA_P256", None, 0):
-        raise OSError("O Windows não ofereceu a conferência de assinatura.")
+        raise OSError(tr("O Windows não ofereceu a conferência de assinatura."))
     try:
         molde = b"ECS1" + (32).to_bytes(4, "little") + ponto
         if b.BCryptImportKeyPair(alg, None, "ECCPUBLICBLOB", ctypes.byref(chave), molde, len(molde), 0):
@@ -119,7 +120,7 @@ def ler_aviso(b: bytes) -> Versao:
     if not certo:
         raise ValueError("assinatura inválida")
     d = json.loads(recado)  # daqui em diante, o que está escrito é de quem tem a chave
-    v = Versao(d["versao"], d["tamanho"], d["sha256"], d["novidades"])
+    v = Versao(d["versao"], d["tamanho"], d["sha256"], d.get(f"novidades_{ATUAL}") or d["novidades"])
     if not (re.fullmatch(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}", v.numero) and type(v.tamanho) is int and 0 < v.tamanho < 2e9 and re.fullmatch(r"[0-9a-f]{64}", v.soma)):
         raise ValueError("aviso com campo errado")
     return v
@@ -141,6 +142,7 @@ class Atualizador(QObject):
         super().__init__(pai)
         self.sessao, self.cfg = sessao, sessao.config
         self.rede, self.resposta, self.nova = QNetworkAccessManager(self), None, None
+        self.pedida = False  # a consulta foi pedida pela pessoa, e não a do dia
         self.relogio = QTimer(self, interval=3 * 3600 * 1000)
         self.relogio.timeout.connect(self.do_dia)
 
@@ -160,9 +162,10 @@ class Atualizador(QObject):
                     f.unlink()
                 except OSError:
                     pass
-            self.consultar()
+            self.consultar(pedida=False)
 
-    def consultar(self):
+    def consultar(self, pedida=True):
+        self.pedida = pedida
         if self.resposta:
             return
         self._veio = b""
@@ -180,12 +183,12 @@ class Atualizador(QObject):
         self._veio += bytes(r.readAll()) if r.isOpen() else b""
         r.deleteLater()
         if r.error() != QNetworkReply.NoError or len(self._veio) > LIMITE:
-            self.respondeu.emit("Não foi possível consultar agora. Confira a internet e tente mais tarde.")
+            self.respondeu.emit(tr("Não foi possível consultar agora. Confira a internet e tente mais tarde."))
             return
         try:
             v = ler_aviso(self._veio)
         except (ValueError, KeyError, TypeError, OSError):
-            self.respondeu.emit("A resposta não veio do Caramelo original e foi ignorada.")
+            self.respondeu.emit(tr("A resposta não veio do Caramelo original e foi ignorada."))
             return
         self.cfg["versao_consultada"], self.cfg["versao_vista"] = date.today().isoformat(), v.numero
         self.sessao.salvar_config()
@@ -196,18 +199,19 @@ class Atualizador(QObject):
 class DialogoAtualizar(QDialog):
     """Mostra o que mudou, baixa e confere. Aceita só com o instalador completo e igual ao que foi assinado."""
 
-    def __init__(self, versao: Versao, pai=None):
+    def __init__(self, versao: Versao, pai=None, sozinha=False):
+        """`sozinha`: abriu sem a pessoa pedir. Dá para dispensar, e o Enter de quem digitava não começa a baixar."""
         super().__init__(pai)
         self.versao, self.pronto = versao, PASTA / versao.arquivo
         self.rede, self.resposta, self.arquivo, self.erro = QNetworkAccessManager(self), None, None, ""
-        self.setWindowTitle("Atualizar o Caramelo")
+        self.setWindowTitle(tr("Atualizar o Caramelo"))
         self.setMinimumWidth(460)
         v = QVBoxLayout(self)
         v.setSpacing(12)
         v.addWidget(_texto(f"Caramelo {versao.numero}", "titulo"))
         if versao.novidades:
             v.addWidget(_texto(versao.novidades[:1500], ""))
-        v.addWidget(_texto(f"Você usa a versão {VERSAO}. O Caramelo vai fechar, atualizar e abrir de novo, com as mesmas abas e edições."))
+        v.addWidget(_texto(tr("Você usa a versão {0}. O Caramelo vai fechar, atualizar e abrir de novo, com as mesmas abas e edições.", VERSAO)))
         self.barra = QProgressBar()
         self.barra.setRange(0, 1000)
         self.barra.setTextVisible(False)
@@ -215,18 +219,25 @@ class DialogoAtualizar(QDialog):
         v.addWidget(self.barra)
         self.recado = _texto("")
         v.addWidget(self.recado)
-        self.b_nao, self.b_ir = _botoes(self, ("Agora não", self.reject), (f"Baixar {max(1, round(versao.tamanho / 1e6))} MB e atualizar", self.baixar))
+        self.dispensar = QCheckBox(tr("Não mostrar de novo"))
+        self.dispensar.setToolTip(tr("Vale só para esta versão. O botão Atualizar continua no alto."))
+        self.dispensar.setVisible(sozinha)
+        v.addWidget(self.dispensar)
+        self.b_nao, self.b_ir = _botoes(self, (tr("Agora não"), self.reject), (tr("Baixar {0} MB e atualizar", max(1, round(versao.tamanho / 1e6))), self.baixar))
+        if sozinha:
+            self.b_ir.setDefault(False)
+            self.b_nao.setFocus()
 
     def baixar(self):
         self.b_ir.setEnabled(False)
-        self.b_nao.setText("Cancelar")
+        self.b_nao.setText(tr("Cancelar"))
         self.barra.show()
         self.erro, self.soma, self.veio = "", hashlib.sha256(), 0
         try:
             PASTA.mkdir(parents=True, exist_ok=True)
             self.arquivo = open(f"{self.pronto}.parte", "wb")
         except OSError as e:
-            self._falhou(f"Não foi possível gravar em {PASTA}. {e.strerror}")
+            self._falhou(tr("Não foi possível gravar em {0}. {1}", PASTA, e.strerror))
             return
         self.resposta = self.rede.get(_pedido(f"{CODIGO}/releases/download/v{self.versao.numero}/{self.versao.arquivo}"))
         self.resposta.readyRead.connect(self._chegou)
@@ -242,14 +253,14 @@ class DialogoAtualizar(QDialog):
         try:
             self.arquivo.write(b)
         except OSError as e:
-            self.erro = f"Não foi possível gravar o arquivo. {e.strerror}"
+            self.erro = tr("Não foi possível gravar o arquivo. {0}", e.strerror)
         if self.veio > self.versao.tamanho:
-            self.erro = "O arquivo recebido não é o esperado e foi apagado."
+            self.erro = tr("O arquivo recebido não é o esperado e foi apagado.")
         if self.erro:
             r.abort()
             return
         self.barra.setValue(int(self.veio / self.versao.tamanho * 1000))
-        self.recado.setText(f"{self.veio / 1e6:.0f} de {self.versao.tamanho / 1e6:.0f} MB")
+        self.recado.setText(tr("{0:.0f} de {1:.0f} MB", self.veio / 1e6, self.versao.tamanho / 1e6))
 
     def _acabou(self):
         r = self.resposta
@@ -257,25 +268,25 @@ class DialogoAtualizar(QDialog):
             return
         self._chegou()
         if r.error() != QNetworkReply.NoError and not self.erro:
-            self.erro = "Não foi possível baixar. Confira a internet e tente de novo."
+            self.erro = tr("Não foi possível baixar. Confira a internet e tente de novo.")
         self.resposta = None
         r.deleteLater()
         if not self.erro and (self.veio, self.soma.hexdigest()) != (self.versao.tamanho, self.versao.soma):
-            self.erro = "O arquivo recebido não é o esperado e foi apagado."
+            self.erro = tr("O arquivo recebido não é o esperado e foi apagado.")
         try:
             self.arquivo.close()
             parte = Path(f"{self.pronto}.parte")
             parte.unlink() if self.erro else parte.replace(self.pronto)
         except OSError as e:
-            self.erro = self.erro or f"Não foi possível gravar o arquivo. {e.strerror}"
+            self.erro = self.erro or tr("Não foi possível gravar o arquivo. {0}", e.strerror)
         self._falhou(self.erro) if self.erro else self.accept()
 
     def _falhou(self, texto):
         self.barra.hide()
         self.recado.setText(texto)
-        self.b_ir.setText("Tentar de novo")
+        self.b_ir.setText(tr("Tentar de novo"))
         self.b_ir.setEnabled(True)
-        self.b_nao.setText("Fechar")
+        self.b_nao.setText(tr("Fechar"))
 
     def done(self, r):
         resposta, self.resposta = self.resposta, None

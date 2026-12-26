@@ -13,6 +13,7 @@ import threading
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter
 
+from .idioma import tr
 from .local import MODELOS
 from .tardio import np
 
@@ -36,7 +37,7 @@ class FaltaModelo(Exception):
     """Modelos que ainda não foram baixados, ou que não são iguais aos originais."""
 
     def __init__(self, nomes):
-        super().__init__(f"Esta função precisa de {round(sum(ARQUIVOS[n][0] for n in nomes) / 1e6)} MB que ainda não foram baixados.")
+        super().__init__(tr("Esta função precisa de {0} MB que ainda não foram baixados.", round(sum(ARQUIVOS[n][0] for n in nomes) / 1e6)))
         self.nomes = nomes
 
 

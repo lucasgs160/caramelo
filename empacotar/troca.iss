@@ -129,8 +129,7 @@ begin
   RemoveDir(App + 'anterior');
   Guardou := False;
   if Faltou then  // o que falta continua guardado, e a próxima instalação o aproveita
-    SuppressibleMsgBox('Outro programa está usando os arquivos do Caramelo, e ele pode não abrir. Reinicie o computador e instale de novo. ' +
-      'Suas abas e configurações não foram afetadas.', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('NaoVoltou'), mbError, MB_OK, IDOK);
 end;
 
 // aqui, e não em BeforeInstall: só nesta hora uma falha interrompe a instalação
@@ -140,7 +139,7 @@ begin
     while not GuardarAntiga do
     begin
       DevolverAntiga;
-      if SuppressibleMsgBox('O Caramelo está aberto, ou outro programa está usando os arquivos dele. Feche-o e tente de novo.',
+      if SuppressibleMsgBox(CustomMessage('EmUso'),
           mbError, MB_RETRYCANCEL, IDCANCEL) <> IDRETRY then
         Abort;
     end;
@@ -149,7 +148,7 @@ begin
     Completou := True;
     if DirExists(ExpandConstant('{app}\anterior')) then
     begin
-      SaveStringToFile(Marca, 'A troca de versão terminou. Esta pasta pode ser apagada.', False);
+      SaveStringToFile(Marca, CustomMessage('Terminou'), False);
       ApagarSobras;
     end;
   end;

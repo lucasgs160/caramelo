@@ -219,6 +219,15 @@ def provar(pasta) -> int:
         assert f"Sobre o Caramelo {VERSAO}…" in [a.text() for a in m.actions()]
         return f"ok ({VERSAO})"
 
+    @item("idiomas")
+    def _():
+        from PySide6.QtCore import QLibraryInfo, QTranslator
+        from editor import idioma
+        for i in ("en", "es", "fr"):
+            assert idioma.ler(i)["Salvar"] != "Salvar", i
+        for i in ("pt_BR", "es", "fr"):
+            assert QTranslator().load(f"qtbase_{i}", QLibraryInfo.path(QLibraryInfo.TranslationsPath)), f"qtbase_{i}"
+
     @item("licenças")
     def _():
         nomes = {f.name for f in dialogos.DialogoSobre.licencas().iterdir()}

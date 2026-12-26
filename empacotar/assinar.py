@@ -3,7 +3,7 @@
     .venv\\Scripts\\python.exe empacotar\\assinar.py "caminho da chave"
 
 Cria instalador\\versao.json, que vai junto com os instaladores na página de versões. O texto do aviso vem de
-NOVIDADES.md, da parte desta versão. Sem este arquivo, nenhum Caramelo instalado fica sabendo da versão nova.
+NOVIDADES.md, da parte desta versão, e das traduções em novidades/. Sem este arquivo, nenhum Caramelo instalado fica sabendo da versão nova.
 """
 import base64
 import hashlib
@@ -22,10 +22,10 @@ from editor.local import do_windows  # noqa: E402
 SAIDA = RAIZ / "instalador"
 
 
-def novidades(texto: str, versao: str) -> str:
+def novidades(texto: str, versao: str, onde: str = "NOVIDADES.md") -> str:
     m = re.search(rf"^## {re.escape(versao)}(?![.0-9])[^\n]*\n(.*?)(?=^## |\Z)", texto, re.M | re.S)
     if not m or not m[1].strip():
-        sys.exit(f"Falta a parte \"## {versao}\" em NOVIDADES.md.")
+        sys.exit(f"Falta a parte \"## {versao}\" em {onde}.")
     return m[1].strip()
 
 
@@ -35,9 +35,10 @@ def publicavel():
         sys.exit("Falta o endereço do projeto em CODIGO, em editor/__init__.py. Preencha, gere a versão de novo e só então assine.")
 
 
-def assinar(chave: Path, instalador: Path, versao: str, texto: str) -> bytes:
+def assinar(chave: Path, instalador: Path, versao: str, texto: str, outros: dict[str, str] | None = None) -> bytes:
+    """`outros`: as novidades em outros idiomas. O Caramelo anterior aos idiomas não olha para elas."""
     recado = json.dumps({"versao": versao, "tamanho": instalador.stat().st_size, "sha256": hashlib.sha256(instalador.read_bytes()).hexdigest(),
-                         "novidades": texto}, ensure_ascii=False)
+                         "novidades": texto, **{f"novidades_{i}": t for i, t in (outros or {}).items()}}, ensure_ascii=False)
     with tempfile.TemporaryDirectory() as t:
         f = Path(t) / "recado"
         f.write_bytes(recado.encode())
@@ -59,5 +60,6 @@ if __name__ == "__main__":
         if not f.exists():
             sys.exit(f"Não encontrei {f}")
     texto = novidades((RAIZ / "NOVIDADES.md").read_text("utf-8"), VERSAO)
-    (SAIDA / atualizar.AVISO).write_bytes(assinar(chave, inst, VERSAO, texto))
+    outros = {f.stem: novidades(f.read_text("utf-8"), VERSAO, f"novidades/{f.name}") for f in sorted((RAIZ / "novidades").glob("*.md"))}
+    (SAIDA / atualizar.AVISO).write_bytes(assinar(chave, inst, VERSAO, texto, outros))
     print(f"Pronto: {SAIDA / atualizar.AVISO}, conferido com a chave que está no app.")

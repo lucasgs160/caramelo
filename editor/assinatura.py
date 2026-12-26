@@ -9,12 +9,13 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout
                                QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout)
 
 from . import pintura
+from .idioma import ATUAL, tr
 from .modelo import MM, cpf_formatado, cpf_valido
 from .tardio import np
 
 # Área do selo: fixa de propósito. Se pudesse diminuir, a reserva não garantiria nada.
 RESERVA_W, RESERVA_H = 70 * MM, 25 * MM  # selo medido em ~60 x 18 mm, com folga
-AREA_TEXTO = "7 × 2,5 cm"
+AREA_TEXTO = tr("7 × 2,5 cm")
 
 
 def _mapa(aba, pag):
@@ -144,21 +145,25 @@ def caixa_vista(pag, r: QRectF) -> dict:
 
 
 class DialogoAssinatura(QDialog):
-    """Nome e CPF são obrigatórios; o botão só libera com CPF válido."""
+    """Nome e CPF são obrigatórios; o botão só libera com CPF válido.
+
+    Fora do português não há CPF: o documento é um texto livre, que pode ficar vazio."""
 
     def __init__(self, pai=None, obj: dict | None = None):
         super().__init__(pai)
-        self.setWindowTitle("Espaço para assinatura")
+        self.setWindowTitle(tr("Espaço para assinatura"))
         self.setMinimumWidth(520)
         self.editando = obj is not None
+        self.com_cpf = bool(obj["cpf"]) or not obj.get("doc") and ATUAL == "pt" if obj else ATUAL == "pt"
         v = QVBoxLayout(self)
         v.setSpacing(12)
-        info = QLabel("Cria a linha com nome e CPF e reserva, acima dela, o espaço do selo do gov.br.")
+        info = QLabel(tr("Cria a linha com nome e CPF e reserva, acima dela, o espaço do selo do gov.br.") if self.com_cpf else
+                      tr("Cria a linha com o nome e reserva, acima dela, o espaço da assinatura."))
         info.setWordWrap(True)
         v.addWidget(info)
         self.grade = QGridLayout()
         self.grade.setVerticalSpacing(6)
-        for c, t in enumerate(("Nome completo *", "CPF *", "Cargo ou função (opcional)")):
+        for c, t in enumerate((tr("Nome completo *"), tr("CPF *") if self.com_cpf else tr("Documento (opcional)"), tr("Cargo ou função (opcional)"))):
             self.grade.addWidget(QLabel(t), 0, c)
         self.grade.setColumnStretch(0, 3)
         self.grade.setColumnStretch(1, 2)
@@ -169,8 +174,8 @@ class DialogoAssinatura(QDialog):
         self.aviso.setTextFormat(Qt.PlainText)
         self.aviso.setObjectName("aviso")
         v.addWidget(self.aviso)
-        self.mais = QPushButton("Adicionar signatário")
-        self.menos = QPushButton("Remover último")
+        self.mais = QPushButton(tr("Adicionar signatário"))
+        self.menos = QPushButton(tr("Remover último"))
         self.mais.clicked.connect(self._mais)
         self.menos.clicked.connect(self._menos)
         lado = QHBoxLayout()
@@ -180,22 +185,22 @@ class DialogoAssinatura(QDialog):
         v.addLayout(lado)
         f = QFormLayout()
         self.disposicao = QComboBox()
-        self.disposicao.addItems(["Lado a lado", "Um abaixo do outro"])
-        f.addRow("Disposição", self.disposicao)
-        area = QLabel(f"{AREA_TEXTO} (medida fixa)")
+        self.disposicao.addItems([tr("Lado a lado"), tr("Um abaixo do outro")])
+        f.addRow(tr("Disposição"), self.disposicao)
+        area = QLabel(tr("{0} (medida fixa)", AREA_TEXTO))
         area.setObjectName("dica")
-        f.addRow("Área do selo", area)
+        f.addRow(tr("Área do selo"), area)
         v.addLayout(f)
         self.botoes = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        self.botoes.button(QDialogButtonBox.Ok).setText("Salvar" if obj else "Inserir")
-        self.botoes.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        self.botoes.button(QDialogButtonBox.Ok).setText(tr("Salvar") if obj else tr("Inserir"))
+        self.botoes.button(QDialogButtonBox.Cancel).setText(tr("Cancelar"))
         self.botoes.setStyleSheet("QDialogButtonBox { button-layout: 3; }")  # Cancelar antes, como nas outras janelas
         self.botoes.accepted.connect(self.accept)
         self.botoes.rejected.connect(self.reject)
         v.addWidget(self.botoes)
         self._mais()
         if obj:
-            for campo, chave in zip(self.linhas[0], ("nome", "cpf", "cargo")):
+            for campo, chave in zip(self.linhas[0], ("nome", "cpf" if self.com_cpf else "doc", "cargo")):
                 campo.setText(obj.get(chave, ""))
             for w in (self.mais, self.menos, self.disposicao):
                 w.hide()
@@ -205,16 +210,18 @@ class DialogoAssinatura(QDialog):
     def _mais(self):
         n = len(self.linhas) + 1
         nome, cpf, cargo = QLineEdit(), QLineEdit(), QLineEdit()
-        cpf.setPlaceholderText("000.000.000-00")
-        cpf.setMaxLength(14)
         cpf.setMinimumWidth(136)
+        if self.com_cpf:
+            cpf.setPlaceholderText("000.000.000-00")
+            cpf.setMaxLength(14)
 
         def formatar(t):
             novo = cpf_formatado(t)
             if novo != t:
                 cpf.setText(novo)
                 cpf.setCursorPosition(len(novo))
-        cpf.textEdited.connect(formatar)
+        if self.com_cpf:
+            cpf.textEdited.connect(formatar)
         for c, w in enumerate((nome, cpf, cargo)):
             self.grade.addWidget(w, n, c)
             w.textChanged.connect(self._conferir)
@@ -230,16 +237,19 @@ class DialogoAssinatura(QDialog):
         self._conferir()
 
     def _conferir(self):
-        msg = ""
+        msg, erro = "", False
         for nome, cpf, _ in self.linhas:
             if not nome.text().strip():
-                msg = msg or "Informe o nome de quem vai assinar."
+                msg = msg or tr("Informe o nome de quem vai assinar.")
+            elif not self.com_cpf:
+                continue
             elif len(cpf.text()) < 14:
-                msg = msg or "Informe o CPF completo."
+                msg = msg or tr("Informe o CPF completo.")
             elif not cpf_valido(cpf.text()):
-                msg = msg or f"O CPF {cpf.text()} não é válido. Confira os números."
+                erro = erro or not msg
+                msg = msg or tr("O CPF {0} não é válido. Confira os números.", cpf.text())
         self.aviso.setText(msg)
-        self.aviso.setObjectName("aviso" if "não é válido" in msg else "dica")  # vermelho só para erro
+        self.aviso.setObjectName("aviso" if erro else "dica")  # vermelho só para erro
         self.aviso.style().unpolish(self.aviso)
         self.aviso.style().polish(self.aviso)
         self.botoes.button(QDialogButtonBox.Ok).setEnabled(not msg)
@@ -248,7 +258,8 @@ class DialogoAssinatura(QDialog):
         self.disposicao.setEnabled(len(self.linhas) > 1)
 
     def dados(self) -> list[dict]:
-        return [{"nome": " ".join(n.text().split()), "cpf": cpf_formatado(c.text()), "cargo": " ".join(g.text().split())}
+        limpo = lambda w: " ".join(w.text().split())  # noqa: E731
+        return [{"nome": limpo(n), **({"cpf": cpf_formatado(c.text())} if self.com_cpf else {"cpf": "", "doc": limpo(c)}), "cargo": limpo(g)}
                 for n, c, g in self.linhas]
 
     @staticmethod

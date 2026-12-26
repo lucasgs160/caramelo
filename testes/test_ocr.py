@@ -145,7 +145,7 @@ def test_fechar_durante_o_ocr(j):
 
 def test_sem_portugues_pergunta_antes(j, monkeypatch):
     falas, qual = [], ["Cancelar"]
-    monkeypatch.setattr(ocr, "sem_portugues", lambda: "English (United States)")
+    monkeypatch.setattr(ocr, "sem_o_idioma", lambda: "English (United States)")
     def responder(m):
         falas.append(m.informativeText()); b = next(b for b in m.buttons() if b.text() == qual[0]); b.click()
     monkeypatch.setattr(QMessageBox, "exec", responder)
@@ -156,5 +156,5 @@ def test_sem_portugues_pergunta_antes(j, monkeypatch):
 def test_idioma_do_windows(monkeypatch):
     from types import SimpleNamespace as N
     import winrt.windows.media.ocr as w
-    def com(*tags): monkeypatch.setattr(w, "OcrEngine", N(available_recognizer_languages=[N(language_tag=t, display_name=t) for t in tags])); return ocr.sem_portugues()
+    def com(*tags): monkeypatch.setattr(w, "OcrEngine", N(available_recognizer_languages=[N(language_tag=t, display_name=t) for t in tags])); return ocr.sem_o_idioma()
     assert [com("en-US"), com("en-US", "pt-BR"), com("pt-PT"), com()] == ["en-US", "", "", ""]

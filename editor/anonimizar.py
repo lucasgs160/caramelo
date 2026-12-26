@@ -15,6 +15,7 @@ import unicodedata
 from PySide6.QtCore import QRectF
 
 from . import pintura
+from .idioma import tr
 from .tardio import pymupdf
 
 SUBSTITUTO = "[anonimizado]"
@@ -633,10 +634,9 @@ def _limpar_pagina(d, p, rs):
     _tirar_ocultos(d, p)
     p = d[p.number]
     if any(not c.isspace() for c, _, _ in _apagadas(p, rs)):
-        raise Falhou(f"Não consegui apagar todo o texto marcado na página {p.number + 1}. "
-                     "Aumente um pouco a tarja e tente de novo.")
+        raise Falhou(tr("Não consegui apagar todo o texto marcado na página {0}. Aumente um pouco a tarja e tente de novo.", p.number + 1))
     if _anotacoes_tocadas(p, rs):
-        raise Falhou(f"Não consegui apagar um comentário ou campo sob a tarja na página {p.number + 1}.")
+        raise Falhou(tr("Não consegui apagar um comentário ou campo sob a tarja na página {0}.", p.number + 1))
     return p
 
 
@@ -767,5 +767,5 @@ def repeticoes(acervo, e, segundos=4.0) -> tuple[dict, bool]:
             if s in t:
                 onde.setdefault(a, []).append(i + 1)
             elif s in notas:
-                onde.setdefault(a, []).append(f"{i + 1} (comentário)")
+                onde.setdefault(a, []).append(tr("{0} (comentário)", i + 1))
     return onde, True

@@ -12,6 +12,7 @@ from PySide6.QtGui import (QColor, QGuiApplication, QImage, QKeySequence, QPaint
 from PySide6.QtWidgets import QFrame, QGraphicsItem, QGraphicsScene, QGraphicsTextItem, QGraphicsView, QToolTip
 
 from . import anonimizar, assinatura, campos, campos_pdf, fixos, pintura, tema
+from .idioma import tr
 from .modelo import DE_TEXTO
 from .pecas import sem_formato
 from .pdfio import Acervo
@@ -697,7 +698,7 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
         novos = [o for _, o, _ in ruins if o["id"] not in self._avisadas]
         self._avisadas = {o["id"] for _, o, _ in ruins}
         if novos:
-            self.aviso.emit(f"O selo do gov.br não cabe mais no espaço de {novos[0]['nome']}. Desfaça ou libere a área.")
+            self.aviso.emit(tr("O selo do gov.br não cabe mais no espaço de {0}. Desfaça ou libere a área.", novos[0]['nome']))
 
     # ================================================================ ferramentas
     def definir_ferramenta(self, f, forma=None):
@@ -883,10 +884,10 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
         if f in DE_TEXTO or f == "anon":
             k = self._letra_em(it, p)
             if k is None and f == "anon":
-                self.aviso.emit("Esta página não tem texto para seguir. Use a tarja livre e cubra a área com o mouse.")
+                self.aviso.emit(tr("Esta página não tem texto para seguir. Use a tarja livre e cubra a área com o mouse."))
                 return
             if k is None:
-                self.aviso.emit("Esta página não tem texto para marcar. Reconheça o texto dela ou use o grifo livre.")
+                self.aviso.emit(tr("Esta página não tem texto para marcar. Reconheça o texto dela ou use o marca-texto livre."))
                 return
             self._tsel = ((it.i, k), (it.i, k))
             self._acao = {"tipo": "texto", "marcar": f}
@@ -1225,12 +1226,12 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
         """Assinatura solta sobre conteúdo vai para o espaço livre mais próximo; sem espaço, volta."""
         n = assinatura.acomodar(self.aba, e, it.pag, ids)
         if n is None:
-            self.aviso.emit(f"A página {it.i + 1} não tem espaço livre para o selo do gov.br. A assinatura voltou ao lugar.")
+            self.aviso.emit(tr("A página {0} não tem espaço livre para o selo do gov.br. A assinatura voltou ao lugar.", it.i + 1))
             self.viewport().update()
             return False
         self.aba.aplicar(n, uids)
         if n is not e:
-            self.aviso.emit("Havia conteúdo na área do selo. A assinatura foi para o espaço livre mais próximo.")
+            self.aviso.emit(tr("Havia conteúdo na área do selo. A assinatura foi para o espaço livre mais próximo."))
         return True
 
     def mouseDoubleClickEvent(self, e):

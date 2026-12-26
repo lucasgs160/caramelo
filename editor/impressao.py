@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFil
                                QVBoxLayout, QWidget)
 
 from . import tema
+from .idioma import tr
 from .local import do_windows
 from .modelo import ler_intervalo, ordem_livreto
 from .pdfio import compor
@@ -140,7 +141,7 @@ class DialogoImpressao(QDialog):
     def __init__(self, aba, atual: int, pai=None):
         super().__init__(pai)
         self.aba, self.atual = aba, atual
-        self.setWindowTitle("Imprimir")
+        self.setWindowTitle(tr("Imprimir"))
         self.resize(940, 680)
         raiz = QHBoxLayout(self)
         raiz.setContentsMargins(0, 0, 0, 0)
@@ -156,49 +157,49 @@ class DialogoImpressao(QDialog):
         self.impressora = QComboBox()
         self.impressora.addItems(QPrinterInfo.availablePrinterNames())
         self.impressora.setCurrentText(QPrinterInfo.defaultPrinterName())
-        f.addRow("Impressora", self.impressora)
-        self.prop = QPushButton("Propriedades da impressora")
-        self.prop.setToolTip("Abre a janela do fabricante: bandeja, tipo de papel e qualidade da tinta.")
+        f.addRow(tr("Impressora"), self.impressora)
+        self.prop = QPushButton(tr("Propriedades da impressora"))
+        self.prop.setToolTip(tr("Abre a janela do fabricante: bandeja, tipo de papel e qualidade da tinta."))
         self.prop.clicked.connect(self._propriedades)
         f.addRow("", self.prop)
         self.copias = QSpinBox()
         self.copias.setRange(1, 999)
-        self.juntas = QCheckBox("Agrupar")
+        self.juntas = QCheckBox(tr("Agrupar|cópias"))
         self.juntas.setChecked(True)
-        self.juntas.setToolTip("Imprime o documento inteiro antes de começar a próxima cópia.")
+        self.juntas.setToolTip(tr("Imprime o documento inteiro antes de começar a próxima cópia."))
         h = QHBoxLayout()
         h.addWidget(self.copias)
         h.addWidget(self.juntas)
         h.addStretch()
-        f.addRow("Cópias", h)
-        self.quais = self._combo(["Todas", "Página atual", "Intervalo"])
-        f.addRow("Páginas", self.quais)
+        f.addRow(tr("Cópias"), h)
+        self.quais = self._combo([tr("Todas"), tr("Página atual"), tr("Intervalo")])
+        f.addRow(tr("Páginas"), self.quais)
         self.intervalo = QLineEdit()
-        self.intervalo.setPlaceholderText("Ex.: 1-3, 5, 8-12")
+        self.intervalo.setPlaceholderText(tr("Ex.: 1-3, 5, 8-12"))
         f.addRow("", self.intervalo)
-        self.lados = self._combo(["Todos", "Só ímpares (frentes)", "Só pares (versos)"])
-        f.addRow("Lados", self.lados)
-        self.duplex = self._combo(["Só um lado", "Frente e verso, borda longa", "Frente e verso, borda curta"])
-        f.addRow("Frente e verso", self.duplex)
+        self.lados = self._combo([tr("Todos"), tr("Só ímpares (frentes)"), tr("Só pares (versos)")])
+        f.addRow(tr("Lados"), self.lados)
+        self.duplex = self._combo([tr("Só um lado"), tr("Frente e verso, borda longa"), tr("Frente e verso, borda curta")])
+        f.addRow(tr("Frente e verso"), self.duplex)
         self.papel = QComboBox()
-        f.addRow("Papel", self.papel)
-        self.orient = self._combo(["Automática", "Retrato", "Paisagem"])
-        f.addRow("Orientação", self.orient)
-        self.layout_ = self._combo(["1 página por folha", "2 páginas por folha", "4 páginas por folha", "6 páginas por folha",
-                                    "9 páginas por folha", "16 páginas por folha", "Livreto"])
-        f.addRow("Disposição", self.layout_)
-        self.escala = self._combo(["Ajustar ao papel", "Reduzir só se não couber", "Tamanho real", "Personalizada"])
+        f.addRow(tr("Papel"), self.papel)
+        self.orient = self._combo([tr("Automática"), tr("Retrato"), tr("Paisagem")])
+        f.addRow(tr("Orientação"), self.orient)
+        self.layout_ = self._combo([tr("1 página por folha"), tr("2 páginas por folha"), tr("4 páginas por folha"), tr("6 páginas por folha"),
+                                    tr("9 páginas por folha"), tr("16 páginas por folha"), tr("Livreto")])
+        f.addRow(tr("Disposição"), self.layout_)
+        self.escala = self._combo([tr("Ajustar ao papel"), tr("Reduzir só se não couber"), tr("Tamanho real"), tr("Personalizada")])
         self.pct = QSpinBox()
         self.pct.setRange(10, 400)
         self.pct.setValue(100)
         self.pct.setSuffix(" %")
-        f.addRow("Escala", self.escala)
+        f.addRow(tr("Escala"), self.escala)
         f.addRow("", self.pct)
-        self.qualidade = self._combo(["Rascunho (150 dpi)", "Normal (300 dpi)", "Alta (600 dpi)"])
+        self.qualidade = self._combo([tr("Rascunho (150 dpi)"), tr("Normal (300 dpi)"), tr("Alta (600 dpi)")])
         self.qualidade.setCurrentIndex(1)
-        f.addRow("Qualidade", self.qualidade)
-        self.cinza = QCheckBox("Tons de cinza")
-        self.marcas = QCheckBox("Imprimir grifos, riscos e comentários")
+        f.addRow(tr("Qualidade"), self.qualidade)
+        self.cinza = QCheckBox(tr("Tons de cinza"))
+        self.marcas = QCheckBox(tr("Imprimir marca-texto, riscos e comentários"))
         self.marcas.setChecked(True)
         f.addRow("", self.cinza)
         f.addRow("", self.marcas)
@@ -208,9 +209,9 @@ class DialogoImpressao(QDialog):
         v.addWidget(self.aviso)
         v.addStretch()
         b = QHBoxLayout()
-        cancelar = QPushButton("Cancelar")
+        cancelar = QPushButton(tr("Cancelar"))
         cancelar.clicked.connect(self.reject)
-        self.ok = QPushButton("Imprimir")
+        self.ok = QPushButton(tr("Imprimir"))
         self.ok.setObjectName("principal")
         self.ok.setDefault(True)
         self.ok.clicked.connect(self._imprimir)
@@ -227,8 +228,8 @@ class DialogoImpressao(QDialog):
         self.ant, self.prox, self.rotulo = QToolButton(), QToolButton(), QLabel()
         self.ant.setIcon(tema.icone("anterior"))
         self.prox.setIcon(tema.icone("proximo"))
-        self.ant.setToolTip("Folha anterior")
-        self.prox.setToolTip("Próxima folha")
+        self.ant.setToolTip(tr("Folha anterior"))
+        self.prox.setToolTip(tr("Próxima folha"))
         self.ant.clicked.connect(lambda: self._ir(-1))
         self.prox.clicked.connect(lambda: self._ir(1))
         nh.addStretch()
@@ -271,8 +272,8 @@ class DialogoImpressao(QDialog):
         self.duplex.setEnabled(tem)
         if not tem:
             self.duplex.setCurrentIndex(0)
-        self.duplex.setToolTip("" if tem else "Esta impressora não informa frente e verso automático. "
-                               "Imprima as frentes, vire o papel e imprima os versos usando “Lados”.")
+        self.duplex.setToolTip("" if tem else tr("Esta impressora não informa frente e verso automático. "
+                               "Imprima as frentes, vire o papel e imprima os versos usando “Lados”."))
         self.cinza.setEnabled(True)
         self._atualizar()
 
@@ -306,9 +307,9 @@ class DialogoImpressao(QDialog):
         try:
             pags = self.paginas()
         except ValueError as e:
-            pags, msg = [], str(e) if "página" in str(e) or "intervalo" in str(e) else "Intervalo inválido. Use, por exemplo, 1-3, 5."
+            pags, msg = [], str(e) if "página" in str(e) or "intervalo" in str(e) else tr("Intervalo inválido. Use, por exemplo, 1-3, 5.")
         if not self.impressora.count():
-            pags, msg = [], "Nenhuma impressora instalada no Windows."
+            pags, msg = [], tr("Nenhuma impressora instalada no Windows.")
         self.folhas = []
         if pags:
             pr = self._criar_impressora()
@@ -325,9 +326,9 @@ class DialogoImpressao(QDialog):
             if passo:
                 self.folhas = self.folhas[passo - 1::2]
             if not self.folhas:
-                msg = "Não há versos para imprimir."
+                msg = tr("Não há versos para imprimir.")
             if livreto and self.duplex.currentIndex() == 1:
-                msg = "Para livreto, use frente e verso pela borda curta."
+                msg = tr("Para livreto, use frente e verso pela borda curta.")
         self.aviso.setText(msg)
         self.ok.setEnabled(bool(self.folhas))
         if not self.previa.fonte or self.previa.fonte.marcas != self.marcas.isChecked():
@@ -339,7 +340,7 @@ class DialogoImpressao(QDialog):
         n = len(self.folhas)
         self.k = max(0, min(n - 1, self.k + d))
         self.previa.folha = self.folhas[self.k] if n else None
-        self.rotulo.setText(f"Folha {self.k + 1} de {n}" if n else "Sem folhas")
+        self.rotulo.setText(tr("Folha {0} de {1}", self.k + 1, n) if n else tr("Sem folhas"))
         self.ant.setEnabled(self.k > 0)
         self.prox.setEnabled(self.k < n - 1)
         self.previa.update()
@@ -355,7 +356,7 @@ class DialogoImpressao(QDialog):
                         self.copias.value(), self.juntas.isChecked(), self):
                 self.accept()
         except OSError as e:
-            QMessageBox.warning(self, "Imprimir", str(e))
+            QMessageBox.warning(self, tr("Imprimir"), str(e))
 
 
 def imprimir(pr: QPrinter, folhas, fonte, opcoes, copias=1, juntas=True, pai=None) -> bool:
@@ -365,7 +366,7 @@ def imprimir(pr: QPrinter, folhas, fonte, opcoes, copias=1, juntas=True, pai=Non
         sequencia = (folhas + [vazia]) * copias
     p = QPainter()
     if not p.begin(pr):
-        raise OSError("A impressora não respondeu. Confira se ela está ligada e tente de novo.")
+        raise OSError(tr("A impressora não respondeu. Confira se ela está ligada e tente de novo."))
     lay, dpi = pr.pageLayout(), pr.resolution()
     papel = pr.paperRect(QPrinter.DevicePixel)
     util = lay.fullRect(QPageLayout.Point).marginsRemoved(QMarginsF(lay.minimumMargins()))
@@ -373,7 +374,7 @@ def imprimir(pr: QPrinter, folhas, fonte, opcoes, copias=1, juntas=True, pai=Non
     util = QRectF(util.x() * k, util.y() * k, util.width() * k, util.height() * k)
     prog = None
     if pai:
-        prog = QProgressDialog("Enviando para a impressora…", "Cancelar", 0, len(sequencia), pai)
+        prog = QProgressDialog(tr("Enviando para a impressora…"), tr("Cancelar"), 0, len(sequencia), pai)
         prog.setWindowModality(Qt.WindowModal)
         prog.setMinimumDuration(400)
     for n, folha in enumerate(sequencia):
@@ -386,7 +387,7 @@ def imprimir(pr: QPrinter, folhas, fonte, opcoes, copias=1, juntas=True, pai=Non
                 return False
         if n and not pr.newPage():
             p.end()
-            raise OSError("A impressão foi interrompida pela impressora.")
+            raise OSError(tr("A impressão foi interrompida pela impressora."))
         pintar_folha(p, folha, (papel.width(), papel.height()), util, k, fonte, **opcoes)
     p.end()
     if prog:
@@ -398,29 +399,29 @@ class DialogoExportar(QDialog):
     def __init__(self, aba, atual, pai=None):
         super().__init__(pai)
         self.aba, self.atual = aba, atual
-        self.setWindowTitle("Exportar páginas como imagem")
+        self.setWindowTitle(tr("Exportar páginas como imagem"))
         self.setMinimumWidth(440)
         v = QVBoxLayout(self)
         f = QFormLayout()
         v.addLayout(f)
-        self.quais = DialogoImpressao._combo(["Página atual", "Todas", "Intervalo"])
+        self.quais = DialogoImpressao._combo([tr("Página atual"), tr("Todas"), tr("Intervalo")])
         self.intervalo = QLineEdit()
-        self.intervalo.setPlaceholderText("Ex.: 1-3, 5, 8-12")
+        self.intervalo.setPlaceholderText(tr("Ex.: 1-3, 5, 8-12"))
         self.intervalo.setEnabled(False)
         self.quais.currentIndexChanged.connect(lambda i: self.intervalo.setEnabled(i == 2))
-        self.formato = DialogoImpressao._combo(["PNG (sem perda)", "JPG (arquivo menor)"])
-        self.dpi = DialogoImpressao._combo(["96 dpi (tela)", "150 dpi", "300 dpi (impressão)", "600 dpi (publicação)"])
+        self.formato = DialogoImpressao._combo([tr("PNG (sem perda)"), tr("JPG (arquivo menor)")])
+        self.dpi = DialogoImpressao._combo([tr("96 dpi (tela)"), "150 dpi", tr("300 dpi (impressão)"), tr("600 dpi (publicação)")])
         self.dpi.setCurrentIndex(2)
-        self.marcas = QCheckBox("Incluir grifos, riscos e comentários")
+        self.marcas = QCheckBox(tr("Incluir marca-texto, riscos e comentários"))
         self.marcas.setChecked(True)
-        for t, w in (("Páginas", self.quais), ("", self.intervalo), ("Formato", self.formato), ("Resolução", self.dpi), ("", self.marcas)):
+        for t, w in ((tr("Páginas"), self.quais), ("", self.intervalo), (tr("Formato"), self.formato), (tr("Resolução"), self.dpi), ("", self.marcas)):
             f.addRow(t, w)
         self.aviso = QLabel()
         self.aviso.setObjectName("aviso")
         v.addWidget(self.aviso)
         h = QHBoxLayout()
         h.addStretch()
-        c, o = QPushButton("Cancelar"), QPushButton("Escolher pasta e exportar")
+        c, o = QPushButton(tr("Cancelar")), QPushButton(tr("Escolher pasta e exportar"))
         o.setObjectName("principal")
         o.setDefault(True)
         c.clicked.connect(self.reject)
@@ -436,10 +437,10 @@ class DialogoExportar(QDialog):
             i = self.quais.currentIndex()
             pags = [self.atual] if i == 0 else list(range(n)) if i == 1 else ler_intervalo(self.intervalo.text(), n)
         except ValueError:
-            self.aviso.setText(f"Intervalo inválido. O documento tem {n} páginas.")
+            self.aviso.setText(tr("Intervalo inválido. O documento tem {0} páginas.", n))
             return
         ini = str(self.aba.caminho.parent) if self.aba.caminho else str(Path.home())
-        pasta = QFileDialog.getExistingDirectory(self, "Pasta para as imagens", ini)
+        pasta = QFileDialog.getExistingDirectory(self, tr("Pasta para as imagens"), ini)
         if not pasta:
             return
         try:
@@ -453,7 +454,7 @@ class DialogoExportar(QDialog):
 
 def exportar_imagens(aba, pags, pasta: Path, ext, dpi, marcas=True, pai=None) -> list[Path]:
     feitos, casas = [], len(str(len(aba.estado.pags)))
-    prog = QProgressDialog("Exportando páginas…", "Cancelar", 0, len(pags), pai) if pai else None
+    prog = QProgressDialog(tr("Exportando páginas…"), tr("Cancelar"), 0, len(pags), pai) if pai else None
     if prog:
         prog.setWindowModality(Qt.WindowModal)
     for n, i in enumerate(pags):
@@ -464,12 +465,12 @@ def exportar_imagens(aba, pags, pasta: Path, ext, dpi, marcas=True, pai=None) ->
         img = compor(aba.acervo, aba.estado, i, dpi / 72, aba.imagens, "tela", marcas)
         img.setDotsPerMeterX(round(dpi / .0254))
         img.setDotsPerMeterY(round(dpi / .0254))
-        base = f"{Path(aba.nome).stem} - página {i + 1:0{casas}d}"
+        base = f"{Path(aba.nome).stem} - {tr('página')} {i + 1:0{casas}d}"
         c, k = pasta / f"{base}.{ext}", 2
         while c.exists():
             c, k = pasta / f"{base} ({k}).{ext}", k + 1
         if not img.save(str(c), quality=93 if ext == "jpg" else -1):
-            raise OSError(f"Não foi possível gravar {c.name}. Confira o espaço e a permissão da pasta.")
+            raise OSError(tr("Não foi possível gravar {0}. Confira o espaço e a permissão da pasta.", c.name))
         feitos.append(c)
     if prog:
         prog.setValue(len(pags))

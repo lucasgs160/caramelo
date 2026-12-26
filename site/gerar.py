@@ -5,6 +5,7 @@
 
 Para publicar, a versão precisa estar assinada (instalador/versao.json) e os instaladores, no GitHub. Se algo falhar, docs/ não muda.
 As páginas vêm de site/paginas, as perguntas de TEXTOS.md, as versões de NOVIDADES.md e as peças de identidade/sistema.
+Tudo é escrito em português. As traduções ficam em site/idiomas e em novidades/; se faltar uma frase, o site não é gerado.
 """
 import hashlib
 import html
@@ -16,6 +17,7 @@ import struct
 import sys
 import urllib.request
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -30,6 +32,15 @@ DOMINIO_LIGADO = True  # com False, o site é montado para github.io/caramelo, s
 EMAIL = "pdfcaramelo@gmail.com"  # o e-mail do projeto, que aparece na ajuda; sem ele, o site não é gerado para publicar
 SISTEMA = RAIZ / "identidade" / "sistema"
 PAGINAS = {"inicio": "", "novidades": "novidades/", "ajuda": "ajuda/", "privacidade": "privacidade/", "assinatura": "assinatura/", "404": None}
+# cada idioma: a pasta do site, o código que o navegador lê, o do cartão de compartilhar e o endereço de cada página
+NOMES = {"pt": "Português", "en": "English", "es": "Español", "fr": "Français"}
+LINGUA = {"pt": "pt-BR", "en": "en", "es": "es", "fr": "fr"}
+CARTAO = {"pt": "pt_BR", "en": "en_US", "es": "es_ES", "fr": "fr_FR"}
+CAMINHOS = {"pt": PAGINAS,
+            "en": {"inicio": "en/", "novidades": "en/whats-new/", "ajuda": "en/help/", "privacidade": "en/privacy/", "assinatura": "en/code-signing/"},
+            "es": {"inicio": "es/", "novidades": "es/novedades/", "ajuda": "es/ayuda/", "privacidade": "es/privacidad/", "assinatura": "es/firma/"},
+            "fr": {"inicio": "fr/", "novidades": "fr/nouveautes/", "ajuda": "fr/aide/", "privacidade": "fr/confidentialite/", "assinatura": "fr/signature/"}}
+DESDE = (1, 3, 0)  # antes desta versão, o app só falava português, e o site prometeria o que não existe
 PESO = 300_000  # o máximo que a página inicial pode baixar
 CSP = "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
 
@@ -41,7 +52,9 @@ class Parar(Exception):
 # ---------------------------------------------------------------- versão
 def versao(publicar: bool) -> dict[str, str]:
     """Número, tamanhos e SHA-256 da versão publicada: nada disso é digitado à mão."""
-    from editor.atualizar import ler_aviso
+    from editor.atualizar import ler_aviso, ordem
+    if publicar and ordem(VERSAO) < DESDE:
+        raise Parar("O site fala dos idiomas do app, que só existem a partir da {}.{}.{}.".format(*DESDE))
     comum, completo = f"Caramelo-{VERSAO}.exe", f"Caramelo-{VERSAO}-completo.exe"
     try:
         v = ler_aviso((RAIZ / "instalador" / "versao.json").read_bytes())
@@ -102,7 +115,13 @@ def cao(p, x, y, lado):
     QSvgRenderer(str(RAIZ / "identidade" / "caramelo.svg")).render(p, QRectF(x, y, lado, lado))
 
 
-def cartao(p):
+TITULOS = {"pt": ("Leia, ", "marque", " e edite.", "Seus PDFs sem", "assinatura ou", "planos premium.", "Caramelo, leitor e editor", "de PDF para Windows"),
+           "en": ("Read, ", "highlight", ", edit.", "Your PDFs, with no", "subscription or", "premium plans.", "Caramelo, PDF reader", "and editor for Windows"),
+           "es": ("Lee, ", "resalta", " y edita.", "Tus PDF sin", "suscripción ni", "planes premium.", "Caramelo, lector y editor", "de PDF para Windows"),
+           "fr": ("Lisez, ", "surlignez", ", modifiez.", "Vos PDF sans", "abonnement ni", "forfait premium.", "Caramelo, lecteur et éditeur", "de PDF pour Windows")}
+
+
+def cartao(p, idioma="pt"):
     """A imagem que aparece quando alguém compartilha o endereço."""
     from PySide6.QtCore import QRectF
     from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF
@@ -114,17 +133,18 @@ def cartao(p):
     f.setWeight(QFont.Bold)
     p.setFont(f)
     m, y = QFontMetricsF(f), 150
-    antes = m.horizontalAdvance("Leia, ")
-    p.fillRect(QRectF(72 + antes - 6, y - 63, m.horizontalAdvance("marque") + 12, 82), QColor("#FFE45C"))
+    leia, marque, edite, *linhas, app1, app2 = TITULOS[idioma]
+    antes = m.horizontalAdvance(leia)
+    p.fillRect(QRectF(72 + antes - 6, y - 63, m.horizontalAdvance(marque) + 12, 82), QColor("#FFE45C"))
     p.setPen(QColor("#2B1A0F"))
-    for i, linha in enumerate(("Leia, marque e edite.", "Seus PDFs sem", "assinatura ou", "planos premium.")):
+    for i, linha in enumerate((leia + marque + edite, *linhas)):
         p.drawText(72, y + i * 84, linha)
     f.setWeight(QFont.Normal)
     f.setPixelSize(31)
     p.setFont(f)
     p.setPen(QColor("#76563A"))
-    p.drawText(72, 500, "Caramelo, leitor e editor")
-    p.drawText(72, 541, "de PDF para Windows")
+    p.drawText(72, 500, app1)
+    p.drawText(72, 541, app2)
 
 
 def arquivos(d: Path):
@@ -139,15 +159,24 @@ def arquivos(d: Path):
     estilo = letras + "".join(f.read_text("utf-8") for f in (SISTEMA / "valores.css", SISTEMA / "pecas.css", AQUI / "site.css"))
     (d / "estilo.css").write_text(estilo, "utf-8", newline="\n")
     shutil.copy(SISTEMA / "pecas.js", d / "site.js")
-    for n in ("clara", "escura"):
+
+    def converter(n):
         with Image.open(RAIZ / "imagens" / f"tela_{n}.png") as im:
             im.convert("RGB").save(d / "imagens" / f"tela_{n}.webp", lossless=True, quality=100, method=6)
+    with ThreadPoolExecutor(4) as ao_mesmo_tempo:  # é a parte demorada
+        list(ao_mesmo_tempo.map(converter, (t + fim(i) for t in ("clara", "escura") for i in CAMINHOS)))
     shutil.copy(RAIZ / "identidade" / "caramelo.svg", d / "icone.svg")
     shutil.copy(RAIZ / "editor" / "icone.ico", d / "favicon.ico")
     app = _qt()
     desenhar(d / "icone-180.png", 180, 180, lambda p: cao(p, 18, 18, 144))
-    desenhar(d / "imagens" / "cartao.png", 1200, 630, cartao)
+    for i in CAMINHOS:
+        desenhar(d / "imagens" / f"cartao{fim(i)}.png", 1200, 630, lambda p: cartao(p, i))
     del app
+
+
+def fim(idioma: str) -> str:
+    """O fim do nome das imagens que têm texto."""
+    return "" if idioma == "pt" else f"_{idioma}"
 
 
 def com_marca(d: Path, arq: str) -> str:
@@ -165,30 +194,81 @@ def frase(t: str) -> str:
     return html.escape(t, quote=False)
 
 
+# O que separa uma frase da outra: tudo, menos ligação, negrito e marca-texto, que ficam dentro dela.
+# Desenho, código e trecho que já está em outro idioma passam sem mudar.
+SEPARA = re.compile(r'(<svg\b.*?</svg>|<code\b.*?</code>|<(?P<t>\w+)[^>]*\slang="\w\w"[^>]*>.*?</(?P=t)>|<!doctype[^>]*>|\{\{(?:desenhos|cabeca|conteudo|perguntas|lista_novidades|idiomas)\}\}|</?(?!(?:a|strong|mark)\b)\w+[^>]*>)', re.S)
+
+
+def pecas(t: str):
+    """As partes do texto, em ordem: (é frase, parte). Juntas, refazem `t`."""
+    i = 0
+    for m in [*SEPARA.finditer(t), None]:
+        solto = t[i:m.start() if m else len(t)]
+        antes, depois = re.match(r"\s*", solto)[0], ""
+        solto = solto[len(antes):]
+        while x := re.fullmatch(r"(<(a|strong|mark)\b[^>]*>)((?:(?!<\2\b).)*)(</\2>\s*)", solto, re.S) or re.fullmatch(r"(<a\b[^>]*>)()((?:(?!</a>).)*)()", solto, re.S) \
+                or re.fullmatch(r"()()((?:(?!<a\b).)*)(</a>\s*)", solto, re.S):  # a ligação que envolve a frase inteira não faz parte dela
+            antes, solto, depois = antes + x[1], x[3], x[4] + depois
+        dentro = solto.rstrip()
+        yield from ((False, antes), (bool(re.search(r"[^\W\d_]", re.sub(r"<[^>]+>|\{\{\w+\}\}|&\w+;", "", dentro))), dentro), (False, solto[len(dentro):] + depois))
+        if m:
+            fixo = m[0].startswith(("<svg", "<code", "<!")) or m["t"]
+            for n, x in enumerate(re.split(r'(?<=\s)((?:alt|title|aria-label)=")([^"{]+)', m[0]) if not fixo else [m[0]]):
+                yield n % 3 == 2, x
+            i = m.end()
+
+
+def ler_idioma(idioma: str) -> dict[str, str]:
+    return {} if idioma == "pt" else json.loads((AQUI / "idiomas" / f"{idioma}.json").read_text("utf-8"))
+
+
+def traduzir(t: str, frases: dict[str, str], faltam: set[str]) -> str:
+    """`t` com cada frase trocada. A que não tem tradução entra em `faltam`."""
+    def uma(x):
+        chave = re.sub(r"\s+", " ", x)
+        if chave not in frases:
+            faltam.add(chave)
+        return frases.get(chave, x)
+    return "".join(uma(x) if e else x for e, x in pecas(t)) if frases else t
+
+
 def perguntas() -> str:
     bloco = (AQUI / "TEXTOS.md").read_text("utf-8").split("## Perguntas\n")[1].split("\n## ")[0]
     return "\n".join(f'    <details class="pergunta"><summary>{frase(p)}<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>{frase(r)}</p></details>'
                      for p, r in re.findall(r"\*\*(.+?)\*\*\n(.+)", bloco))
 
 
-def novidades() -> str:
+def novidades(idioma: str = "pt") -> str:
     r = []
-    for parte in (RAIZ / "NOVIDADES.md").read_text("utf-8").split("\n## ")[1:]:
+    for parte in (RAIZ / ("NOVIDADES.md" if idioma == "pt" else f"novidades/{idioma}.md")).read_text("utf-8").split("\n## ")[1:]:
         numero, *linhas = parte.strip().splitlines()
         r.append(f'<section><h2>{frase(numero)}</h2><ul>{"".join(f"<li>{frase(x[2:])}</li>" for x in linhas if x.startswith("- "))}</ul></section>')
     if f"<h2>{VERSAO}</h2>" not in r[0]:
-        raise Parar(f"NOVIDADES.md não começa pela versão {VERSAO}.")
+        raise Parar(f"As novidades em {NOMES[idioma]} não começam pela versão {VERSAO}.")
     return "\n".join(r)
 
 
-def pagina(d: Path, nome: str, fixos: dict[str, str], publicar: bool) -> str:
+def outras(nome: str, base: str, fim: str, idioma: str) -> str:
+    """A escolha do idioma, no alto: leva à mesma página. Da página de erro, ao início."""
+    itens = "".join(f'<li><a href="{base + CAMINHOS[i].get(nome if nome != "404" else "inicio", "") + fim or "./"}" lang="{LINGUA[i]}" hreflang="{LINGUA[i]}"'
+                    f'{" aria-current=" + chr(34) + "true" + chr(34) if i == idioma and nome != "404" else ""}>{NOMES[i]}</a></li>' for i in CAMINHOS)
+    return (f'<details class="idiomas"><summary><span class="so-leitor">{{{{idioma}}}}: </span>{NOMES[idioma]}<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary>'
+            f'<ul>{itens}</ul></details>')
+
+
+def pagina(d: Path, nome: str, fixos: dict[str, str], publicar: bool, idioma: str = "pt") -> str:
+    frases, faltam = ler_idioma(idioma), set()
+    dizer = lambda t: traduzir(t, frases, faltam)  # noqa: E731
     t = (AQUI / "paginas" / f"{nome}.html").read_text("utf-8")
     dados, corpo = re.match(r"<!--\n(.*?)\n-->\n(.*)", t, re.S).groups()
-    dados = {n: html.escape(x) for n, x in (linha.split(": ", 1) for linha in dados.splitlines())}
+    dados = {n: html.escape(dizer(x)) for n, x in (linha.split(": ", 1) for linha in dados.splitlines())}
+    if idioma == "en":  # a página inteira já está em inglês
+        corpo = re.sub(r'<section lang="en">.*?</section>\n', "", corpo, flags=re.S)
     # a página de erro aparece em qualquer endereço, então precisa de caminhos a partir da raiz
-    base = (raiz() if publicar else "") if nome == "404" else "../" if PAGINAS[nome] else ""
-    fim = "" if publicar else "index.html"  # aberto direto do computador, o navegador não acha a página da pasta
-    liga = {n: (base + p + fim) or "./" for n, p in PAGINAS.items() if p is not None}
+    aqui = CAMINHOS[idioma].get(nome)
+    base = (raiz() if publicar else "") if nome == "404" else "../" * aqui.count("/")
+    fim_ = "" if publicar else "index.html"  # aberto direto do computador, o navegador não acha a página da pasta
+    liga = {n: (base + p + fim_) or "./" for n, p in CAMINHOS[idioma].items() if p is not None}
     arq = lambda a: base + com_marca(d, a)  # noqa: E731
     cabeca = [f'<meta http-equiv="Content-Security-Policy" content="{CSP}">', '<meta name="referrer" content="no-referrer">',
               f'<link rel="icon" href="{base}favicon.ico" sizes="32x32">', f'<link rel="icon" href="{base}icone.svg" type="image/svg+xml">',
@@ -198,31 +278,43 @@ def pagina(d: Path, nome: str, fixos: dict[str, str], publicar: bool) -> str:
     if nome == "404" or not publicar or not DOMINIO_LIGADO:
         cabeca.append('<meta name="robots" content="noindex">')
     if nome != "404":
-        cabeca += [f'<link rel="canonical" href="{SITE}/{PAGINAS[nome]}">', '<meta property="og:type" content="website">', '<meta property="og:locale" content="pt_BR">',
+        alt = dizer("Leia, marque e edite. Seus PDFs sem assinatura ou planos premium. Ao lado, o cachorro do Caramelo.")
+        cabeca += [f'<link rel="canonical" href="{SITE}/{aqui}">',
+                   # o buscador mostra a cada pessoa a página no idioma dela; em inglês, a quem fala outro
+                   *(f'<link rel="alternate" hreflang="{LINGUA.get(i, i)}" href="{SITE}/{CAMINHOS.get(i, CAMINHOS["en"])[nome]}">' for i in [*CAMINHOS, "x-default"]),
+                   '<meta property="og:type" content="website">', f'<meta property="og:locale" content="{CARTAO[idioma]}">',
+                   *(f'<meta property="og:locale:alternate" content="{c}">' for i, c in CARTAO.items() if i != idioma),
                    '<meta property="og:site_name" content="Caramelo">', f'<meta property="og:title" content="{dados["titulo"]}">',
-                   f'<meta property="og:description" content="{dados["descricao"]}">', f'<meta property="og:url" content="{SITE}/{PAGINAS[nome]}">',
-                   f'<meta property="og:image" content="{SITE}/imagens/cartao.png">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
-                   '<meta property="og:image:alt" content="Leia, marque e edite. Seus PDFs sem assinatura ou planos premium. Ao lado, o cachorro do Caramelo.">',
+                   f'<meta property="og:description" content="{dados["descricao"]}">', f'<meta property="og:url" content="{SITE}/{aqui}">',
+                   f'<meta property="og:image" content="{SITE}/imagens/cartao{fim(idioma)}.png">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+                   f'<meta property="og:image:alt" content="{alt}">',
                    '<meta name="twitter:card" content="summary_large_image">']
     if nome == "inicio":
-        cabeca.append(ficha())
-    v = {**fixos, **liga, **dados, "conteudo": corpo.strip(), "cabeca": "\n".join(cabeca),
-         "tela_clara": arq("imagens/tela_clara.webp"), "tela_escura": arq("imagens/tela_escura.webp")}
-    r = (AQUI / "modelo.html").read_text("utf-8")
-    for _ in range(2):  # o conteúdo também tem espaços a preencher
+        cabeca.append(ficha(idioma, dizer("Leitor e editor de PDF para Windows, gratuito e em português.")))
+    endereco = f"{SITE}/{CAMINHOS[idioma]['inicio']}".rstrip("/")
+    v = {**fixos, **liga, **dados, "conteudo": dizer(corpo.replace("{{perguntas}}", fixos["perguntas"])).strip(), "cabeca": "\n".join(cabeca),
+         "idiomas": outras(nome, base, fim_, idioma), "idioma": dizer("Idioma"), "lingua": LINGUA[idioma], "lista_novidades": novidades(idioma),
+         **{f"inicio_{i}": base + CAMINHOS[i]["inicio"] + fim_ for i in CAMINHOS},
+         "privacidade_en": base + CAMINHOS["en"]["privacidade"] + fim_, "endereco": endereco, "endereco_curto": endereco.split("//")[1],
+         "tela_clara": arq(f"imagens/tela_clara{fim(idioma)}.webp"), "tela_escura": arq(f"imagens/tela_escura{fim(idioma)}.webp")}
+    r = dizer((AQUI / "modelo.html").read_text("utf-8"))
+    if faltam:
+        raise Parar(f"Falta traduzir em site/idiomas/{idioma}.json:\n" + "\n".join(sorted(faltam)))
+    for _ in range(3):  # o conteúdo também tem espaços a preencher
         r = re.sub(r"\{\{(\w+)\}\}", lambda m: v[m[1]], r)
     if nome != "inicio":
         r = r.replace(f'<li><a href="{liga.get(nome)}">', f'<li><a href="{liga.get(nome)}" aria-current="page">', 1)
     return r
 
 
-def ficha() -> str:
+def ficha(idioma: str, descricao: str) -> str:
     """O que o app é, no formato que os buscadores leem. É só dado: o navegador não executa."""
-    site = {"@type": "WebSite", "name": "Caramelo", "alternateName": "PDF Caramelo", "url": f"{SITE}/", "inLanguage": "pt-BR"}
-    app = {"@type": "SoftwareApplication", "name": "Caramelo", "url": f"{SITE}/", "description": "Leitor e editor de PDF para Windows, gratuito e em português.",
-           "applicationCategory": "BusinessApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": VERSAO, "inLanguage": "pt-BR",
+    aqui = f"{SITE}/{CAMINHOS[idioma]['inicio']}"
+    site = {"@type": "WebSite", "name": "Caramelo", "alternateName": "PDF Caramelo", "url": aqui, "inLanguage": LINGUA[idioma]}
+    app = {"@type": "SoftwareApplication", "name": "Caramelo", "url": aqui, "description": descricao,
+           "applicationCategory": "BusinessApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": VERSAO, "inLanguage": [*LINGUA.values()],
            "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"}, "license": f"{CODIGO}/blob/main/LICENSE",
-           "downloadUrl": f"{CODIGO}/releases/download/v{VERSAO}/Caramelo-{VERSAO}.exe", "image": f"{SITE}/imagens/cartao.png", "sameAs": CODIGO}
+           "downloadUrl": f"{CODIGO}/releases/download/v{VERSAO}/Caramelo-{VERSAO}.exe", "image": f"{SITE}/imagens/cartao{fim(idioma)}.png", "sameAs": CODIGO}
     dados = json.dumps({"@context": "https://schema.org", "@graph": [site, app]}, ensure_ascii=False).replace("<", "\\u003c")
     return f'<script type="application/ld+json">{dados}</script>'
 
@@ -231,7 +323,7 @@ def valores(publicar: bool) -> dict[str, str]:
     if publicar and not re.fullmatch(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", EMAIL):
         raise Parar("Falta o e-mail do projeto em EMAIL, no começo deste arquivo.")
     baixar = f"{CODIGO}/releases/download/v{VERSAO}/Caramelo-{VERSAO}"
-    return {**versao(publicar), "versao": VERSAO, "desenhos": montar.desenhos(), "perguntas": perguntas(), "lista_novidades": novidades(),
+    return {**versao(publicar), "versao": VERSAO, "desenhos": montar.desenhos(), "perguntas": perguntas(),
             "codigo": CODIGO, "erros": f"{CODIGO}/issues", "seguranca": f"{CODIGO}/security/advisories/new", "licenca": f"{CODIGO}/blob/main/LICENSE",
             "versoes": f"{CODIGO}/releases", "instalador": f"{baixar}.exe", "completo": f"{baixar}-completo.exe",
             "email": f'<a href="mailto:{EMAIL}">{EMAIL}</a>' if EMAIL else "<strong>(falta o e-mail do projeto)</strong>"}
@@ -257,7 +349,7 @@ class Leitor(HTMLParser):
             self.erros.append(f"estilo ou código dentro da página, que a política de conteúdo bloqueia: <{tag}>")
         if tag == "a":
             self.ligas.append(a.get("href", ""))
-        fonte = a.get("src") or a.get("srcset") or (a.get("href") if tag == "link" and a.get("rel") != "canonical" else None)
+        fonte = a.get("src") or a.get("srcset") or (a.get("href") if tag == "link" and a.get("rel") not in ("canonical", "alternate") else None)
         if fonte:
             self.carrega.append(fonte)
 
@@ -288,15 +380,14 @@ def conferir(d: Path) -> list[str]:
                 erros.append(f"{nome}: não existe {x}")
             elif ancora and ancora not in lidas[next(k for k in lidas if k.resolve() == alvo.resolve())].ids:
                 erros.append(f"{nome}: não existe o trecho {x}")
-    if peso(d) > PESO:
-        erros.append(f"a página inicial pesa {peso(d) // 1000} KB")
+    erros += [f"a página inicial em {NOMES[i]} pesa {peso(d, i) // 1000} KB" for i in CAMINHOS if peso(d, i) > PESO]
     return erros
 
 
-def peso(d: Path) -> int:
+def peso(d: Path, idioma: str = "pt") -> int:
     """O que a página inicial baixa, sem contar a compressão do servidor. Só uma das duas telas é baixada."""
-    telas = max((d / "imagens" / f"tela_{n}.webp").stat().st_size for n in ("clara", "escura"))
-    return telas + sum((d / a).stat().st_size for a in ("index.html", "estilo.css", "site.js", "letras/bricolage-400.woff", "letras/bricolage-700.woff", "icone.svg"))
+    telas = max((d / "imagens" / f"tela_{n}{fim(idioma)}.webp").stat().st_size for n in ("clara", "escura"))
+    return telas + sum((d / a).stat().st_size for a in (f"{CAMINHOS[idioma]['inicio']}index.html", "estilo.css", "site.js", "letras/bricolage-400.woff", "letras/bricolage-700.woff", "icone.svg"))
 
 
 # ---------------------------------------------------------------- tudo
@@ -307,11 +398,12 @@ def gerar(d: Path, publicar: bool):
     shutil.rmtree(nova, ignore_errors=True)
     nova.mkdir(parents=True)
     arquivos(nova)
-    for nome, caminho in PAGINAS.items():
-        f = nova / ("404.html" if caminho is None else f"{caminho}index.html")
-        f.parent.mkdir(exist_ok=True)
-        f.write_text(pagina(nova, nome, fixos, publicar), "utf-8", newline="\n")
-    mapa = "".join(f"  <url><loc>{SITE}/{c}</loc></url>\n" for c in PAGINAS.values() if c is not None)
+    for i, caminhos in CAMINHOS.items():
+        for nome, caminho in caminhos.items():
+            f = nova / ("404.html" if caminho is None else f"{caminho}index.html")
+            f.parent.mkdir(exist_ok=True)
+            f.write_text(pagina(nova, nome, fixos, publicar, i), "utf-8", newline="\n")
+    mapa = "".join(f"  <url><loc>{SITE}/{c}</loc></url>\n" for x in CAMINHOS.values() for c in x.values() if c is not None)
     escrever = {"sitemap.xml": f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{mapa}</urlset>\n',
                 "robots.txt": f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n" if publicar else "User-agent: *\nDisallow: /\n",
                 ".nojekyll": ""}

@@ -15,6 +15,7 @@ Source: "{#Novo}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs creat
 ; um arquivo que não existe: a instalação falha depois de já ter copiado os outros
 Source: "{src}\nao-existe.txt"; DestDir: "{app}"; Flags: external; Check: Falhar
 
+#include "..\empacotar\idiomas.iss"
 #include "..\empacotar\troca.iss"
 
 [Code]

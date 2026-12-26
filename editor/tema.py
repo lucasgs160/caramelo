@@ -10,6 +10,8 @@ from PySide6.QtGui import (QBrush, QColor, QFontDatabase, QIcon, QKeySequence, Q
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
 
+from .idioma import tr
+
 NOME = "Caramelo"
 MARCA = Path(__file__).with_name("marca")
 # A pelagem do cachorro: caramelo no corpo, orelha mais escura, focinho creme, nariz quase preto.
@@ -157,18 +159,18 @@ def nome_cor(c: str) -> str:
     q = QColor(c)
     h, s, l = max(0, q.hslHue()), q.hslSaturationF(), q.lightnessF()
     if l > .95 or l < .12:
-        return "branco" if l > .5 else "preto"
+        return tr("branco") if l > .5 else tr("preto")
     if s < .15:
-        return "cinza"
+        return tr("cinza")
     if (h < 20 or h >= 345) and l > .72:
-        return "rosa"
+        return tr("rosa")
     if 12 <= h < 45 and l < .4:
-        return "marrom"
-    claro = " claro" if l > .7 else ""
-    for ate, nome in ((15, "vermelho"), (42, "laranja"), (68, "amarelo"), (170, "verde"), (255, "azul" + claro), (295, "roxo"), (345, "rosa")):
+        return tr("marrom")
+    for ate, nome in ((15, tr("vermelho")), (42, tr("laranja")), (68, tr("amarelo")), (170, tr("verde")),
+                      (255, tr("azul claro") if l > .7 else tr("azul")), (295, tr("roxo")), (345, tr("rosa"))):
         if h < ate:
             return nome
-    return "vermelho"
+    return tr("vermelho")
 
 
 def xadrez() -> QBrush:

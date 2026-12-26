@@ -12,12 +12,13 @@ from PySide6.QtWidgets import (QButtonGroup, QDialog, QHBoxLayout, QLabel, QProg
                                QToolButton, QVBoxLayout, QWidget)
 
 from . import recorte, tema
+from .idioma import tr
 from .pintura import caminho_forma, leitor_de_imagem
 from .tardio import np
 
-FILTRO = "Imagens (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff)"
-CAIXAS = [("retangulo", "Retângulo"), ("arredondado", "Cantos arredondados"), ("elipse", "Elipse"),
-          ("triangulo", "Triângulo"), ("losango", "Losango"), ("estrela", "Estrela")]
+FILTRO = tr("Imagens (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff)")
+CAIXAS = [("retangulo", tr("Retângulo")), ("arredondado", tr("Cantos arredondados")), ("elipse", tr("Elipse")),
+          ("triangulo", tr("Triângulo")), ("losango", tr("Losango")), ("estrela", tr("Estrela"))]
 
 
 def sem_dados(b: bytes) -> bytes:
@@ -76,7 +77,7 @@ def ler_imagem(caminho) -> tuple[QImage, bytes | None, str]:
     girada = r.transformation() != QImageIOHandler.TransformationNone
     img = r.read()
     if img.isNull():
-        raise ValueError("Não foi possível abrir a imagem.")
+        raise ValueError(tr("Não foi possível abrir a imagem."))
     if fmt in ("jpeg", "jpg", "png") and not girada:
         try:
             return img, sem_dados(Path(caminho).read_bytes()), "jpg" if fmt.startswith("jp") else "png"
@@ -538,7 +539,7 @@ class EditorImagem(QDialog):
 
     def __init__(self, img: QImage, pai=None, original: QImage | None = None, editando=False):
         super().__init__(pai)
-        self.setWindowTitle("Editar imagem")
+        self.setWindowTitle(tr("Editar imagem"))
         livre = self.screen().availableGeometry()
         self.resize(min(1040, livre.width() - 60), min(820, livre.height() - 60))
         self.original = original or img
@@ -597,24 +598,24 @@ class EditorImagem(QDialog):
             v.addLayout(h)
             return h
 
-        titulo("Automático")
-        self.b_fundo = QPushButton(tema.icone("sem_fundo"), " Retirar o fundo")
+        titulo(tr("Automático"))
+        self.b_fundo = QPushButton(tema.icone("sem_fundo"), tr(" Retirar o fundo"))
         self.b_fundo.clicked.connect(lambda: self.tirar_fundo())
-        self.b_dentro = QPushButton("Também nas áreas fechadas")
-        self.b_dentro.setToolTip("Tira a cor do fundo de dentro do desenho, como o miolo das letras")
+        self.b_dentro = QPushButton(tr("Também nas áreas fechadas"))
+        self.b_dentro.setToolTip(tr("Tira a cor do fundo de dentro do desenho, como o miolo das letras"))
         self.b_dentro.clicked.connect(lambda: self.tirar_fundo(True))
         self.b_dentro.hide()
-        self.b_elem = QPushButton(tema.icone("elemento"), " Escolher elemento")
+        self.b_elem = QPushButton(tema.icone("elemento"), tr(" Escolher elemento"))
         self.b_elem.setCheckable(True)
         self.b_elem.clicked.connect(lambda: self._modo("elemento"))
         self.grupo.addButton(self.b_elem)
         for b in (self.b_fundo, self.b_dentro, self.b_elem):
             v.addWidget(b)
         v.addSpacing(4)
-        titulo("Recortar")
+        titulo(tr("Recortar"))
         fileira([(n, t, n) for n, t in CAIXAS])
-        fileira([("desenho", "Desenho livre: contorne com o mouse", "desenho"),
-                 ("laco", "Laço: clique ponto a ponto e feche com duplo clique", "laco")])
+        fileira([("desenho", tr("Desenho livre: contorne com o mouse"), "desenho"),
+                 ("laco", tr("Laço: clique ponto a ponto e feche com duplo clique"), "laco")])
         self.dica = QLabel()
         self.dica.setObjectName("dica")
         self.dica.setWordWrap(True)
@@ -630,40 +631,40 @@ class EditorImagem(QDialog):
         self.andamento.setSizePolicy(lugar)
         self.andamento.hide()
         v.addWidget(self.andamento)
-        self.manter = QPushButton("Manter a área marcada")
-        self.remover = QPushButton("Remover a área marcada")
+        self.manter = QPushButton(tr("Manter a área marcada"))
+        self.remover = QPushButton(tr("Remover a área marcada"))
         self.manter.clicked.connect(lambda: self.tela.recortar(True))
         self.remover.clicked.connect(lambda: self.tela.recortar(False))
         v.addWidget(self.manter)
         v.addWidget(self.remover)
         v.addSpacing(8)
-        titulo("Pincel")
-        fileira([("borracha", "Apagar partes da imagem", "apagar"),
-                 ("tinta", "Trazer de volta partes apagadas", "restaurar")])
-        self.tam = self._regua(v, "Tamanho", 2, 300, 24, lambda x: setattr(self.tela, "pincel", x))
+        titulo(tr("Pincel"))
+        fileira([("borracha", tr("Apagar partes da imagem"), "apagar"),
+                 ("tinta", tr("Trazer de volta partes apagadas"), "restaurar")])
+        self.tam = self._regua(v, tr("Tamanho"), 2, 300, 24, lambda x: setattr(self.tela, "pincel", x))
         v.addSpacing(8)
-        titulo("Ajustes")
-        fileira([("girar_e", "Girar para a esquerda", lambda: self.tela.transformar(QTransform().rotate(-90))),
-                 ("girar_d", "Girar para a direita", lambda: self.tela.transformar(QTransform().rotate(90))),
-                 ("espelhar_h", "Espelhar na horizontal", lambda: self.tela.transformar(QTransform().scale(-1, 1))),
-                 ("espelhar_v", "Espelhar na vertical", lambda: self.tela.transformar(QTransform().scale(1, -1)))])
-        self.brilho = self._regua(v, "Brilho", -100, 100, 0, lambda _: self._tons())
-        self.contraste = self._regua(v, "Contraste", -100, 100, 0, lambda _: self._tons())
+        titulo(tr("Ajustes"))
+        fileira([("girar_e", tr("Girar para a esquerda"), lambda: self.tela.transformar(QTransform().rotate(-90))),
+                 ("girar_d", tr("Girar para a direita"), lambda: self.tela.transformar(QTransform().rotate(90))),
+                 ("espelhar_h", tr("Espelhar na horizontal"), lambda: self.tela.transformar(QTransform().scale(-1, 1))),
+                 ("espelhar_v", tr("Espelhar na vertical"), lambda: self.tela.transformar(QTransform().scale(1, -1)))])
+        self.brilho = self._regua(v, tr("Brilho"), -100, 100, 0, lambda _: self._tons())
+        self.contraste = self._regua(v, tr("Contraste"), -100, 100, 0, lambda _: self._tons())
         v.addStretch()
         v = QVBoxLayout(pe)
         v.setContentsMargins(16, 8, 16, 16)
         v.setSpacing(8)
-        linha = fileira([("desfazer", "Desfazer (Ctrl+Z)", self.tela.desfazer), ("refazer", "Refazer (Ctrl+Y)", self.tela.refazer)])
-        volta = QPushButton("Voltar à original")
+        linha = fileira([("desfazer", tr("Desfazer (Ctrl+Z)"), self.tela.desfazer), ("refazer", tr("Refazer (Ctrl+Y)"), self.tela.refazer)])
+        volta = QPushButton(tr("Voltar à original"))
         volta.clicked.connect(self._original)
         linha.addWidget(volta)
-        ok = self.b_ok = QPushButton("Salvar edição" if editando else "Inserir na página")
+        ok = self.b_ok = QPushButton(tr("Salvar edição") if editando else tr("Inserir na página"))
         ok.setObjectName("principal")
         ok.setDefault(True)
         ok.setAutoDefault(False)
         ok.clicked.connect(self.accept)
         v.addWidget(ok)
-        sem = QPushButton("Cancelar" if editando else "Inserir sem editar")
+        sem = QPushButton(tr("Cancelar") if editando else tr("Inserir sem editar"))
         sem.clicked.connect(self.reject if editando else self._sem_editar)
         v.addWidget(sem)
         for b in lado.findChildren(QPushButton):
@@ -705,7 +706,7 @@ class EditorImagem(QDialog):
             except recorte.FaltaModelo as e:
                 r, erro = e, str(e)
             except MemoryError:
-                erro = "Faltou memória. Feche outros programas ou use uma imagem menor."
+                erro = tr("Faltou memória. Feche outros programas ou use uma imagem menor.")
             except Exception as e:
                 erro = str(e) or type(e).__name__
             try:
@@ -726,7 +727,7 @@ class EditorImagem(QDialog):
             self._rodar(*self._pedido)  # agora com o modelo; os cliques feitos na espera continuam na fila
         elif erro:
             self._cliques = []
-            self.dica.setText(f"Não foi possível fazer o recorte automático. {erro}")
+            self.dica.setText(tr("Não foi possível fazer o recorte automático. {0}", erro))
         else:
             fim(r)
 
@@ -755,15 +756,15 @@ class EditorImagem(QDialog):
         def pronto(r):
             m, liso = r
             if (m > 127).mean() < .003:
-                self.dica.setText("Não encontrei um elemento principal nesta imagem. Use “Escolher elemento” ou o laço.")
+                self.dica.setText(tr("Não encontrei um elemento principal nesta imagem. Use “Escolher elemento” ou o laço."))
                 return
             cheia = np.zeros(tam, np.uint8)
             cheia[y0:y1, x0:x1] = m
             t.aplicar_mascara(cheia)
             self.b_dentro.setVisible(liso and not dentro)
-            self.dica.setText("Fundo retirado. Se faltar ou sobrar algo, corrija com o pincel.")
+            self.dica.setText(tr("Fundo retirado. Se faltar ou sobrar algo, corrija com o pincel."))
         self._ocupar(True)
-        self._rodar("Retirando o fundo…", lambda: recorte.sem_fundo(rgb, dentro), pronto)
+        self._rodar(tr("Retirando o fundo…"), lambda: recorte.sem_fundo(rgb, dentro), pronto)
 
     def _preparar_elementos(self):
         """Lê a imagem para os cliques. Quem clicar antes de terminar não perde o clique."""
@@ -780,7 +781,7 @@ class EditorImagem(QDialog):
                     fila, self._cliques = self._cliques, []
                     for q, marcar in fila:
                         self._clicou(q, marcar)
-            self._rodar("Lendo a imagem…", lambda: recorte.Elementos(rgb), pronto)
+            self._rodar(tr("Lendo a imagem…"), lambda: recorte.Elementos(rgb), pronto)
         return False
 
     def _clicou(self, q, marcar):
@@ -812,7 +813,7 @@ class EditorImagem(QDialog):
         recorte.soltar()
         super().done(r)
 
-    _DICA_ELEMENTO = "Clique no que quer marcar; pode ser mais de um. O botão direito desmarca."
+    _DICA_ELEMENTO = tr("Clique no que quer marcar; pode ser mais de um. O botão direito desmarca.")
 
     def _modo(self, m):
         self.tela.modo = m
@@ -825,10 +826,10 @@ class EditorImagem(QDialog):
             self._estado()
             return
         self.dica.setText({
-            "desenho": "Contorne a área com o botão do mouse pressionado.",
-            "laco": "Clique em cada ponto do contorno. Feche com duplo clique ou no primeiro ponto.",
-            "apagar": "Pinte o que deve sumir.", "restaurar": "Pinte o que deve voltar.",
-        }.get(m, "Arraste sobre a imagem. Segure Shift para proporção igual."))
+            "desenho": tr("Contorne a área com o botão do mouse pressionado."),
+            "laco": tr("Clique em cada ponto do contorno. Feche com duplo clique ou no primeiro ponto."),
+            "apagar": tr("Pinte o que deve sumir."), "restaurar": tr("Pinte o que deve voltar."),
+        }.get(m, tr("Arraste sobre a imagem. Segure Shift para proporção igual.")))
         self._estado()
 
     def _tons(self):
@@ -856,7 +857,7 @@ class EditorImagem(QDialog):
             self.tela.recortar(True)
         self.imagem = self.tela.resultado()
         if self.imagem.isNull():
-            self.dica.setText("Não sobrou nada da imagem. Desfaça o último recorte.")
+            self.dica.setText(tr("Não sobrou nada da imagem. Desfaça o último recorte."))
             return
         self.tocada = bool(self.tela._antes or self.brilho.value() or self.contraste.value()
                            or self.entrada is self.original and self.tela.base.size() != self.original.size())

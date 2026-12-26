@@ -1,0 +1,28 @@
+# Nouveautés
+
+## 1.3.0
+
+- Caramelo fonctionne maintenant aussi en anglais, en espagnol et en français. Pour changer, cliquez sur le chien et choisissez « Langue ». Si vous l’utilisez déjà, il reste en portugais.
+- Quand une nouvelle version est disponible, une fenêtre montre ce qui a changé peu après l’ouverture de l’application. « Ne plus afficher » ne vaut que pour cette version.
+- En portugais, le surligneur s’appelle maintenant « marca-texto ». Les PDF et les couleurs ne changent pas.
+
+## 1.2.0
+
+- Les dossiers Windows affichent la première page de chaque PDF, avec le chien dans le coin. Cela fonctionne quand Caramelo est le lecteur par défaut.
+- Les PDF ont leur propre icône, une feuille avec le chien devant. Elle apparaît dans les petites tailles et quand il n’y a pas d’aperçu, comme pour les PDF protégés par mot de passe.
+
+## 1.1.0
+
+- Caramelo prévient quand une nouvelle version est disponible et se met à jour en un clic. Cela se désactive dans « À propos de Caramelo ».
+- Les barres sont moins hautes et le panneau latéral est replié au départ : il reste plus de place pour la page. F4 affiche le panneau.
+- La fenêtre « À propos de Caramelo » indique la version, l’auteur et les licences.
+- Coller un texte copié depuis un site n’apporte que le texte, sans chercher d’images à l’extérieur.
+- Le détourage d’image ne génère plus de données d’utilisation pour Microsoft.
+- Un PDF contenant une image endommagée s’ouvre normalement, sans que cette image soit modifiable.
+- La reconnaissance de texte prévient quand Windows n’a pas le portugais.
+- À l’enregistrement, le dossier proposé est le dossier Documents de Windows, même s’il se trouve dans OneDrive.
+
+## 1.0.1
+
+- Corrections de sécurité : un PDF ou une image préparés pour cela ne peuvent plus faire exécuter des programmes à l’application ni lui faire chercher des fichiers à l’extérieur.
+- Les modèles de détourage sont vérifiés à chaque utilisation.

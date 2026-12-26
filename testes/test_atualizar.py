@@ -202,6 +202,7 @@ def test_na_janela(app, site, aviso, tmp_path, monkeypatch):
     j.show()
     assert not j.b_versao.isVisible()
     site.aviso = aviso(texto="<img src=x>")
+    j._ofereceu = True  # aqui, só o botão
     j.atualizador.do_dia()
     assert ate(lambda: j.b_versao.isVisible()) and "9.0.0" in j.b_versao.toolTip()
     monkeypatch.setattr(atualizar.DialogoAtualizar, "exec", lambda d: 0)
@@ -229,6 +230,16 @@ def test_novidades_da_versao():
     assert assinar.novidades(t, "1.1.0") == "- Um\n- Dois" and assinar.novidades(t, "1.0.1") == "- Três"
     with pytest.raises(SystemExit):
         assinar.novidades(t, "1.1")
+
+
+def test_novidades_no_idioma_da_pessoa(chaves, tmp_path, monkeypatch):
+    monkeypatch.setattr(atualizar, "CHAVES", (chaves["boa"][1],))
+    f = tmp_path / "inst.exe"
+    f.write_bytes(INSTALADOR)
+    b = assinar.assinar(chaves["boa"][0], f, "9.0.0", "Mais rápido", {"en": "Faster"})
+    for i, certo in (("pt", "Mais rápido"), ("en", "Faster"), ("fr", "Mais rápido")):
+        monkeypatch.setattr(atualizar, "ATUAL", i)
+        assert atualizar.ler_aviso(b).novidades == certo
 
 
 def test_app_aberto_por_dias_volta_a_consultar(app, site, aviso, tmp_path):
@@ -262,3 +273,88 @@ def test_so_o_programa_instalado_segura_o_instalador():
                         "local.SINAL += '-teste'\nlocal.marcar_aberto(); a = ha()\nlocal.INSTALADO = True\nlocal.marcar_aberto(); print(a, ha())"],
                        cwd=Path(__file__).resolve().parent.parent, capture_output=True, text=True, timeout=30)
     assert r.stdout.split() == ["False", "True"], r.stderr
+
+
+@pytest.fixture
+def abrir(app, site, tmp_path, monkeypatch):
+    """Abre o app como quem volta a ele: mesmas configurações. As janelas da versão nova vão para `vistas`."""
+    vistas, janelas, resposta = [], [], {"marcar": False, "aceitar": 0}
+
+    def exec_(d):
+        vistas.append((d.versao.numero, d.dispensar.isVisibleTo(d), d.b_ir.isDefault()))
+        d.dispensar.setChecked(resposta["marcar"])
+        return resposta["aceitar"]
+    monkeypatch.setattr(atualizar.DialogoAtualizar, "exec", exec_)
+
+    def nova(consulta=True):
+        j = jan.Janela(Sessao(tmp_path / "d"))
+        j.setAttribute(Qt.WA_DontShowOnScreen)
+        j._espera.setInterval(30)
+        j.show()
+        janelas.append(j)
+        if consulta:
+            j.atualizador.do_dia()
+            assert ate(lambda: not j.atualizador.resposta)
+        return j
+    nova.vistas, nova.resposta = vistas, resposta
+    yield nova
+    for j in janelas:
+        j.close()
+
+
+def test_abre_sozinha_uma_vez_por_abertura(abrir, site, aviso):
+    site.aviso = aviso()
+    j = abrir()
+    assert abrir.vistas == [("9.0.0", True, False)] and j.isVisible() and not j.instalar and j.b_versao.isVisible()  # "Agora não"
+    j.atualizador.consultar(pedida=False)
+    assert ate(lambda: not j.atualizador.resposta) and len(abrir.vistas) == 1
+    j.b_versao.click()
+    assert abrir.vistas[1:] == [("9.0.0", False, True)]  # a pessoa pediu: sem a caixa
+    j.close()
+    abrir()
+    assert len(abrir.vistas) == 3  # na abertura seguinte, volta
+
+
+def test_dispensar_vale_so_para_aquela_versao(abrir, site, aviso):
+    site.aviso, abrir.resposta["marcar"] = aviso(), True
+    abrir().close()
+    j = abrir()
+    assert len(abrir.vistas) == 1 and j.b_versao.isVisible()  # não abre, mas o botão continua
+    j.close()
+    site.aviso = aviso(versao="9.0.1")
+    abrir()
+    assert [v[0] for v in abrir.vistas] == ["9.0.0", "9.0.1"]
+
+
+def test_atualizar_pela_janela_que_abriu_sozinha(abrir, site, aviso):
+    site.aviso, abrir.resposta["aceitar"] = aviso(), 1
+    j = abrir()
+    assert not j.isVisible() and j.instalar.numero == "9.0.0" and not j.cfg["versao_dispensada"]
+
+
+def test_nao_abre_sozinha(abrir, site, aviso):
+    site.aviso = None
+    j = abrir()  # a consulta falhou
+    site.aviso = aviso()
+    j.atualizador.consultar()  # a pessoa pediu, em "Sobre o Caramelo": o botão basta
+    assert ate(lambda: j.b_versao.isVisible()) and not abrir.vistas
+    j.cfg["avisar_versao"] = False
+    j.sessao.salvar_config()
+    j.close()
+    j = abrir()
+    assert not abrir.vistas and not j.b_versao.isVisible()
+
+
+def test_espera_a_pessoa_terminar(abrir, site, aviso):
+    site.aviso = aviso()
+    j = abrir(consulta=False)
+    outra = QDialog(j)
+    outra.setAttribute(Qt.WA_DontShowOnScreen)
+    outra.setModal(True)
+    outra.show()
+    j.atualizador.do_dia()
+    assert ate(lambda: j.b_versao.isVisible())
+    ate(lambda: False, .3)
+    assert not abrir.vistas  # nunca por cima de outra janela
+    outra.close()
+    assert ate(lambda: abrir.vistas)

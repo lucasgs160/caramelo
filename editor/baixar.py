@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QDialog, QLabel, QProgressBar, QVBoxLayout
 
 from . import recorte
 from .dialogos import _botoes
+from .idioma import tr
 
 
 class DialogoModelo(QDialog):
@@ -19,13 +20,13 @@ class DialogoModelo(QDialog):
         self.fila = [(n, *recorte.ARQUIVOS[n]) for n in nomes]
         self.total, self.pronto = sum(t for _, t, _ in self.fila), 0
         self.rede, self.resposta, self.arquivo, self.erro = QNetworkAccessManager(self), None, None, ""
-        self.setWindowTitle("Baixar para usar esta função")
+        self.setWindowTitle(tr("Baixar para usar esta função"))
         self.setMinimumWidth(440)
         v = QVBoxLayout(self)
         v.setSpacing(12)
         mb = round(self.total / 1e6)
-        t = QLabel(f"Esta função precisa baixar {mb} MB, uma única vez. Depois, ela funciona sem internet.\n\n"
-                   "A sua imagem não sai do computador.")
+        t = QLabel(tr("Esta função precisa baixar {0} MB, uma única vez. Depois, ela funciona sem internet.\n\n"
+                   "A sua imagem não sai do computador.", mb))
         t.setWordWrap(True)
         v.addWidget(t)
         self.barra = QProgressBar()
@@ -37,11 +38,11 @@ class DialogoModelo(QDialog):
         self.recado.setObjectName("dica")
         self.recado.setWordWrap(True)
         v.addWidget(self.recado)
-        self.b_nao, self.b_ir = _botoes(self, ("Agora não", self.reject), (f"Baixar {mb} MB", self.baixar))
+        self.b_nao, self.b_ir = _botoes(self, (tr("Agora não"), self.reject), (tr("Baixar {0} MB", mb), self.baixar))
 
     def baixar(self):
         self.b_ir.setEnabled(False)
-        self.b_nao.setText("Cancelar")
+        self.b_nao.setText(tr("Cancelar"))
         self.barra.show()
         self.pronto, self.erro = 0, ""
         self._proximo()
@@ -57,7 +58,7 @@ class DialogoModelo(QDialog):
             recorte.PASTA.mkdir(parents=True, exist_ok=True)
             self.arquivo = open(recorte.PASTA / (nome + ".parte"), "wb")
         except OSError as e:
-            self._falhou(f"Não foi possível gravar em {recorte.PASTA}. {e.strerror}")
+            self._falhou(tr("Não foi possível gravar em {0}. {1}", recorte.PASTA, e.strerror))
             return
         self.soma, self.veio = hashlib.sha256(), 0
         p = QNetworkRequest(QUrl(recorte.ORIGEM + nome))
@@ -76,16 +77,16 @@ class DialogoModelo(QDialog):
         try:
             self.arquivo.write(b)
         except OSError as e:
-            self.erro = f"Não foi possível gravar o arquivo. {e.strerror}"
+            self.erro = tr("Não foi possível gravar o arquivo. {0}", e.strerror)
             r.abort()
             return
         if self.veio > self.fila[0][1]:
-            self.erro = "O arquivo recebido não é o esperado."
+            self.erro = tr("O arquivo recebido não é o esperado.")
             r.abort()
             return
         feito = self.pronto + self.veio
         self.barra.setValue(int(feito / self.total * 1000))
-        self.recado.setText(f"{feito / 1e6:.0f} de {self.total / 1e6:.0f} MB")
+        self.recado.setText(tr("{0:.0f} de {1:.0f} MB", feito / 1e6, self.total / 1e6))
 
     def _acabou(self):
         r = self.resposta
@@ -100,24 +101,24 @@ class DialogoModelo(QDialog):
         try:
             self.arquivo.close()
             if not (falha or self.erro) and (self.veio, self.soma.hexdigest()) != (tam, soma):
-                self.erro = "O arquivo recebido não é o esperado."
+                self.erro = tr("O arquivo recebido não é o esperado.")
             if falha or self.erro:
                 parte.unlink(missing_ok=True)
             else:
                 parte.replace(recorte.PASTA / nome)
         except OSError as e:
-            self.erro = f"Não foi possível gravar o arquivo. {e.strerror}"
+            self.erro = tr("Não foi possível gravar o arquivo. {0}", e.strerror)
         if falha or self.erro:
-            self._falhou(self.erro or "Não foi possível baixar. Confira a internet e tente de novo.")
+            self._falhou(self.erro or tr("Não foi possível baixar. Confira a internet e tente de novo."))
         else:
             self._proximo()
 
     def _falhou(self, texto):
         self.barra.hide()
         self.recado.setText(texto)
-        self.b_ir.setText("Tentar de novo")
+        self.b_ir.setText(tr("Tentar de novo"))
         self.b_ir.setEnabled(True)
-        self.b_nao.setText("Fechar")
+        self.b_nao.setText(tr("Fechar"))
 
     def done(self, r):
         resposta, self.resposta = self.resposta, None

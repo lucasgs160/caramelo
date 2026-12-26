@@ -12,6 +12,8 @@ import json
 import uuid
 from dataclasses import dataclass, field, replace
 
+from .idioma import tr
+
 MARCACOES = {"grifo", "sublinhado", "riscado", "marca", "tinta", "nota"}
 DE_TEXTO = {"grifo", "sublinhado", "riscado"}
 MM = 72 / 25.4
@@ -176,10 +178,10 @@ def ler_intervalo(texto: str, total: int) -> list[int]:
         else:
             ini = fim = int(parte)
         if not (1 <= ini <= total and 1 <= fim <= total):
-            raise ValueError(f"O intervalo vai de 1 a {total}")
+            raise ValueError(tr("O intervalo vai de 1 a {0}", total))
         saida += range(ini - 1, fim) if ini <= fim else range(ini - 1, fim - 2, -1)
     if not saida:
-        raise ValueError("Informe ao menos uma página")
+        raise ValueError(tr("Informe ao menos uma página"))
     return saida
 
 

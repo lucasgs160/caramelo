@@ -2,21 +2,24 @@
 
 # Caramelo
 
-Leitor e editor de PDF para Windows, em português, gratuito e de código aberto. Feito para ler e grifar livros, estudar artigos e resolver o dia a dia com PDFs, sem enviar seus documentos para a internet.
+*English, español, français: the app speaks your language. See the site in [English](https://pdfcaramelo.com.br/en/), [español](https://pdfcaramelo.com.br/es/) or [français](https://pdfcaramelo.com.br/fr/).*
+
+Leitor e editor de PDF para Windows, gratuito e de código aberto, em português, inglês, espanhol e francês. Feito para ler e marcar livros, estudar artigos e resolver o dia a dia com PDFs, sem enviar seus documentos para a internet.
 
 **[Baixar para Windows](https://github.com/lucasgs160/caramelo/releases/latest)** · [Site do Caramelo](https://pdfcaramelo.com.br/) · grátis, sem conta e sem anúncio
 
-![Um texto com trechos grifados, no modo claro](imagens/tela_clara.png)
+![Um texto com trechos marcados, no modo claro](imagens/tela_clara.png)
 
 ## O que ele faz
 
 - **Ler e estudar:** abas que voltam onde você parou, busca que ignora acentos, sumário, tela cheia e modo escuro.
-- **Marcar:** grifar, sublinhar, riscar, desenhar e comentar.
+- **Marcar:** usar o marca-texto, sublinhar, riscar, desenhar e comentar.
 - **Editar:** textos, imagens e formas sobre a página; inserir, girar, reordenar, juntar e dividir páginas.
 - **Formulários:** preencher, e também criar os campos.
-- **Páginas escaneadas:** reconhece o texto com o OCR do Windows, para buscar, copiar e grifar.
+- **Páginas escaneadas:** reconhece o texto com o OCR do Windows, para buscar, copiar e marcar.
 - **Anonimizar:** apaga o conteúdo do arquivo salvo, em vez de só cobrir.
 - **Imagens:** recortar, tirar o fundo e isolar um elemento.
+- **Idiomas:** português, inglês, espanhol e francês. Segue o do Windows, e dá para trocar no menu do Caramelo.
 - **E mais:** senha, compactação, numeração, marca-d'água e impressão com prévia.
 
 O Caramelo não altera o texto que já existe no PDF nem faz assinatura digital: ele reserva o espaço para você assinar no gov.br.
@@ -70,7 +73,7 @@ Para gerar o programa e o instalador, com o [Inno Setup 6](https://jrsoftware.or
 .venv\Scripts\python.exe empacotar\provar.py build\Caramelo\Caramelo.exe
 ```
 
-As decisões do projeto estão na [especificação](ESPECIFICACAO.md).
+Os textos do app são escritos em português, dentro de `tr()`, e traduzidos em `editor/idiomas`; `testes/test_idiomas.py` acusa o que falta. As decisões do projeto estão na [especificação](ESPECIFICACAO.md).
 
 ## Ajudar
 

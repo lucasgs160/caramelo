@@ -6,12 +6,13 @@ from pathlib import Path
 from PySide6.QtWidgets import QSplitter
 
 from . import ocr
+from .idioma import tr
 from .paineis import Painel
 from .painel_campos import PainelCampos
 from .vista import Vista
 
-NOMES = {"grifo": "Grifo", "marca": "Grifo livre", "sublinhado": "Sublinhado", "riscado": "Riscado", "tinta": "Caneta",
-         "nota": "Comentário", "texto": "Texto", "imagem": "Imagem", "forma": "Forma", "assinatura": "Assinatura", "anon": "Anonimizar"}
+NOMES = {"grifo": tr("Marca-texto"), "marca": tr("Marca-texto livre"), "sublinhado": tr("Sublinhado"), "riscado": tr("Riscado"), "tinta": tr("Caneta"),
+         "nota": tr("Comentário"), "texto": tr("Texto"), "imagem": tr("Imagem"), "forma": tr("Forma"), "assinatura": tr("Assinatura"), "anon": tr("Anonimizar")}
 DE_GRIFO = {"grifo", "marca", "nota"}
 
 

@@ -1,0 +1,28 @@
+# What's new
+
+## 1.3.0
+
+- Caramelo now also works in English, Spanish and French. To switch, click the dog and choose “Language”. If you already use it, it stays in Portuguese.
+- When there is a new version, a window shows what changed soon after you open the app. “Don’t show again” applies only to that version.
+- In Portuguese, the highlighter is now called “marca-texto”. PDFs and colors stay the same.
+
+## 1.2.0
+
+- Windows folders show the first page of each PDF, with the dog in the corner. This works when Caramelo is the default reader.
+- PDFs have an icon of their own, a sheet with the dog in front. It appears at small sizes and when there is no preview, as with password-protected PDFs.
+
+## 1.1.0
+
+- Caramelo tells you when there is a new version and updates with one click. You can turn this off in “About Caramelo”.
+- The toolbars are shorter, and the side panel starts collapsed: there is more room for the page. F4 shows the panel.
+- The “About Caramelo” window shows the version, the author and the licenses.
+- Pasting text copied from a website brings only the text, without fetching images from outside.
+- Image cutout no longer generates usage data for Microsoft.
+- A PDF with a damaged image opens normally, without that image being editable.
+- Text recognition warns you when Windows does not have Portuguese.
+- When saving, the suggested folder is the Windows Documents folder, even if it is in OneDrive.
+
+## 1.0.1
+
+- Security fixes: a specially crafted PDF or image can no longer make the app run programs or fetch files from outside.
+- The cutout models are checked every time they are used.

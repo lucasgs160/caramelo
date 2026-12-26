@@ -21,6 +21,7 @@ def principal():
     from PySide6.QtWidgets import QApplication, QMessageBox
 
     from . import tardio, tema
+    from .idioma import ATUAL, tr
     from .janela import Janela
     from .pecas import sem_formato
     from .sessao import Sessao
@@ -33,7 +34,7 @@ def principal():
     icone = Path(__file__).with_name("icone.ico")
     app.setWindowIcon(QIcon(str(icone)))
     trad = QTranslator(app)
-    if trad.load("qtbase_pt_BR", QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
+    if trad.load({"pt": "qtbase_pt_BR"}.get(ATUAL, f"qtbase_{ATUAL}"), QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
         app.installTranslator(trad)
 
     sessao = Sessao()
@@ -48,8 +49,8 @@ def principal():
             f.write(f"--- {datetime.now():%d/%m/%Y %H:%M:%S}\n{texto}\n")
         if sys.stderr:
             sys.stderr.write(texto)
-        QMessageBox.critical(j, tema.NOME, sem_formato(f"Algo deu errado: {valor}\n\nSuas edições continuam guardadas. "
-                             f"Os detalhes estão em:\n{sessao.dados / 'erros.log'}"))
+        QMessageBox.critical(j, tema.NOME, sem_formato(tr("Algo deu errado: {0}\n\nSuas edições continuam guardadas. "
+                             "Os detalhes estão em:\n{1}", valor, sessao.dados / 'erros.log')))
     sys.excepthook = falha
 
     QLocalServer.removeServer(CANAL)
@@ -82,7 +83,11 @@ def principal():
         from .atualizar import instalar
         servidor.close()
         if not instalar(j.instalar):
-            QMessageBox.warning(None, tema.NOME, "Não foi possível abrir o instalador da versão nova. O Caramelo continua como estava; abra-o de novo e tente outra vez.")
+            QMessageBox.warning(None, tema.NOME, tr("Não foi possível abrir o instalador da versão nova. O Caramelo continua como estava; abra-o de novo e tente outra vez."))
+    elif j.reabrir:  # para trocar o idioma
+        from .local import reabrir
+        servidor.close()
+        reabrir()
     return saida
 
 

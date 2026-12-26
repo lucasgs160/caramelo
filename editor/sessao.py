@@ -10,7 +10,8 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from . import campos
+from . import campos, idioma
+from .idioma import tr
 from .local import DADOS
 from .modelo import Estado, Historico, Pag, gravar_json, novo_id
 from .pdfio import Acervo, SenhaNecessaria
@@ -21,12 +22,12 @@ PADRAO = {
     "cores_grifo": ["#ffe45c", "#a5ec8f", "#8fdcf5", "#ffb3d1", "#ffc27a"],
     "cores_caneta": ["#1d2430", "#d62f2f", "#1f5fd6", "#12834a", "#8a3fc7"],
     "ferramentas": {}, "recentes": [], "geometria": "",
-    "avisar_versao": True, "versao_consultada": "", "versao_vista": "",
+    "idioma": idioma.AUTO, "avisar_versao": True, "versao_consultada": "", "versao_vista": "", "versao_dispensada": "",
 }
 
 
 REGISTRO, ANTERIOR = "estado.json", "estado.ant.json"
-RECUPERADO = "PDF recuperado.pdf"
+RECUPERADO = tr("PDF recuperado.pdf")
 
 
 def _registros(pasta: Path):
@@ -100,7 +101,7 @@ class Aba(QObject):
                 d.new_page(width=595.276, height=841.89)
                 d.save(str(pasta / "base.pdf"))
                 d.close()
-                a.nome = "Sem título.pdf"
+                a.nome = tr("Sem título.pdf")
             else:
                 caminho = Path(caminho)
                 a.marca = _marca_arquivo(caminho)
@@ -150,7 +151,7 @@ class Aba(QObject):
                 return self.acervo.abrir(src, s)
             except SenhaNecessaria:
                 continue
-        raise SenhaNecessaria(src, self.nome if src == "base" else self.nomes.get(src) or f"PDF juntado a {self.nome}")
+        raise SenhaNecessaria(src, self.nome if src == "base" else self.nomes.get(src) or tr("PDF juntado a {0}", self.nome))
 
     @classmethod
     def _recuperar(cls, pasta: Path, senhas: dict) -> "Aba":
@@ -270,7 +271,7 @@ class Aba(QObject):
     def desvincular(self):
         """Passa a trabalhar em uma cópia: salvar vai pedir um novo nome."""
         p = Path(self.nome)
-        self.caminho, self.marca, self.nome = None, None, f"{p.stem} (cópia){p.suffix}"
+        self.caminho, self.marca, self.nome = None, None, f"{p.stem} ({tr('cópia')}){p.suffix}"
         self.assinado = False
         self.situacao.emit()
         self._relogio.start()
@@ -292,6 +293,7 @@ class Sessao:
         self.abas_dir.mkdir(parents=True, exist_ok=True)
         lido = self._ler("config.json", {})
         self.config = {**lido, **{k: _do_mesmo_tipo(lido.get(k), copy.deepcopy(v)) for k, v in PADRAO.items()}}
+        self.config["idioma"] = idioma.escolhido(lido)
 
     def _ler(self, nome, padrao):
         try:

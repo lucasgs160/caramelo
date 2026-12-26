@@ -50,7 +50,8 @@ def programa():
         f"VSVersionInfo(ffi=FixedFileInfo(filevers={n}, prodvers={n}), kids=[StringFileInfo([StringTable('041604B0', ["
         + ", ".join(f"StringStruct({k!r}, {v!r})" for k, v in textos.items()) + "])]), VarFileInfo([VarStruct('Translation', [1046, 1200])])])",
         encoding="utf-8")
-    rodar(sys.executable, "-m", "PyInstaller", "--noconfirm", "--distpath", BUILD, "--workpath", BUILD / "trabalho", RAIZ / "empacotar" / "caramelo.spec")
+    # --clean: sem ele, um arquivo mudado há pouco já ficou de fora do programa
+    rodar(sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--distpath", BUILD, "--workpath", BUILD / "trabalho", RAIZ / "empacotar" / "caramelo.spec")
 
 
 def miniaturas(pasta: Path = MINIATURAS) -> Path:
@@ -74,13 +75,14 @@ def miniaturas(pasta: Path = MINIATURAS) -> Path:
 def cortar():
     dentro = PROG / "_internal"
     print(f"gerado: {tamanho(PROG):.0f} MB")
-    trad = dentro / "PySide6" / "translations" / "qtbase_pt_BR.qm"
-    guarda = trad.read_bytes()
+    trad = dentro / "PySide6" / "translations"
+    guarda = {n: (trad / n).read_bytes() for n in ("qtbase_pt_BR.qm", "qtbase_es.qm", "qtbase_fr.qm")}  # o inglês já vem no Qt
     for s in SOBRAS:
         for p in dentro.glob(s):
             shutil.rmtree(p) if p.is_dir() else p.unlink()
-    trad.parent.mkdir(parents=True, exist_ok=True)
-    trad.write_bytes(guarda)
+    trad.mkdir(parents=True, exist_ok=True)
+    for n, b in guarda.items():
+        (trad / n).write_bytes(b)
     lic = PROG / "licencas"
     lic.mkdir(exist_ok=True)
     for de, para in ((RAIZ / "LICENSE", "Caramelo - AGPL 3.txt"), (RAIZ / "MARCA.md", "Caramelo - nome e desenho.txt"),

@@ -14,15 +14,16 @@ from PySide6.QtGui import QColor, QFont, QPainter
 
 from . import pintura
 from .anonimizar import recurso
+from .idioma import tr
 from .tardio import pymupdf
 
 CHAVE, CHAVE_PAG = "EditorPDFFixos", "EditorPDFFixo"
-FORMATOS = [("1", "{n}"), ("1 / 10", "{n} / {t}"), ("Página 1", "Página {n}"), ("Página 1 de 10", "Página {n} de {t}"),
+FORMATOS = [("1", "{n}"), ("1 / 10", "{n} / {t}"), (tr("Página 1"), tr("Página {n}")), (tr("Página 1 de 10"), tr("Página {n} de {t}")),
             ("– 1 –", "– {n} –"), ("i, ii, iii", "{r}")]
-POSICOES = [("Embaixo, no centro", "base_centro"), ("Embaixo, à direita", "base_dir"), ("Embaixo, à esquerda", "base_esq"),
-            ("Em cima, no centro", "topo_centro"), ("Em cima, à direita", "topo_dir"), ("Em cima, à esquerda", "topo_esq")]
+POSICOES = [(tr("Embaixo, no centro"), "base_centro"), (tr("Embaixo, à direita"), "base_dir"), (tr("Embaixo, à esquerda"), "base_esq"),
+            (tr("Em cima, no centro"), "topo_centro"), (tr("Em cima, à direita"), "topo_dir"), (tr("Em cima, à esquerda"), "topo_esq")]
 NUM = {"formato": "{n}", "pos": "base_centro", "da": 1, "primeiro": 1, "tam": 10.0, "cor": "#1d2430"}
-MARCA = {"texto": "RASCUNHO", "opac": .18, "giro": True, "cor": "#6b7280", "tam": 0}
+MARCA = {"texto": tr("RASCUNHO"), "opac": .18, "giro": True, "cor": "#6b7280", "tam": 0}
 MARGEM = 28
 
 

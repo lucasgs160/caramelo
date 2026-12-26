@@ -81,6 +81,13 @@ def proprio(*args) -> tuple[str, list[str]]:
     return sys.executable, [*([] if INSTALADO else ["-m", "editor"]), *args]
 
 
+def reabrir():
+    """Abre o Caramelo de novo, depois de esta janela ter guardado tudo e deixado de receber recados."""
+    import subprocess
+    programa, args = proprio()
+    subprocess.Popen([programa, *args], cwd=RAIZ, close_fds=True, env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
+
+
 def receber(servidor, fn):
     """Chama fn(recado) quando a outra abertura termina de enviar, por mais que ela demore."""
     def ligou():

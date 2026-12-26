@@ -34,12 +34,11 @@ ChangesAssociations=yes
 CloseApplications=no
 AllowCancelDuringInstall=no
 
-[Languages]
-Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+#include "idiomas.iss"
 
 [Tasks]
-Name: "trazer"; Description: "Trazer as abas, os recentes e as configurações do Caramelo que está na pasta ao lado"; Check: TemVersaoEmPasta
-Name: "area"; Description: "Criar um atalho na Área de Trabalho"; Flags: unchecked
+Name: "trazer"; Description: "{cm:Trazer}"; Check: TemVersaoEmPasta
+Name: "area"; Description: "{cm:Atalho}"; Flags: unchecked
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\anterior"
@@ -63,7 +62,7 @@ Name: "{autodesktop}\Caramelo"; Filename: "{app}\Caramelo.exe"; AppUserModelID: 
 
 [Registry]
 ; o tipo de arquivo
-Root: HKA; Subkey: "Software\Classes\Caramelo.PDF"; ValueType: string; ValueData: "Documento PDF"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Caramelo.PDF"; ValueType: string; ValueData: "{cm:DocumentoPDF}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Caramelo.PDF\DefaultIcon"; ValueType: string; ValueData: "{app}\_internal\editor\documento.ico"
 ; a primeira página como miniatura. Sem ela, ou quando ela falha, o Windows mostra o ícone acima.
 ; TypeOverlay vazio: o cachorro já está no desenho, sem outro do Windows por cima
@@ -85,15 +84,15 @@ Root: HKA; Subkey: "Software\Classes\Applications\Caramelo.exe\shell\open\comman
 ; Configurações > Aplicativos padrão
 Root: HKA; Subkey: "Software\Caramelo"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Caramelo\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Caramelo"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Caramelo\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Leitor e editor de PDF"
+Root: HKA; Subkey: "Software\Caramelo\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "{cm:Descricao}"
 Root: HKA; Subkey: "Software\Caramelo\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Caramelo.exe,0"
 Root: HKA; Subkey: "Software\Caramelo\Capabilities\FileAssociations"; ValueType: string; ValueName: ".pdf"; ValueData: "Caramelo.PDF"
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Caramelo"; ValueData: "Software\Caramelo\Capabilities"; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{app}\Caramelo.exe"; Description: "Abrir o Caramelo"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Caramelo.exe"; Description: "{cm:Abrir}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Caramelo.exe"; Flags: nowait; Check: Atualizando
-Filename: "ms-settings:defaultapps?registeredAppUser=Caramelo"; Description: "Escolher o Caramelo como leitor padrão de PDF, na tela do Windows"; Flags: shellexec nowait postinstall skipifsilent unchecked
+Filename: "ms-settings:defaultapps?registeredAppUser=Caramelo"; Description: "{cm:Padrao}"; Flags: shellexec nowait postinstall skipifsilent unchecked
 
 #include "troca.iss"
 
@@ -118,7 +117,7 @@ begin
       Exit;
     Sleep(200);
   end;
-  MsgBox('O Caramelo ainda está aberto. Feche-o e tente atualizar de novo.', mbError, MB_OK);
+  MsgBox(CustomMessage('AindaAberto'), mbError, MB_OK);
   Result := False;
 end;
 
@@ -181,7 +180,6 @@ begin
     TirarMiniaturas;
   // o que é da pessoa só sai se ela disser que sim; sem ninguém para responder, fica
   if (Passo = usPostUninstall) and DirExists(ExpandConstant('{#Dados}')) and not UninstallSilent then
-    if MsgBox('Apagar também as abas, as edições ainda não salvas e as configurações do Caramelo?' + #13#10#13#10 +
-              'Os PDFs que você salvou não são apagados.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+    if MsgBox(CustomMessage('ApagarDados'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DelTree(ExpandConstant('{#Dados}'), True, True, True);
 end;

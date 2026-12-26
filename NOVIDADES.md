@@ -1,5 +1,11 @@
 # Novidades
 
+## 1.3.0
+
+- O Caramelo agora também funciona em inglês, espanhol e francês. Para trocar, clique no cachorro e escolha "Idioma". Quem já usa continua em português.
+- Quando há uma versão nova, uma janela mostra o que mudou logo depois de abrir o app. "Não mostrar de novo" vale só para aquela versão.
+- A ferramenta de marcar texto agora se chama marca-texto, e os botões e as dicas dizem "marcar". Os PDFs e as cores continuam iguais.
+
 ## 1.2.0
 
 - As pastas do Windows mostram a primeira página de cada PDF, com o cachorro no canto. Vale quando o Caramelo é o leitor padrão.

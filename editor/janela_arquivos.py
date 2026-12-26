@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QFileDialog, QIn
 
 from . import anonimizar, campos
 from .dialogos import DialogoCompactar, DialogoSenha
+from .idioma import tr, trn
 from .impressao import DialogoExportar, DialogoImpressao
 from .janela_base import Guia
 from .modelo import novo_id
@@ -28,7 +29,7 @@ class Arquivos:
     # ================================================================ abrir
     def abrir(self):
         ini = str(self.guia.caminho.parent) if self.guia and self.guia.caminho else ""
-        nomes, _ = QFileDialog.getOpenFileNames(self, "Abrir PDF", ini, "PDF (*.pdf)")
+        nomes, _ = QFileDialog.getOpenFileNames(self, tr("Abrir PDF"), ini, "PDF (*.pdf)")
         for n in nomes:
             self.abrir_arquivo(n)
 
@@ -48,11 +49,11 @@ class Arquivos:
             except SenhaNecessaria:
                 a = None
             except (PdfInvalido, OSError) as e:
-                erro = str(e) if isinstance(e, PdfInvalido) else f"Não foi possível ler o arquivo.\n{e.strerror or e}"
+                erro = str(e) if isinstance(e, PdfInvalido) else tr("Não foi possível ler o arquivo.\n{0}", e.strerror or e)
             finally:
                 QApplication.restoreOverrideCursor()
             if erro:
-                QMessageBox.warning(self, "Abrir PDF", f"{caminho.name}\n{erro}")
+                QMessageBox.warning(self, tr("Abrir PDF"), f"{caminho.name}\n{erro}")
                 return
             if a:
                 break
@@ -71,15 +72,15 @@ class Arquivos:
         self._trocou()
 
     def _pedir_senha(self, nome, errou):
-        t, ok = QInputDialog.getText(self, "PDF protegido", ("Senha incorreta. Tente de novo.\n" if errou else "")
-                                     + f"Digite a senha de “{nome}”:", QLineEdit.Password)
+        t, ok = QInputDialog.getText(self, tr("PDF protegido"), (tr("Senha incorreta. Tente de novo.\n") if errou else "")
+                                     + tr("Digite a senha de “{0}”:", nome), QLineEdit.Password)
         return t if ok else None
 
     def _pedir_copia(self, a: Aba) -> bool:
-        m = QMessageBox(QMessageBox.Warning, "PDF assinado", "Este PDF tem assinatura digital.", parent=self)
-        m.setInformativeText("Qualquer edição pode invalidar a assinatura. Quer editar uma cópia? O original não será alterado.")
-        s = m.addButton("Editar uma cópia", QMessageBox.AcceptRole)
-        m.addButton("Não editar", QMessageBox.RejectRole)
+        m = QMessageBox(QMessageBox.Warning, tr("PDF assinado"), tr("Este PDF tem assinatura digital."), parent=self)
+        m.setInformativeText(tr("Qualquer edição pode invalidar a assinatura. Quer editar uma cópia? O original não será alterado."))
+        s = m.addButton(tr("Editar uma cópia"), QMessageBox.AcceptRole)
+        m.addButton(tr("Não editar"), QMessageBox.RejectRole)
         m.exec()
         if m.clickedButton() is s:
             a.desvincular()
@@ -109,37 +110,37 @@ class Arquivos:
             anexos = a.acervo.anexos()
         finally:
             QApplication.restoreOverrideCursor()
-        m = QMessageBox(QMessageBox.Warning, "Anonimizar", "O conteúdo marcado será apagado do arquivo para sempre."
-                        if escolher else "Salvar e apagar para sempre o conteúdo marcado?", parent=self)
-        t = [f"{n} {'área marcada' if n == 1 else 'áreas marcadas'}. Texto e imagem sob a tarja saem do PDF. Comentários e campos em que ela toca "
-             "saem por inteiro. Depois de salvar, não dá para desfazer."]
+        m = QMessageBox(QMessageBox.Warning, tr("Anonimizar"), tr("O conteúdo marcado será apagado do arquivo para sempre.")
+                        if escolher else tr("Salvar e apagar para sempre o conteúdo marcado?"), parent=self)
+        t = [trn(n, "{0} área marcada.", "{0} áreas marcadas.") + " " +
+             tr("Texto e imagem sob a tarja saem do PDF. Comentários e campos em que ela toca saem por inteiro. Depois de salvar, não dá para desfazer.")]
         if escolher:
-            t.append("Salvar uma cópia mantém o arquivo original como está, com o conteúdo.")
+            t.append(tr("Salvar uma cópia mantém o arquivo original como está, com o conteúdo."))
         if onde:
             linhas = []
             for x, ps in list(onde.items())[:4]:
                 ps = [str(k) for k in ps]
-                linhas.append(f"• “{x[:40]}{'…' if len(x) > 40 else ''}”: página{'s' if len(ps) > 1 else ''} "
-                              + ", ".join(ps[:8]) + ("…" if len(ps) > 8 else ""))
+                linhas.append("• " + trn(len(ps), "“{1}”: página {2}", "“{1}”: páginas {2}", x[:40] + ("…" if len(x) > 40 else ""),
+                                         ", ".join(ps[:8]) + ("…" if len(ps) > 8 else "")))
             if len(onde) > 4:
-                linhas.append(f"• e mais {len(onde) - 4}")
-            t.append("Atenção: ainda aparece sem marcação:\n" + "\n".join(linhas))
+                linhas.append(tr("• e mais {0}", len(onde) - 4))
+            t.append(tr("Atenção: ainda aparece sem marcação:\n") + "\n".join(linhas))
         if not tudo:
-            t.append("O documento é grande e não deu tempo de procurar repetições em todas as páginas. Use a busca para conferir.")
+            t.append(tr("O documento é grande e não deu tempo de procurar repetições em todas as páginas. Use a busca para conferir."))
         if anexos:
-            t.append(f"O PDF tem {anexos} anexo{'s' if anexos > 1 else ''}, que não será{'o' if anexos > 1 else ''} alterado{'s' if anexos > 1 else ''}.".replace("seráo", "serão"))
+            t.append(trn(anexos, "O PDF tem {0} anexo, que não será alterado.", "O PDF tem {0} anexos, que não serão alterados."))
         m.setInformativeText("\n\n".join(t))
-        dados = QCheckBox("Apagar também autor, título e outros dados do arquivo", m)  # com dono, vive tanto quanto o aviso
+        dados = QCheckBox(tr("Apagar também autor, título e outros dados do arquivo"), m)  # com dono, vive tanto quanto o aviso
         dados.setChecked(True)
         m.setCheckBox(dados)
         if escolher:
-            copia = m.addButton("Salvar uma cópia…", QMessageBox.AcceptRole)
-            aqui = m.addButton("Apagar no original", QMessageBox.DestructiveRole)
+            copia = m.addButton(tr("Salvar uma cópia…"), QMessageBox.AcceptRole)
+            aqui = m.addButton(tr("Apagar no original"), QMessageBox.DestructiveRole)
         else:
-            copia, aqui = None, m.addButton("Apagar e salvar", QMessageBox.AcceptRole)
+            copia, aqui = None, m.addButton(tr("Apagar e salvar"), QMessageBox.AcceptRole)
         na_pagina = next((x for x, ps in onde.items() if any(isinstance(k, int) for k in ps)), None)  # a busca não lê comentários
-        ver = m.addButton("Ver as repetições", QMessageBox.ActionRole) if na_pagina else None
-        x = m.addButton("Cancelar", QMessageBox.RejectRole)
+        ver = m.addButton(tr("Ver as repetições"), QMessageBox.ActionRole) if na_pagina else None
+        x = m.addButton(tr("Cancelar"), QMessageBox.RejectRole)
         m.setDefaultButton(ver or copia or aqui)
         m.setEscapeButton(x)
         m.exec()
@@ -160,17 +161,17 @@ class Arquivos:
         if not a.caminho:
             return self.salvar_como()
         if not a.caminho.exists():
-            QMessageBox.information(self, "Salvar", "O arquivo original foi movido ou apagado. Escolha onde salvar.")
+            QMessageBox.information(self, tr("Salvar"), tr("O arquivo original foi movido ou apagado. Escolha onde salvar."))
             return self.salvar_como()
         if not a.sujo:
-            self.avisar("Tudo já está salvo.")
+            self.avisar(tr("Tudo já está salvo."))
             return True
         if a.original_mudou():
-            m = QMessageBox(QMessageBox.Warning, "Salvar", "O arquivo original foi alterado por outro programa.", parent=self)
-            m.setInformativeText("Se você substituir, as alterações feitas fora daqui serão perdidas.")
-            outro = m.addButton("Salvar com outro nome", QMessageBox.AcceptRole)
-            sub = m.addButton("Substituir", QMessageBox.DestructiveRole)
-            m.addButton("Cancelar", QMessageBox.RejectRole)
+            m = QMessageBox(QMessageBox.Warning, tr("Salvar"), tr("O arquivo original foi alterado por outro programa."), parent=self)
+            m.setInformativeText(tr("Se você substituir, as alterações feitas fora daqui serão perdidas."))
+            outro = m.addButton(tr("Salvar com outro nome"), QMessageBox.AcceptRole)
+            sub = m.addButton(tr("Substituir"), QMessageBox.DestructiveRole)
+            m.addButton(tr("Cancelar"), QMessageBox.RejectRole)
             m.setDefaultButton(outro)
             m.exec()
             if m.clickedButton() is outro:
@@ -193,13 +194,13 @@ class Arquivos:
         ini = a.caminho or documentos() / a.nome
         anon = anonimizar.ha(a.estado)
         if anon or senha:
-            ini = ini.with_name(f"{ini.stem} ({'anonimizado' if anon else 'protegido'}).pdf")
-        n, _ = QFileDialog.getSaveFileName(self, "Salvar como", str(ini), "PDF (*.pdf)")
+            ini = ini.with_name(f"{ini.stem} ({tr('anonimizado') if anon else tr('protegido')}).pdf")
+        n, _ = QFileDialog.getSaveFileName(self, tr("Salvar como"), str(ini), "PDF (*.pdf)")
         if not n:
             return False
         p = Path(n if n.lower().endswith(".pdf") else n + ".pdf")
         if any(g is not self.guia and g.caminho == p for g in self.guias):
-            QMessageBox.warning(self, "Salvar como", "Esse arquivo está aberto em outra aba. Escolha outro nome.")
+            QMessageBox.warning(self, tr("Salvar como"), tr("Esse arquivo está aberto em outra aba. Escolha outro nome."))
             return False
         if anon and not confirmado and self._confirmar_anon(a, False) is None:
             return False
@@ -236,16 +237,16 @@ class Arquivos:
             a.salvar(p)
             self.vista.conferir_texto()
         except PermissionError:
-            erro = "O arquivo está aberto em outro programa ou a pasta não permite gravação. Feche o outro programa ou salve com outro nome."
+            erro = tr("O arquivo está aberto em outro programa ou a pasta não permite gravação. Feche o outro programa ou salve com outro nome.")
         except Exception as e:
-            erro = f"{e}\n\nO arquivo original não foi alterado, e suas edições continuam guardadas no app."
+            erro = tr("{0}\n\nO arquivo original não foi alterado, e suas edições continuam guardadas no app.", e)
         finally:
             QApplication.restoreOverrideCursor()
         if erro:
-            QMessageBox.warning(self, "Não foi possível salvar", sem_formato(erro))
+            QMessageBox.warning(self, tr("Não foi possível salvar"), sem_formato(erro))
             return False
         faltam = campos.faltando(a.estado) if campos.iniciado(a.estado) else []
-        self.avisar(f"Salvo em {p}" + (f". Falta responder: {', '.join(faltam[:4])}{'…' if len(faltam) > 4 else ''}" if faltam else ""))
+        self.avisar(tr("Salvo em {0}", p) + (tr(". Falta responder: {0}", ", ".join(faltam[:4]) + ("…" if len(faltam) > 4 else "")) if faltam else ""))
         return True
 
     def _gravar_e_trocar(self, a: Aba, p: Path, senha) -> bool:
@@ -257,21 +258,21 @@ class Arquivos:
             g.leitor.parar()
             a.acervo.gravar(a.estado, p, a.imagens, dados=self._anon_dados, senha=senha)
         except PermissionError:
-            erro = "O arquivo está aberto em outro programa ou a pasta não permite gravação. Feche o outro programa ou salve com outro nome."
+            erro = tr("O arquivo está aberto em outro programa ou a pasta não permite gravação. Feche o outro programa ou salve com outro nome.")
         except Exception as e:
-            erro = f"{e}\n\nNada foi alterado, e suas edições continuam guardadas no app."
+            erro = tr("{0}\n\nNada foi alterado, e suas edições continuam guardadas no app.", e)
         else:
             try:
                 self._reabrir(g, p, a.acervo.senhas.get("base") if senha is None else senha or None)
             except Exception as e:
-                erro = f"O arquivo foi salvo em {p}, mas não consegui reabri-lo aqui.\n{e}\n\nFeche esta aba sem salvar e abra o arquivo de novo."
+                erro = tr("O arquivo foi salvo em {0}, mas não consegui reabri-lo aqui.\n{1}\n\nFeche esta aba sem salvar e abra o arquivo de novo.", p, e)
         finally:
             QApplication.restoreOverrideCursor()
         if erro:
-            QMessageBox.warning(self, "Não foi possível concluir", sem_formato(erro))
+            QMessageBox.warning(self, tr("Não foi possível concluir"), sem_formato(erro))
             return False
-        self.avisar(f"Conteúdo apagado e arquivo salvo em {p}" if n else
-                    f"Senha retirada. Salvo em {p}" if senha == "" else f"Protegido com senha. Salvo em {p}")
+        self.avisar(tr("Conteúdo apagado e arquivo salvo em {0}", p) if n else
+                    tr("Senha retirada. Salvo em {0}", p) if senha == "" else tr("Protegido com senha. Salvo em {0}", p))
         return True
 
     def proteger(self):
@@ -289,7 +290,7 @@ class Arquivos:
             self.salvar_como(senha=d.senha)
             return
         if a.original_mudou():
-            QMessageBox.warning(self, "Proteger com senha", "O arquivo original foi alterado por outro programa. Salve uma cópia protegida, com outro nome.")
+            QMessageBox.warning(self, tr("Proteger com senha"), tr("O arquivo original foi alterado por outro programa. Salve uma cópia protegida, com outro nome."))
             return
         if anonimizar.ha(a.estado) and self._confirmar_anon(a, False) is None:
             return
@@ -301,7 +302,7 @@ class Arquivos:
             return
         self._preparar()
         if anonimizar.ha(a.estado):
-            QMessageBox.information(self, "Compactar", "Há conteúdo marcado para anonimizar. Salve o documento primeiro e depois compacte.")
+            QMessageBox.information(self, tr("Compactar"), tr("Há conteúdo marcado para anonimizar. Salve o documento primeiro e depois compacte."))
             return
         if not self._conferir_assinaturas():
             return
@@ -309,12 +310,12 @@ class Arquivos:
         if d.exec() != QDialog.Accepted:
             return
         ini = a.caminho or documentos() / a.nome
-        n, _ = QFileDialog.getSaveFileName(self, "Salvar a cópia compacta", str(ini.with_name(f"{ini.stem} (compacto).pdf")), "PDF (*.pdf)")
+        n, _ = QFileDialog.getSaveFileName(self, tr("Salvar a cópia compacta"), str(ini.with_name(f"{ini.stem} ({tr('compacto')}).pdf")), "PDF (*.pdf)")
         try:
             if n:
                 p = Path(n if n.lower().endswith(".pdf") else n + ".pdf")
                 if self._aberto(p):
-                    QMessageBox.warning(self, "Compactar", "Esse arquivo está aberto no app. Escolha outro nome.")
+                    QMessageBox.warning(self, tr("Compactar"), tr("Esse arquivo está aberto no app. Escolha outro nome."))
                     return
                 tmp = p.with_name(f".~{novo_id()}.pdf")
                 try:
@@ -322,9 +323,9 @@ class Arquivos:
                     os.replace(tmp, p)
                 finally:
                     tmp.unlink(missing_ok=True)
-                self.avisar(f"Cópia compacta salva em {p}")
+                self.avisar(tr("Cópia compacta salva em {0}", p))
         except OSError as e:
-            QMessageBox.warning(self, "Compactar", f"Não foi possível salvar.\n{e.strerror or e}")
+            QMessageBox.warning(self, tr("Compactar"), tr("Não foi possível salvar.\n{0}", e.strerror or e))
         finally:
             d.feito.unlink(missing_ok=True)
 
@@ -345,12 +346,12 @@ class Arquivos:
             g.vista.terminar_campo()
         if g.sujo:
             self.abas.setCurrentIndex(i)
-            m = QMessageBox(QMessageBox.Question, "Fechar PDF", f"Salvar as alterações em “{g.nome}”?", parent=self)
-            m.setInformativeText("Se não salvar, as edições feitas aqui serão descartadas.")
-            s = m.addButton("Salvar", QMessageBox.AcceptRole)
-            c = m.addButton("Salvar como…", QMessageBox.AcceptRole)
-            n = m.addButton("Não salvar", QMessageBox.DestructiveRole)
-            x = m.addButton("Cancelar", QMessageBox.RejectRole)
+            m = QMessageBox(QMessageBox.Question, tr("Fechar PDF"), tr("Salvar as alterações em “{0}”?", g.nome), parent=self)
+            m.setInformativeText(tr("Se não salvar, as edições feitas aqui serão descartadas."))
+            s = m.addButton(tr("Salvar"), QMessageBox.AcceptRole)
+            c = m.addButton(tr("Salvar como…"), QMessageBox.AcceptRole)
+            n = m.addButton(tr("Não salvar"), QMessageBox.DestructiveRole)
+            x = m.addButton(tr("Cancelar"), QMessageBox.RejectRole)
             m.setDefaultButton(s)
             m.setEscapeButton(x)
             m.exec()
@@ -383,11 +384,11 @@ class Arquivos:
         if self.aba:
             self._preparar()
             if DialogoImpressao(self.aba, self.vista.atual, self).exec() == QDialog.Accepted:
-                self.avisar("Documento enviado para a impressora.")
+                self.avisar(tr("Documento enviado para a impressora."))
 
     def exportar(self):
         if self.aba:
             self._preparar()
             d = DialogoExportar(self.aba, self.vista.atual, self)
             if d.exec() == QDialog.Accepted and d.feitos:
-                self.avisar(f"{len(d.feitos)} imagem(ns) em {d.feitos[0].parent}")
+                self.avisar(trn(len(d.feitos), "{0} imagem em {1}", "{0} imagens em {1}", d.feitos[0].parent))

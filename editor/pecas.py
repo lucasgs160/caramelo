@@ -5,6 +5,8 @@ from PySide6.QtCore import QEvent, QSize
 from PySide6.QtGui import QPainter, Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea, QToolButton, QToolTip, QWidget
 
+from .idioma import tr
+
 
 def sem_formato(t: str) -> str:
     """Para dicas e avisos com texto do PDF: o Qt leria "<img src=...>" como formatação e buscaria a imagem, até na rede."""
@@ -88,7 +90,7 @@ class FaixaOpcoes(QWidget):
         self.rolo.setFocusPolicy(Qt.NoFocus)
         self.rolo.setWidget(self.dentro)
         self.setas = []
-        for texto, seta, d in (("Opções anteriores", Qt.LeftArrow, -1), ("Mais opções", Qt.RightArrow, 1)):
+        for texto, seta, d in ((tr("Opções anteriores"), Qt.LeftArrow, -1), (tr("Mais opções"), Qt.RightArrow, 1)):
             b = QToolButton()
             b.setArrowType(seta)
             b.setAutoRepeat(True)
@@ -221,16 +223,16 @@ class Barra(QWidget):
 
 
 ATALHOS = (
-    ("Ler", (("Próxima página ou anterior", "Page Down, Page Up"), ("Tela cheia", "F11"), ("Buscar", "Ctrl+F"),
-             ("Próximo resultado ou anterior", "F3, Shift+F3"), ("Voltar de um link", "Alt+←"), ("Painel lateral", "F4"),
-             ("Aumentar ou diminuir", "Ctrl++, Ctrl+-"), ("Ajustar à largura ou à página", "Ctrl+0, Ctrl+9"),
-             ("Mover a página", "Espaço e arrastar"))),
-    ("Marcar", (("Grifar", "G"), ("Grifar em uma das cores", "1 a 9"), ("Sublinhar", "S"), ("Riscar", "R"), ("Caneta", "C"),
-                ("Borracha", "B"), ("Comentário", "N"), ("Caixa de texto", "T"), ("Anonimizar", "A"), ("Selecionar", "V ou Esc"))),
-    ("Editar", (("Desfazer ou refazer", "Ctrl+Z, Ctrl+Y"), ("Copiar, recortar ou colar", "Ctrl+C, Ctrl+X, Ctrl+V"),
-                ("Duplicar", "Ctrl+D"), ("Agrupar", "Ctrl+G"), ("Excluir", "Delete"))),
-    ("Arquivo", (("Abrir", "Ctrl+O"), ("Salvar", "Ctrl+S"), ("Salvar como", "Ctrl+Shift+S"), ("Imprimir", "Ctrl+P"),
-                 ("Fechar a aba", "Ctrl+W"), ("Próxima aba", "Ctrl+Tab"), ("Esta lista", "F1"))),
+    (tr("Ler"), ((tr("Próxima página ou anterior"), "Page Down, Page Up"), (tr("Tela cheia"), "F11"), (tr("Buscar"), "Ctrl+F"),
+             (tr("Próximo resultado ou anterior"), "F3, Shift+F3"), (tr("Voltar de um link"), "Alt+←"), (tr("Painel lateral"), "F4"),
+             (tr("Aumentar ou diminuir"), "Ctrl++, Ctrl+-"), (tr("Ajustar à largura ou à página"), "Ctrl+0, Ctrl+9"),
+             (tr("Mover a página"), tr("Espaço e arrastar")))),
+    (tr("Marcar"), ((tr("Marcar texto"), "G"), (tr("Marcar em uma das cores"), "1 a 9"), (tr("Sublinhar"), "S"), (tr("Riscar"), "R"), (tr("Caneta"), "C"),
+                (tr("Borracha"), "B"), (tr("Comentário"), "N"), (tr("Caixa de texto"), "T"), (tr("Anonimizar"), "A"), (tr("Selecionar"), tr("V ou Esc")))),
+    (tr("Editar"), ((tr("Desfazer ou refazer"), "Ctrl+Z, Ctrl+Y"), (tr("Copiar, recortar ou colar"), "Ctrl+C, Ctrl+X, Ctrl+V"),
+                (tr("Duplicar"), "Ctrl+D"), (tr("Agrupar"), "Ctrl+G"), (tr("Excluir"), tr("Delete")))),
+    (tr("Arquivo"), ((tr("Abrir"), "Ctrl+O"), (tr("Salvar"), "Ctrl+S"), (tr("Salvar como"), "Ctrl+Shift+S"), (tr("Imprimir"), "Ctrl+P"),
+                 (tr("Fechar a aba"), "Ctrl+W"), (tr("Próxima aba"), "Ctrl+Tab"), (tr("Esta lista"), "F1"))),
 )
 
 
@@ -239,7 +241,7 @@ def janela_atalhos(pai):
 
     from .dialogos import _botoes
     d = QDialog(pai)
-    d.setWindowTitle("Atalhos do teclado")
+    d.setWindowTitle(tr("Atalhos do teclado"))
     v = QVBoxLayout(d)
     v.setSpacing(12)
     h = QHBoxLayout()
@@ -263,5 +265,5 @@ def janela_atalhos(pai):
         colunas[k % 2].addLayout(g)
     for c in colunas:
         c.addStretch()
-    _botoes(d, ("Fechar", d.accept))
+    _botoes(d, (tr("Fechar"), d.accept))
     return d

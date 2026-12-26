@@ -7,6 +7,7 @@ from PySide6.QtCore import QPointF, QUrl
 from PySide6.QtGui import QDesktopServices
 
 from . import anonimizar, ocr
+from .idioma import tr
 from .modelo import DE_TEXTO, novo_id
 from .pdfio import quads_letras
 from .tardio import np
@@ -27,12 +28,12 @@ class TextoELinks:
         if k["url"]:
             return k["url"][:200].replace("<", "%3C")
         x = self._destino(it, k) if k["pagina"] is not None else None
-        return f"Ir para a página {x.i + 1}" if x else ""
+        return tr("Ir para a página {0}", x.i + 1) if x else ""
 
     def abrir_link(self, it, k):
         if k["url"]:
             if not QDesktopServices.openUrl(QUrl(k["url"])):
-                self.aviso.emit("Não consegui abrir o link no navegador.")
+                self.aviso.emit(tr("Não consegui abrir o link no navegador."))
             return
         x = self._destino(it, k) if k["pagina"] is not None else None
         if x:
@@ -42,9 +43,9 @@ class TextoELinks:
             self.ir_para(x.i, y - 24 if y > 24 else None)
             self.saltou.emit()
         elif k["interno"]:
-            self.aviso.emit("O destino deste link não está neste documento.")
+            self.aviso.emit(tr("O destino deste link não está neste documento."))
         else:
-            self.aviso.emit("Este link leva a um arquivo ou programa. Por segurança, o Caramelo não o abre.")
+            self.aviso.emit(tr("Este link leva a um arquivo ou programa. Por segurança, o Caramelo não o abre."))
 
     def pagina_da_volta(self) -> int | None:
         while self._voltas:

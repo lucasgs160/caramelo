@@ -5,12 +5,13 @@ import zlib
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QEvent, QRectF, QSize, QTimer, QUrl, Qt
-from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication, QIcon, QImage, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow,
-                               QMenu, QMessageBox, QPushButton, QSpinBox, QSplitter, QStackedWidget, QTabBar,
+from PySide6.QtGui import QActionGroup, QColor, QDesktopServices, QGuiApplication, QIcon, QImage, QPainter, QPen, QPixmap
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
+                               QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QSplitter, QStackedWidget, QTabBar,
                                QToolButton, QVBoxLayout, QWidget)
 
-from . import VERSAO, dialogos, ocr, pintura, tema
+from . import VERSAO, dialogos, idioma, ocr, pintura, tema
+from .idioma import tr, trn
 from .local import INSTALADO, LEITOR_PADRAO
 from .janela_arquivos import Arquivos
 from .janela_base import Guia
@@ -94,8 +95,8 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         casa.setObjectName("casa")
         casa.setIcon(QIcon(tema.cachorro(56, 2)))
         casa.setIconSize(QSize(28, 28))
-        casa.setToolTip("Abrir, recentes, compactar, senha, exportar e atalhos")
-        casa.setAccessibleName("Menu do Caramelo")
+        casa.setToolTip(tr("Abrir, recentes, compactar, senha, exportar e atalhos"))
+        casa.setAccessibleName(tr("Menu do Caramelo"))
         casa.setPopupMode(QToolButton.InstantPopup)
         mc = QMenu(casa)
         mc.aboutToShow.connect(lambda: self._menu_casa(mc))
@@ -111,13 +112,16 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self.abas.tabMoved.connect(self._moveu)
         self.abas.tabCloseRequested.connect(self.fechar_guia)
         th.addWidget(self.abas, 1)
-        self.b_versao = QPushButton("Atualizar")
+        self.b_versao = QPushButton(tr("Atualizar"))
         self.b_versao.setFocusPolicy(Qt.TabFocus)
-        self.b_versao.clicked.connect(self.atualizar)
+        self.b_versao.clicked.connect(lambda: self.atualizar())
         self.b_versao.hide()
         th.addWidget(self.b_versao)
-        self._atualizador, self.instalar = None, None  # `instalar`: a versão a instalar depois de fechar
-        th.addWidget(self._botao("mais", "Abrir outro PDF (Ctrl+O)", self.abrir))
+        self._espera = QTimer(self, interval=3000, singleShot=True)
+        self._espera.timeout.connect(self._oferecer)
+        self._ofereceu = False  # a janela da versão nova só abre sozinha uma vez
+        self._atualizador, self.instalar, self.reabrir = None, None, False  # `instalar`: a versão a instalar depois de fechar
+        th.addWidget(self._botao("mais", tr("Abrir outro PDF (Ctrl+O)"), self.abrir))
         v.addWidget(topo)
         self.topo = topo
         # ferramentas
@@ -125,29 +129,29 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         h = QHBoxLayout(barra)
         h.setContentsMargins(8, 3, 8, 3)
         h.setSpacing(2)
-        self.b_painel = self._botao("painel", "Mostrar ou ocultar o painel lateral (F4)", self._painel, True)
+        self.b_painel = self._botao("painel", tr("Mostrar ou ocultar o painel lateral (F4)"), self._painel, True)
         h.addWidget(self.b_painel)
-        b_abrir = self._botao("abrir", "Abrir (Ctrl+O)", self.abrir)
+        b_abrir = self._botao("abrir", tr("Abrir (Ctrl+O)"), self.abrir)
         h.addWidget(b_abrir)
-        self.b_salvar = self._botao("salvar", "Salvar (Ctrl+S)", self.salvar)
+        self.b_salvar = self._botao("salvar", tr("Salvar (Ctrl+S)"), self.salvar)
         self.b_salvar.setPopupMode(QToolButton.MenuButtonPopup)
         m = QMenu(self.b_salvar)
-        m.addAction("Salvar", self.salvar)
-        m.addAction("Salvar como…", self.salvar_como)
+        m.addAction(tr("Salvar"), self.salvar)
+        m.addAction(tr("Salvar como…"), self.salvar_como)
         m.addSeparator()
-        a = m.addAction(tema.icone("cadeado"), "Proteger com senha…", self.proteger)
+        a = m.addAction(tema.icone("cadeado"), tr("Proteger com senha…"), self.proteger)
         self._icones.append((a, "cadeado"))
-        m.addAction("Compactar em uma cópia…", self.compactar)
-        m.addAction("Exportar páginas como imagem…", self.exportar)
+        m.addAction(tr("Compactar em uma cópia…"), self.compactar)
+        m.addAction(tr("Exportar páginas como imagem…"), self.exportar)
         self.b_salvar.setMenu(m)
-        self.b_imprimir = self._botao("imprimir", "Imprimir (Ctrl+P)", self.imprimir)
-        self.b_desf = self._botao("desfazer", "Desfazer (Ctrl+Z)", self.desfazer)
-        self.b_ref = self._botao("refazer", "Refazer (Ctrl+Y)", self.refazer)
+        self.b_imprimir = self._botao("imprimir", tr("Imprimir (Ctrl+P)"), self.imprimir)
+        self.b_desf = self._botao("desfazer", tr("Desfazer (Ctrl+Z)"), self.desfazer)
+        self.b_ref = self._botao("refazer", tr("Refazer (Ctrl+Y)"), self.refazer)
         for w in (self.b_salvar, self.b_imprimir, self._sep(), self.b_desf, self.b_ref, self._sep()):
             h.addWidget(w)
         self.ferr = QButtonGroup(self)
         self.b_ferr = {}
-        for f, dica in (("selecionar", "Selecionar texto e objetos (V ou Esc)"), ("mao", "Mover a página (segure Espaço)")):
+        for f, dica in (("selecionar", tr("Selecionar texto e objetos (V ou Esc)")), ("mao", tr("Mover a página (segure Espaço)"))):
             h.addWidget(self._ferr(f, dica))
         # o que mais se usa ao ler e estudar fica junto e em destaque
         estudo = QFrame()
@@ -155,63 +159,63 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         he = QHBoxLayout(estudo)
         he.setContentsMargins(4, 0, 4, 0)
         he.setSpacing(2)
-        for f, dica in (("grifo", "Grifar texto, na altura da letra (G)"), ("marca", "Grifo livre, para imagens e páginas escaneadas"),
-                        ("sublinhado", "Sublinhar texto (S)"), ("riscado", "Riscar texto (R)"), ("tinta", "Caneta (C)"),
-                        ("borracha", "Borracha: apaga riscos e grifos (B)"), ("nota", "Comentário (N)")):
+        for f, dica in (("grifo", tr("Marcar texto, na altura da letra (G)")), ("marca", tr("Marca-texto livre, para imagens e páginas escaneadas")),
+                        ("sublinhado", tr("Sublinhar texto (S)")), ("riscado", tr("Riscar texto (R)")), ("tinta", tr("Caneta (C)")),
+                        ("borracha", tr("Borracha: apaga riscos e marca-texto (B)")), ("nota", tr("Comentário (N)"))):
             he.addWidget(self._ferr(f, dica))
         h.addSpacing(6)
         h.addWidget(estudo)
         h.addSpacing(6)
-        h.addWidget(self._ferr("texto", "Caixa de texto (T)"))
-        self.b_imagem = self._botao("imagem", "Incluir imagem", self.incluir_imagem)
+        h.addWidget(self._ferr("texto", tr("Caixa de texto (T)")))
+        self.b_imagem = self._botao("imagem", tr("Incluir imagem"), self.incluir_imagem)
         h.addWidget(self.b_imagem)
-        b = self.b_forma = self._botao("forma", "Formas", None, True)
+        b = self.b_forma = self._botao("forma", tr("Formas"), None, True)
         b.setPopupMode(QToolButton.InstantPopup)
         mf = self.menu_formas = QMenu(b)
         for f, t in pintura.FORMAS:
             a = mf.addAction(tema.icone(f), t, lambda f=f: self._ferramenta("forma", f))
             self._icones.append((a, f))
         mf.addSeparator()
-        a = mf.addAction(tema.icone("anonimizar"), "Tarja que apaga (anonimizar)", lambda: self._ferramenta("tarja"))
+        a = mf.addAction(tema.icone("anonimizar"), tr("Tarja que apaga (anonimizar)"), lambda: self._ferramenta("tarja"))
         self._icones.append((a, "anonimizar"))
         b.setMenu(mf)
         self.ferr.addButton(b)
         self.b_ferr["forma"] = b
         h.addWidget(b)
         h.addWidget(self._sep())
-        self.b_pag = self._botao("paginas", "Inserir, girar, excluir, numerar, juntar, dividir e reconhecer texto", None, texto="Páginas")
-        self.b_pag.setAccessibleName("Páginas")
+        self.b_pag = self._botao("paginas", tr("Inserir, girar, excluir, numerar, juntar, dividir e reconhecer texto"), None, texto=tr("Páginas"))
+        self.b_pag.setAccessibleName(tr("Páginas"))
         self.b_pag.setPopupMode(QToolButton.InstantPopup)
         mp = QMenu(self.b_pag)
         mp.aboutToShow.connect(lambda: self._menu_paginas(mp))
         self.b_pag.setMenu(mp)
         h.addWidget(self.b_pag)
-        self.b_ass = self._botao("assinatura", "Espaço para assinatura do gov.br", self.assinatura, texto="Assinatura")
+        self.b_ass = self._botao("assinatura", tr("Espaço para assinatura do gov.br"), self.assinatura, texto=tr("Assinatura"))
         h.addWidget(self.b_ass)
-        b = self.b_anon = self._botao("anonimizar", "Anonimizar (A): apaga do arquivo, para sempre, o que você marcar", None, True, "Anonimizar")
+        b = self.b_anon = self._botao("anonimizar", tr("Anonimizar (A): apaga do arquivo, para sempre, o que você marcar"), None, True, tr("Anonimizar"))
         b.setPopupMode(QToolButton.InstantPopup)
         ma = QMenu(b)
-        ma.addAction("Seguir o texto, como um marca-texto (A)", lambda: self._anonimizar("anon"))
-        ma.addAction("Tarja livre, para imagens e páginas escaneadas", lambda: self._anonimizar("tarja"))
+        ma.addAction(tr("Seguir o texto, como um marca-texto (A)"), lambda: self._anonimizar("anon"))
+        ma.addAction(tr("Tarja livre, para imagens e páginas escaneadas"), lambda: self._anonimizar("tarja"))
         ma.addSeparator()
-        ma.addAction("Buscar uma palavra e anonimizar todas…", self._buscar_para_anon)
+        ma.addAction(tr("Buscar uma palavra e anonimizar todas…"), self._buscar_para_anon)
         b.setMenu(ma)
         self.ferr.addButton(b)
         self.b_ferr["anon"] = self.b_ferr["tarja"] = b
         h.addWidget(b)
-        self.b_form = self._botao("formulario", "Montar formulário: criar e ajustar os campos de preencher", self._montagem, True, "Formulário")
+        self.b_form = self._botao("formulario", tr("Montar formulário: criar e ajustar os campos de preencher"), self._montagem, True, tr("Formulário"))
         h.addWidget(self.b_form)
-        self.b_mais = self._botao("reticencias", "Mais ferramentas")
+        self.b_mais = self._botao("reticencias", tr("Mais ferramentas"))
         barra.preparar_mais(self.b_mais)
         h.addWidget(self.b_mais)
         h.addStretch()
-        self.b_busca = self._botao("buscar", "Buscar (Ctrl+F)", self.buscar)
-        self.b_tema = self._botao("escuro", "Modo escuro", self._tema)
+        self.b_busca = self._botao("buscar", tr("Buscar (Ctrl+F)"), self.buscar)
+        self.b_tema = self._botao("escuro", tr("Modo escuro"), self._tema)
         self.b_tema.setPopupMode(QToolButton.MenuButtonPopup)
         mt = QMenu(self.b_tema)
-        self.a_escuro = mt.addAction("Interface escura", self._tema)
+        self.a_escuro = mt.addAction(tr("Interface escura"), self._tema)
         self.a_escuro.setCheckable(True)
-        self.a_pag = mt.addAction("Escurecer também as páginas", self._pagina_escura)
+        self.a_pag = mt.addAction(tr("Escurecer também as páginas"), self._pagina_escura)
         self.a_pag.setCheckable(True)
         self.b_tema.setMenu(mt)
         h.addWidget(self.b_busca)
@@ -235,8 +239,8 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self.pg_leitura = QLabel()
         hl.addWidget(self.recado_leitura)
         hl.addWidget(self.pg_leitura)
-        sair = QPushButton("Sair da tela cheia")
-        sair.setToolTip("Esc ou F11")
+        sair = QPushButton(tr("Sair da tela cheia"))
+        sair.setToolTip(tr("Esc ou F11"))
         sair.setFocusPolicy(Qt.TabFocus)
         sair.clicked.connect(lambda: self._tela_cheia(False))
         hl.addWidget(sair)
@@ -265,14 +269,14 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self.pg.setAlignment(Qt.AlignCenter)
         self.pg.setFixedWidth(62)
         self.pg.setKeyboardTracking(False)
-        self.pg.setAccessibleName("Página atual")
+        self.pg.setAccessibleName(tr("Página atual"))
         self.pg.valueChanged.connect(lambda n: self.vista and n - 1 != self.vista.atual and self.vista.ir_para(n - 1))
         self.pg_total = QLabel()
-        rh.addWidget(QLabel("Página"))
+        rh.addWidget(QLabel(tr("Página")))
         rh.addWidget(self.pg)
         rh.addWidget(self.pg_total)
         self.b_voltar = QPushButton()
-        self.b_voltar.setToolTip("Volta ao ponto em que você clicou no link (Alt+←)")
+        self.b_voltar.setToolTip(tr("Volta ao ponto em que você clicou no link (Alt+←)"))
         self.b_voltar.setFocusPolicy(Qt.TabFocus)
         self.b_voltar.clicked.connect(self._voltar)
         self.b_voltar.hide()
@@ -283,14 +287,14 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         rh.addWidget(self.recado, 1)
         self._apaga_recado = QTimer(self, singleShot=True, interval=6000)
         self._apaga_recado.timeout.connect(lambda: self.avisar(""))
-        self.b_cont = self._botao("continuo", "Rolagem contínua", lambda: self._modo("continuo"), True)
-        self.b_unica = self._botao("unica", "Uma página por vez", lambda: self._modo("unica"), True)
+        self.b_cont = self._botao("continuo", tr("Rolagem contínua"), lambda: self._modo("continuo"), True)
+        self.b_unica = self._botao("unica", tr("Uma página por vez"), lambda: self._modo("unica"), True)
         for b in (self.b_painel, self.b_cont, self.b_unica):  # estados de exibição não competem com a ferramenta ativa
             b.setProperty("quieto", True)
-        self.b_larg = self._botao("largura", "Ajustar à largura (Ctrl+0)", lambda: self.vista.ajustar("largura"))
-        self.b_cheia = self._botao("pagina", "Ajustar à página (Ctrl+9)", lambda: self.vista.ajustar("pagina"))
+        self.b_larg = self._botao("largura", tr("Ajustar à largura (Ctrl+0)"), lambda: self.vista.ajustar("largura"))
+        self.b_cheia = self._botao("pagina", tr("Ajustar à página (Ctrl+9)"), lambda: self.vista.ajustar("pagina"))
         for w in (self.b_cont, self.b_unica, self._sep(), self.b_larg, self.b_cheia,
-                  self._botao("menos", "Diminuir zoom (Ctrl+-)", lambda: self._zoom(1 / 1.15))):
+                  self._botao("menos", tr("Diminuir zoom (Ctrl+-)"), lambda: self._zoom(1 / 1.15))):
             rh.addWidget(w)
         self.zoom = QSpinBox()
         self.zoom.setRange(8, 1600)
@@ -302,9 +306,9 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self.zoom.setAccessibleName("Zoom")
         self.zoom.valueChanged.connect(lambda z: self.vista and self.vista.definir_zoom(z / 100))
         rh.addWidget(self.zoom)
-        rh.addWidget(self._botao("mais", "Aumentar zoom (Ctrl++)", lambda: self._zoom(1.15)))
+        rh.addWidget(self._botao("mais", tr("Aumentar zoom (Ctrl++)"), lambda: self._zoom(1.15)))
         rh.addWidget(self._sep())
-        rh.addWidget(self._botao("tela_cheia", "Tela cheia para ler (F11)", self._tela_cheia))
+        rh.addWidget(self._botao("tela_cheia", tr("Tela cheia para ler (F11)"), self._tela_cheia))
         v.addWidget(r)
 
     def _tela_inicial(self):
@@ -329,7 +333,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         t = QLabel(tema.NOME.lower())
         t.setObjectName("marcaInicio")
         nome.addWidget(t)
-        d = QLabel("Abra um arquivo ou arraste um PDF para esta janela.")
+        d = QLabel(tr("Abra um arquivo ou arraste um PDF para esta janela."))
         d.setObjectName("fraco")
         nome.addWidget(d)
         nome.addStretch()
@@ -337,17 +341,17 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         marca.addStretch()
         v.addLayout(marca)
         h = QHBoxLayout()
-        a = QPushButton("Abrir PDF")
+        a = QPushButton(tr("Abrir PDF"))
         a.setObjectName("principal")
         a.clicked.connect(self.abrir)
-        n = QPushButton("Criar PDF em branco")
+        n = QPushButton(tr("Criar PDF em branco"))
         n.clicked.connect(lambda: self.abrir_arquivo(None))
         h.addWidget(a)
         h.addWidget(n)
         h.addStretch()
         v.addLayout(h)
         v.addSpacing(16)
-        self.t_rec = QLabel("Recentes")
+        self.t_rec = QLabel(tr("Recentes"))
         self.t_rec.setObjectName("titulo")
         v.addWidget(self.t_rec)
         self.recentes = QListWidget()
@@ -424,33 +428,56 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
 
     def _menu_casa(self, m):
         m.clear()
-        m.addAction("Abrir PDF…", self.abrir)
-        m.addAction("Criar PDF em branco", lambda: self.abrir_arquivo(None))
+        m.addAction(tr("Abrir PDF…"), self.abrir)
+        m.addAction(tr("Criar PDF em branco"), lambda: self.abrir_arquivo(None))
         if self.vista:
             m.addSeparator()
-            m.addAction("Neste PDF").setEnabled(False)
-            m.addAction("Salvar como…", self.salvar_como)
-            m.addAction("Proteger com senha…", self.proteger)
-            m.addAction("Compactar em uma cópia…", self.compactar)
-            m.addAction("Exportar páginas como imagem…", self.exportar)
+            m.addAction(tr("Neste PDF")).setEnabled(False)
+            m.addAction(tr("Salvar como…"), self.salvar_como)
+            m.addAction(tr("Proteger com senha…"), self.proteger)
+            m.addAction(tr("Compactar em uma cópia…"), self.compactar)
+            m.addAction(tr("Exportar páginas como imagem…"), self.exportar)
         abertos = {g.caminho for g in self.guias}  # esses já têm aba
         rec = [c for c in self.cfg["recentes"] if Path(c) not in abertos and Path(c).exists()][:10]
         if rec:
             m.addSeparator()
-            m.addAction("Abertos recentemente").setEnabled(False)
+            m.addAction(tr("Abertos recentemente")).setEnabled(False)
             for c in rec:
                 m.addAction(Path(c).name.replace("&", "&&"), lambda c=c: self.abrir_arquivo(c)).setToolTip(c)
             m.addSeparator()
-            m.addAction("Limpar recentes", self._limpar_recentes)
+            m.addAction(tr("Limpar recentes"), self._limpar_recentes)
         m.addSeparator()
-        a = m.addAction("Modo escuro", self._tema)
+        a = m.addAction(tr("Modo escuro"), self._tema)
         a.setCheckable(True)
         a.setChecked(self.cfg["escuro"])
-        m.addAction("Atalhos do teclado (F1)", self._mostrar_atalhos)
+        self._menu_idioma(m.addMenu(tr("Idioma") if idioma.ATUAL == "en" else tr("Idioma") + " (Language)"))
+        m.addAction(tr("Atalhos do teclado (F1)"), self._mostrar_atalhos)
         if INSTALADO:  # o Windows só aceita que a própria pessoa escolha, na tela dele
-            m.addAction("Usar como leitor padrão de PDF…", lambda: QDesktopServices.openUrl(QUrl(LEITOR_PADRAO)))
+            m.addAction(tr("Usar como leitor padrão de PDF…"), lambda: QDesktopServices.openUrl(QUrl(LEITOR_PADRAO)))
         m.addSeparator()
-        m.addAction(f"Sobre o {tema.NOME} {VERSAO}…", self._sobre)
+        m.addAction(tr("Sobre o {0} {1}…", tema.NOME, VERSAO), self._sobre)
+
+    def _menu_idioma(self, m):
+        grupo = QActionGroup(m)
+        for k, nome in ((idioma.AUTO, tr("Automático, o do Windows")), *idioma.NOMES.items()):
+            a = grupo.addAction(m.addAction(nome, lambda k=k: self._idioma(k)))
+            a.setCheckable(True)
+            a.setChecked(k == self.cfg["idioma"])
+
+    def _idioma(self, k):
+        """Muitos textos são montados na carga, então o idioma novo só aparece quando o app abre de novo."""
+        self.cfg["idioma"] = k
+        self.sessao.salvar_config()
+        if idioma.efetivo(k) == idioma.ATUAL:
+            return
+        m = QMessageBox(QMessageBox.Information, tr("Idioma"), tr("O idioma muda quando o Caramelo abrir de novo."), parent=self)
+        m.setInformativeText(tr("As abas e as edições continuam como estão."))
+        agora = m.addButton(tr("Reabrir agora"), QMessageBox.AcceptRole)
+        m.addButton(tr("Depois"), QMessageBox.RejectRole)
+        m.setDefaultButton(agora)
+        m.exec()
+        if m.clickedButton() is agora:
+            self.reabrir = self.close()
 
     @property
     def atualizador(self):
@@ -464,15 +491,41 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         nova = self.atualizador.nova
         self.b_versao.setVisible(bool(nova))
         if nova:
-            self.b_versao.setToolTip(f"O {tema.NOME} {nova.numero} está disponível")
+            self.b_versao.setToolTip(tr("O {0} {1} está disponível", tema.NOME, nova.numero))
+            if not self.atualizador.pedida:
+                self._oferecer()
 
-    def atualizar(self):
+    def _ocupada(self):
+        """A pessoa está no meio de algo que uma janela aberta sozinha atrapalharia."""
+        escrevendo = isinstance(self.focusWidget(), (QLineEdit, QPlainTextEdit)) and self.focusWidget().isVisible() or self.vista and self.vista.scene().focusItem()
+        return bool(QApplication.activeModalWidget() or QApplication.activePopupWidget() or QApplication.mouseButtons() or self.lendo or self.isMinimized() or escrevendo)
+
+    def _oferecer(self):
+        """Mostra a versão nova sem a pessoa pedir: uma vez por abertura, e não para a versão que ela dispensou."""
+        nova = self.atualizador.nova
+        if self._ofereceu or not nova or not self.isVisible() or not self.cfg["avisar_versao"] or self.cfg["versao_dispensada"] == nova.numero:
+            return
+        if self._ocupada():
+            if not self._espera.isActive():
+                self._espera.start()
+            return
+        self._ofereceu = True
+        self.atualizar(sozinha=True)
+
+    def atualizar(self, sozinha=False):
         """Só depois de baixar e conferir o app fecha. Fechar guarda tudo, e o instalador o abre de novo."""
         from .atualizar import DialogoAtualizar
         nova = self.atualizador.nova
-        if nova and DialogoAtualizar(nova, self).exec():
+        if not nova:
+            return
+        self._ofereceu = True  # quem já a abriu pelo botão não precisa vê-la de novo
+        d = DialogoAtualizar(nova, self, sozinha)
+        if d.exec():
             self.instalar = nova
             self.close()
+        elif d.dispensar.isChecked():
+            self.cfg["versao_dispensada"] = nova.numero
+            self.sessao.salvar_config()
 
     def _sobre(self):
         from .atualizar import ativa
@@ -488,7 +541,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self.cfg["recentes"] = []
         self.sessao.salvar_config()
         self._encher_recentes()
-        self.avisar("Lista de recentes limpa. Os arquivos continuam no computador.")
+        self.avisar(tr("Lista de recentes limpa. Os arquivos continuam no computador."))
 
     def _atalhos(self):
         for seq, fn in (("Ctrl+O", self.abrir), ("Ctrl+S", self.salvar), ("Ctrl+Shift+S", self.salvar_como), ("Ctrl+P", self.imprimir),
@@ -535,7 +588,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
             self._rotular(i)
         self._preparada = True
         nome = Path(arquivos[0]).name if arquivos else self.guia.nome if self.guia else ""
-        self.abrindo.setText(f"Abrindo “{nome}”…")
+        self.abrindo.setText(tr("Abrindo “{0}”…", nome))
         self.pilha.setCurrentWidget(self.abrindo if nome else self.inicio)
         return bool(nome)
 
@@ -565,13 +618,13 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
                         return False
                     senhas[x.src] = s
                 except Exception as e:
-                    QMessageBox.warning(self, tema.NOME, f"Não foi possível reabrir “{g.nome}”.\n{e}\n\n"
-                                        f"A cópia de trabalho continua em:\n{g.pasta}")
+                    QMessageBox.warning(self, tema.NOME, tr("Não foi possível reabrir “{0}”.\n{1}\n\n"
+                                        "A cópia de trabalho continua em:\n{2}", g.nome, e, g.pasta))
                     return False
             if g.aba.recuperada:
-                QMessageBox.warning(self, tema.NOME, f"O registro das edições de “{g.nome}” estava danificado.\n\n" + (
-                    "Recuperei a versão anterior. Confira se a última edição está lá." if g.aba.recuperada == "anterior" else
-                    "Recuperei o PDF, mas não as edições feitas nele. Salve com um novo nome."))
+                QMessageBox.warning(self, tema.NOME, tr("O registro das edições de “{0}” estava danificado.\n\n", g.nome) + (
+                    tr("Recuperei a versão anterior. Confira se a última edição está lá.") if g.aba.recuperada == "anterior" else
+                    tr("Recuperei o PDF, mas não as edições feitas nele. Salve com um novo nome.")))
         a = g.aba
         a.pedir_copia = lambda: self._pedir_copia(a)
         g.vista = vi = Vista(a, self.cfg)
@@ -649,8 +702,8 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
     def _rotular(self, i):
         g = self.guias[i]
         self.abas.setTabText(i, ("● " if g.sujo else "") + g.nome.replace("&", "&&"))
-        dica = str(g.caminho) if g.caminho else "Ainda não salvo no computador"
-        self.abas.setTabToolTip(i, dica + ("\nHá edições que não estão no arquivo original." if g.sujo else ""))
+        dica = str(g.caminho) if g.caminho else tr("Ainda não salvo no computador")
+        self.abas.setTabToolTip(i, dica + (tr("\nHá edições que não estão no arquivo original.") if g.sujo else ""))
 
     def _gravar_sessao(self):
         self.sessao.salvar_abas([Path(g.pasta).name for g in self.guias], self.abas.currentIndex())
@@ -711,12 +764,12 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
                 w.setRange(1, max(1, n))
             w.setValue(val)
             w.blockSignals(False)
-        self.pg_total.setText(f"de {n}")
-        self.pg_leitura.setText(f"{v.atual + 1} de {n}")
+        self.pg_total.setText(tr("de {0}", n))
+        self.pg_leitura.setText(tr("{0} de {1}", v.atual + 1, n))
         volta = v.pagina_da_volta()
         self.b_voltar.setVisible(volta is not None)
         if volta is not None:
-            self.b_voltar.setText(f"Voltar à página {volta + 1}")
+            self.b_voltar.setText(tr("Voltar à página {0}", volta + 1))
 
     def _voltar(self):
         if self.vista:
@@ -804,7 +857,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         for b, n in self._icones:
             b.setIcon(tema.icone(n))
         self.b_tema.setIcon(tema.icone("claro" if self.cfg["escuro"] else "escuro"))
-        self.b_tema.setToolTip("Modo claro" if self.cfg["escuro"] else "Modo escuro")
+        self.b_tema.setToolTip(tr("Modo claro") if self.cfg["escuro"] else tr("Modo escuro"))
         for g in self.guias:
             if g.vista:
                 g.vista.setBackgroundBrush(QColor(tema.C["fundo"]))
@@ -852,8 +905,9 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
 
     def _anon_achados(self):
         n = self.vista.anonimizar_achados(self.guia.painel.campo.text().strip())
-        self.avisar(f"{n} trecho{'s marcados' if n > 1 else ' marcado'}. O conteúdo é apagado de vez quando você salvar. Ctrl+Z desfaz." if n
-                    else "Esses trechos já estão marcados.")
+        self.avisar(trn(n, "{0} trecho marcado. O conteúdo é apagado de vez quando você salvar. Ctrl+Z desfaz.",
+                        "{0} trechos marcados. O conteúdo é apagado de vez quando você salvar. Ctrl+Z desfaz.") if n
+                    else tr("Esses trechos já estão marcados."))
 
     def _marcar_ferramenta(self, f):
         self.vista.setBackgroundBrush(QColor(tema.C["fundo"]))
@@ -887,42 +941,42 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         m = QMenu(self)
         lk = v.link_em(it, p) if it else None
         if lk and lk["pagina"] is not None or lk and lk["url"]:
-            m.addAction("Abrir o link" if lk["url"] else "Ir para o destino do link", lambda: v.abrir_link(it, lk))
+            m.addAction(tr("Abrir o link") if lk["url"] else tr("Ir para o destino do link"), lambda: v.abrir_link(it, lk))
             if lk["url"]:
-                m.addAction("Copiar o endereço do link", lambda: QGuiApplication.clipboard().setText(lk["url"]))
+                m.addAction(tr("Copiar o endereço do link"), lambda: QGuiApplication.clipboard().setText(lk["url"]))
             m.addSeparator()
         if v._tsel:
-            m.addAction("Copiar", v.copiar)
+            m.addAction(tr("Copiar"), v.copiar)
             for t in ("grifo", "sublinhado", "riscado"):
-                m.addAction({"grifo": "Grifar", "sublinhado": "Sublinhar", "riscado": "Riscar"}[t], lambda t=t: v.marcar_texto(t))
-            m.addAction("Anonimizar (apagar ao salvar)", lambda: v.marcar_texto("anon"))
+                m.addAction({"grifo": tr("Marcar|texto"), "sublinhado": tr("Sublinhar"), "riscado": tr("Riscar")}[t], lambda t=t: v.marcar_texto(t))
+            m.addAction(tr("Anonimizar (apagar ao salvar)"), lambda: v.marcar_texto("anon"))
         elif v.sel:
             objs = v.selecionados()
             if len(objs) == 1:
                 o = objs[0]
                 if o["t"] in ("imagem", "assinatura"):
-                    m.addAction("Editar…", lambda: self._editar_objeto(v.sel_uid, o))
+                    m.addAction(tr("Editar…"), lambda: self._editar_objeto(v.sel_uid, o))
                 elif o["t"] == "texto":
-                    m.addAction("Editar texto", lambda: v.editar_texto(v.item_de(v.sel_uid), o))
+                    m.addAction(tr("Editar texto"), lambda: v.editar_texto(v.item_de(v.sel_uid), o))
                 elif o["t"] == "nota" or "quads" in o:
-                    m.addAction("Comentário…", lambda: self._editar_nota(v.sel_uid, o))
+                    m.addAction(tr("Comentário…"), lambda: self._editar_nota(v.sel_uid, o))
                 m.addSeparator()
             if v.montando and len(objs) == 1:
-                m.addAction("Repetir com o mesmo conteúdo", v.repetir_campo).setEnabled(objs[0]["tipo"] not in ("botao", "assina", "opcao"))
+                m.addAction(tr("Repetir com o mesmo conteúdo"), v.repetir_campo).setEnabled(objs[0]["tipo"] not in ("botao", "assina", "opcao"))
                 m.addSeparator()
-            m.addAction("Copiar", v.copiar)
-            m.addAction("Recortar", v.recortar)
-            m.addAction("Duplicar", v.duplicar)
+            m.addAction(tr("Copiar"), v.copiar)
+            m.addAction(tr("Recortar"), v.recortar)
+            m.addAction(tr("Duplicar"), v.duplicar)
             m.addSeparator()
-            m.addAction("Trazer para a frente", lambda: v.ordenar("frente"))
-            m.addAction("Enviar para o fundo", lambda: v.ordenar("fundo"))
+            m.addAction(tr("Trazer para a frente"), lambda: v.ordenar("frente"))
+            m.addAction(tr("Enviar para o fundo"), lambda: v.ordenar("fundo"))
             m.addSeparator()
-            m.addAction("Excluir", v.apagar_selecao)
+            m.addAction(tr("Excluir"), v.apagar_selecao)
         else:
             if v.sel_ext:
-                m.addAction("Excluir marcação", v.apagar_selecao)
+                m.addAction(tr("Excluir marcação"), v.apagar_selecao)
             md = QGuiApplication.clipboard().mimeData()
-            m.addAction("Colar", v.colar).setEnabled(md.hasImage() or md.hasText() or md.hasUrls() or bool(md.formats()))
+            m.addAction(tr("Colar"), v.colar).setEnabled(md.hasImage() or md.hasText() or md.hasUrls() or bool(md.formats()))
             m.addSeparator()
             self._acoes_paginas(m, [v.atual if not it else it.i])
         m.exec(v.viewport().mapToGlobal(pos))

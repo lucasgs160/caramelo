@@ -11,18 +11,19 @@ from datetime import date
 
 from PySide6.QtCore import QRectF
 
+from .idioma import tr
 from .modelo import Estado, Pag, cpf_formatado, cpf_valido, novo_id
 
-TIPOS = {"texto": "Texto", "longo": "Texto longo", "data": "Data", "caixa": "Caixa de seleção",
-         "opcao": "Opção única", "lista": "Lista", "multi": "Lista com várias respostas",
-         "botao": "Botão", "assina": "Assinatura digital"}
+TIPOS = {"texto": tr("Texto"), "longo": tr("Texto longo"), "data": tr("Data"), "caixa": tr("Caixa de seleção"),
+         "opcao": tr("Opção única"), "lista": tr("Lista"), "multi": tr("Lista com várias respostas"),
+         "botao": tr("Botão"), "assina": tr("Assinatura digital")}
 DIGITAVEIS = {"texto", "longo", "data"}
 MARCAVEIS = {"caixa", "opcao"}
-FORMATOS = {"": "Livre", "numero": "Número", "moeda": "Moeda (R$)", "data": "Data", "cpf": "CPF",
-            "cnpj": "CNPJ", "telefone": "Telefone", "cep": "CEP"}
-CONTAS = {"SUM": "Soma", "PRD": "Multiplicação", "AVG": "Média", "MIN": "Menor valor", "MAX": "Maior valor"}
-IMPRESSAO = {"sempre": "Na tela e no papel", "tela": "Só na tela", "papel": "Só no papel"}
-ACOES = {"limpar": "Limpar o formulário", "imprimir": "Imprimir", "link": "Abrir um link"}
+FORMATOS = {"": tr("Livre"), "numero": tr("Número"), "moeda": tr("Moeda (R$)"), "data": tr("Data"), "cpf": "CPF",
+            "cnpj": "CNPJ", "telefone": tr("Telefone"), "cep": "CEP"}
+CONTAS = {"SUM": tr("Soma"), "PRD": tr("Multiplicação"), "AVG": tr("Média"), "MIN": tr("Menor valor"), "MAX": tr("Maior valor")}
+IMPRESSAO = {"sempre": tr("Na tela e no papel"), "tela": tr("Só na tela"), "papel": tr("Só no papel")}
+ACOES = {"limpar": tr("Limpar o formulário"), "imprimir": tr("Imprimir"), "link": tr("Abrir um link")}
 FONTES = ["Arial", "Times New Roman", "Courier New"]
 TAMANHO = {"texto": (180, 20), "longo": (240, 70), "data": (90, 20), "caixa": (13, 13), "opcao": (13, 13),
            "lista": (150, 20), "multi": (150, 62), "botao": (110, 24), "assina": (200, 60)}
@@ -131,7 +132,7 @@ def limpar_nome(t: str) -> str:
 
 
 def nome_livre(base: str, usados) -> str:
-    base = limpar_nome(base) or "Campo"
+    base = limpar_nome(base) or tr("Campo")
     usados = {u.lower() for u in usados}
     if base.lower() not in usados:
         return base
@@ -172,15 +173,15 @@ def novo(tipo: str, nome: str, cx: dict, **k) -> dict:
     if tipo == "caixa":
         o.update(valor=False, padrao=False)
     elif tipo == "opcao":
-        o.update(liga="Opção 1")
+        o.update(liga=tr("Opção 1"))
     elif tipo == "data":
         o.update(formato="data")
     elif tipo in ("lista", "multi"):
-        o.update(opcoes=["Opção 1", "Opção 2", "Opção 3"])
+        o.update(opcoes=[tr("Opção 1"), tr("Opção 2"), tr("Opção 3")])
         if tipo == "multi":
             o.update(valor=[], padrao=[])
     elif tipo == "botao":
-        o.update(rotulo="Limpar", imprimir="tela", fundo="#e7e9ec", alinhar="centro")
+        o.update(rotulo=tr("Limpar"), imprimir="tela", fundo="#e7e9ec", alinhar="centro")
     return {**o, **cx, **k}
 
 
@@ -194,7 +195,7 @@ def criar(acervo, pag: Pag, tipo: str, cx: dict, usados) -> dict:
         nome = lt.a_direita(r, pag.w)
     else:
         nome = lt.a_esquerda(r, 0) or lt.acima(r)
-    base = "Pergunta" if tipo == "opcao" else nome or TIPOS[tipo]
+    base = tr("Pergunta") if tipo == "opcao" else nome or TIPOS[tipo]
     f = _formato_do_nome(nome) if tipo == "texto" else "data" if tipo == "data" else ""
     if tipo == "texto" and f == "data":
         tipo = "data"
@@ -232,13 +233,13 @@ def renomear(e: Estado, ids, nome: str) -> tuple[Estado, str]:
     Devolve o estado e o motivo da recusa, se houver."""
     nome, ids = limpar_nome(nome), set(ids)
     if not nome:
-        return e, "Dê um nome ao campo."
+        return e, tr("Dê um nome ao campo.")
     meus = [o for _, o in todos(e) if o["id"] in ids]
     if not meus or all(o["nome"] == nome for o in meus):
         return e, ""
     igual = next((o for _, o in todos(e) if o["nome"] == nome and o["id"] not in ids), None)
     if igual and any(o["tipo"] != igual["tipo"] for o in meus):
-        return e, f"Já existe um campo “{nome}” de outro tipo ({TIPOS[igual['tipo']].lower()})."
+        return e, tr("Já existe um campo “{0}” de outro tipo ({1}).", nome, TIPOS[igual['tipo']].lower())
     velhos = {o["nome"] for o in meus}
     for uid, objs in list(e.objs.items()):
         n = {o["id"]: {**o, "nome": nome, **({c: igual[c] for c in COMUNS} if igual else {})}
@@ -419,21 +420,23 @@ def normalizar(o: dict, t: str) -> tuple[str, str]:
         return "", ""
     if f in ("numero", "moeda"):
         n = ler_numero(s)
-        return (t, "Escreva um número.") if n is None else (f"{n:.{o['casas']}f}", "")
+        return (t, tr("Escreva um número.")) if n is None else (f"{n:.{o['casas']}f}", "")
     if f == "data":
         m = re.fullmatch(r"(\d{1,2})[/.\- ](\d{1,2})[/.\- ](\d{4}|\d{2})", s)
         try:
             d, mes, a = map(int, m.groups())
             return date(_ano(a, mes, d, o.get("nome", "")) if a < 100 else a, mes, d).strftime("%d/%m/%Y"), ""
         except (AttributeError, ValueError):
-            return t, "Data inválida. Use dia/mês/ano, como 05/03/2026."
+            return t, tr("Data inválida. Use dia/mês/ano, como 05/03/2026.")
     if f in ("cpf", "cnpj"):
         v = mascara(f, s)
-        return v, "" if (cpf_valido(v) if f == "cpf" else _cnpj_valido(v)) else f"{f.upper()} inválido. Confira {'os números' if f == 'cpf' else 'as letras e os números'}."
+        if cpf_valido(v) if f == "cpf" else _cnpj_valido(v):
+            return v, ""
+        return v, tr("CPF inválido. Confira os números.") if f == "cpf" else tr("CNPJ inválido. Confira as letras e os números.")
     if f in ("cep", "telefone"):
         n = len(_digitos(s))
         certo = n == 8 if f == "cep" else n in (10, 11)
-        return (mascara(f, s), "") if certo else (t, f"{FORMATOS[f]} incompleto." if n < 10 else f"{FORMATOS[f]} com números demais.")
+        return (mascara(f, s), "") if certo else (t, tr("{0} incompleto.", FORMATOS[f]) if n < 10 else tr("{0} com números demais.", FORMATOS[f]))
     return t, ""
 
 
@@ -684,21 +687,21 @@ def detectar(acervo, pag: Pag, ocupados: list[QRectF], usados) -> list[dict]:
             rot = lt.a_direita(r, dir_) or lt.a_esquerda(r, esq)
             if t == "opcao":
                 if not grupo or abs(grupo[1] - r.center().y()) > 8:
-                    titulo = lt.a_esquerda(r, esq) or lt.acima(r.adjusted(-60, 0, 200, 0)) or "Pergunta"
+                    titulo = lt.a_esquerda(r, esq) or lt.acima(r.adjusted(-60, 0, 200, 0)) or tr("Pergunta")
                     grupo = [nome_livre(titulo, usados), r.center().y(), set()]
                     usados.append(grupo[0])
-                rot = rot or "Opção"
+                rot = rot or tr("Opção")
                 liga, n = rot, 2
                 while liga in grupo[2]:
                     liga, n = f"{rot} {n}", n + 1
                 grupo[2].add(liga)
                 novos.append(novo("opcao", grupo[0], cx, liga=liga, traco="", ajuda=""))
                 continue
-            nome = nome_livre(rot or "Caixa", usados)
+            nome = nome_livre(rot or tr("Caixa"), usados)
             novos.append(novo("caixa", nome, cx, traco=""))
         else:
             rot = nome or lt.a_esquerda(r, esq) or lt.acima(r) or lt.abaixo(r)
-            nome = nome_livre(rot or "Campo", usados)
+            nome = nome_livre(rot or tr("Campo"), usados)
             f = "data" if t == "data" else _formato_do_nome(nome) if t == "texto" else ""
             tipo = "data" if f == "data" else t
             # fundo branco: a data preenchida não fica embaralhada com as barras impressas

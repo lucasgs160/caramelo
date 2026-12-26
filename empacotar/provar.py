@@ -24,7 +24,7 @@ def ambiente(nome):
     d.mkdir()
     # sem nada do Python deste computador no caminho
     e = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "VIRTUAL_ENV", "QT_"))}
-    return d, {**e, "PATH": r"C:\Windows\System32;C:\Windows", "LOCALAPPDATA": str(d), "EDITOR_PDF_DADOS": str(d / "dados")}
+    return d, {**e, "PATH": r"C:\Windows\System32;C:\Windows", "LOCALAPPDATA": str(d), "EDITOR_PDF_DADOS": str(d / "dados"), "CARAMELO_IDIOMA": "pt"}
 
 
 def funcoes():

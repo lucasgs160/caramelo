@@ -17,6 +17,7 @@ from PySide6.QtCore import QObject, QPointF, Signal
 from PySide6.QtGui import QImage, QTransform
 
 from . import pintura
+from .idioma import ATUAL, tr
 from .tardio import np
 
 PPP = 250  # resolução com menos erros nos testes
@@ -29,29 +30,29 @@ def motivo_indisponivel() -> str:
     try:
         from winrt.windows.media.ocr import OcrEngine
         if not list(OcrEngine.available_recognizer_languages):
-            return "O Windows não tem nenhum idioma de reconhecimento de texto instalado."
+            return tr("O Windows não tem nenhum idioma de reconhecimento de texto instalado.")
     except Exception as e:
-        return f"O reconhecimento de texto do Windows não está disponível neste computador.\n{e}"
+        return tr("O reconhecimento de texto do Windows não está disponível neste computador.\n{0}", e)
     return ""
 
 
-def sem_portugues() -> str:
-    """O idioma que será usado no lugar do português, ou vazio se ele está instalado no Windows."""
+def sem_o_idioma() -> str:
+    """O idioma que será usado no lugar do idioma do app, ou vazio se ele está instalado no Windows."""
     from winrt.windows.media.ocr import OcrEngine
     ids = list(OcrEngine.available_recognizer_languages)
-    return "" if not ids or any(i.language_tag.lower().startswith("pt") for i in ids) else ids[0].display_name
+    return "" if not ids or any(i.language_tag.lower().startswith(ATUAL) for i in ids) else ids[0].display_name
 
 
 def _motor():
-    """Um motor por thread, em português quando houver."""
+    """Um motor por thread, no idioma do app quando houver."""
     if not hasattr(_local, "motor"):
         from winrt.windows.globalization import Language
         from winrt.windows.media.ocr import OcrEngine
         tags = [i.language_tag for i in OcrEngine.available_recognizer_languages]
-        tags.sort(key=lambda t: (t != "pt-BR", not t.startswith("pt")))
+        tags.sort(key=lambda t: (not t.lower().startswith(ATUAL), ATUAL == "pt" and t != "pt-BR"))
         motor = OcrEngine.try_create_from_language(Language(tags[0])) if tags else None
         if not motor:
-            raise RuntimeError("O Windows não conseguiu iniciar o reconhecimento de texto.")
+            raise RuntimeError(tr("O Windows não conseguiu iniciar o reconhecimento de texto."))
         _local.motor = motor
     return _local.motor
 

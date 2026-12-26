@@ -8,6 +8,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QLineEdit, QMenu, QPlainTextEdit
 
 from . import campos, campos_pdf, pintura
+from .idioma import tr
 from .modelo import novo_id
 
 
@@ -44,7 +45,7 @@ class CamposNaPagina:
         if t == "opcao" and grupo:  # cliques seguidos somam respostas à mesma pergunta
             comum = {k: grupo[0][k] for k in campos.COMUNS}
             o = campos.novo(t, self._grupo_opcao, {**cx, **comum},
-                            liga=campos.nome_livre(f"Opção {len(grupo) + 1}", [g["liga"] for g in grupo]))
+                            liga=campos.nome_livre(tr("Opção {0}", len(grupo) + 1), [g["liga"] for g in grupo]))
         else:
             o = campos.criar(self.aba.acervo, it.pag, t, cx, self.nomes_usados())
         self.aplicar(e.com_objs(it.pag.uid, e.da_pagina(it.pag.uid) + (o,)))
@@ -133,20 +134,20 @@ class CamposNaPagina:
                 ac.setCheckable(True)
                 ac.setChecked(op == v)
             m.addSeparator()
-            m.addAction("Limpar", lambda: self._responder(o, ""))
+            m.addAction(tr("Limpar"), lambda: self._responder(o, ""))
             m.exec(self.viewport().mapToGlobal(self.na_tela(it, campos_pdf.retangulo(o)).bottomLeft()))
         elif t == "botao":
             if o["acao"] == "limpar":
                 n = campos.limpar(self.aba.estado)
                 if n is not self.aba.estado:
                     self.aplicar(n)
-                    self.aviso.emit("Respostas apagadas. Ctrl+Z desfaz.")
+                    self.aviso.emit(tr("Respostas apagadas. Ctrl+Z desfaz."))
             elif o["acao"] == "imprimir":
                 self.pediuImprimir.emit()
             elif QUrl(o["link"]).scheme() in ("http", "https", "mailto"):
                 QDesktopServices.openUrl(QUrl(o["link"]))
             else:
-                self.aviso.emit("Este botão não tem um endereço válido.")
+                self.aviso.emit(tr("Este botão não tem um endereço válido."))
         else:
             self._digitar_campo(it, self._para_digitar(o), campos.para_digitar(o))
 
@@ -173,7 +174,7 @@ class CamposNaPagina:
                 ac.setCheckable(True)
                 ac.setChecked(op == v)
             m.addSeparator()
-            m.addAction("Limpar", lambda: self.preencher(c, ""))
+            m.addAction(tr("Limpar"), lambda: self.preencher(c, ""))
             m.exec(self.viewport().mapToGlobal(self.na_tela(it, c["ret"]).bottomLeft()))
         else:
             self._digitar_campo(it, c, v)
