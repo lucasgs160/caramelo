@@ -1,0 +1,102 @@
+<!--
+titulo: Como anonimizar ou tarjar um PDF no Windows, grátis
+descricao: Passo a passo para apagar nomes, CPF e outros dados de um PDF, com texto ou escaneado, sem enviar o arquivo a nenhum site. E como conferir o resultado.
+-->
+<header class="guia"><div class="area lados">
+  <div class="pilha">
+    <h1>Por que anonimizar um PDF?</h1>
+    <p>Um PDF costuma mostrar mais do que a outra pessoa precisa saber. Um laudo usado em aula leva o nome e o CPF do paciente, e um contrato mandado como modelo leva os dados de quem assinou. Depois do envio, você não controla mais quem lê.</p>
+    <p>A <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm">LGPD</a> segue a mesma ideia: usar só os dados necessários para cada finalidade.</p>
+  </div>
+  <div>
+    <h2>Anonimize antes de</h2>
+    <ul class="linhas">
+      <li>publicar um documento na internet</li>
+      <li>usar um caso real em aula ou trabalho</li>
+      <li>mandar um contrato ou recibo como modelo</li>
+      <li>enviar o PDF a um serviço de inteligência artificial</li>
+    </ul>
+  </div>
+</div></header>
+
+<section class="secao secao--painel guia__exemplo" id="retangulo"><div class="area pilha">
+  <h2>Um retângulo preto não apaga o texto</h2>
+  <p>Desenhar uma forma por cima só esconde o texto na tela. As letras continuam no PDF, e quem recebe pode selecionar, copiar e ler.</p>
+  <p class="exemplo__caso">Já aconteceu com o governo britânico: em 2011, trechos escondidos de um documento sobre submarinos nucleares foram lidos com copiar e colar. <a href="https://www.malwarebytes.com/pt-br/blog/news/2021/02/how-not-to-fail-at-pdf-redaction">Ver o caso</a></p>
+  <p class="exemplo__convite">Experimente: selecione a linha inteira em cada folha.</p>
+  <div class="exemplo">
+    <div class="exemplo__folha"><h3>Só coberto</h3><p class="exemplo__linha">Paciente: <span class="tarja">Joana Exemplo</span></p><p class="miudo">Quem copia a linha leva o nome junto.</p></div>
+    <div class="exemplo__folha"><h3>Anonimizado no Caramelo</h3><p class="exemplo__linha">Paciente: <span class="tarja tarja--vazia" aria-hidden="true"></span></p><p class="miudo">Embaixo da tarja não há mais nada para copiar.</p></div>
+  </div>
+</div></section>
+
+<div class="area texto texto--indice texto--guia">
+<nav class="indice" aria-label="Nesta página"><ul>
+  <li><a href="#passos">Passo a passo</a></li>
+  <li><a href="#comparar">Por que usar o Caramelo</a></li>
+  <li><a href="#apagado">O que é apagado</a></li>
+  <li><a href="#limites">O que depende de você</a></li>
+  <li><a href="#perguntas">Perguntas</a></li>
+</ul></nav>
+<div class="corpo">
+<section id="passos"><h2>Como anonimizar um PDF, passo a passo</h2>
+  <p>O Caramelo é um leitor e editor de PDF gratuito que apaga esses dados do arquivo. O PDF não sai do seu computador.</p>
+  <ol class="passos passos--guia">
+    <li><h3>Abra o PDF no Caramelo</h3><p>Se as páginas forem escaneadas, o app oferece reconhecer o texto. Aceite, porque a busca do passo 3 precisa dele.</p></li>
+    <li><h3>Marque o que deve sumir</h3><p>Clique em Anonimizar, ou aperte A, e arraste sobre o texto como se usasse um marca-texto. Para fotos, carimbos e assinaturas, escolha "Tarja livre" e desenhe um retângulo.</p>
+      <figure class="tela"><picture><source srcset="{{guia_anonimizar_marcar_escura}}" media="(prefers-color-scheme: dark)"><img src="{{guia_anonimizar_marcar_clara}}" width="920" height="643" loading="lazy" alt="Uma declaração aberta no Caramelo, com o CPF e o telefone sob uma tarja cinza de borda vermelha"></picture><figcaption>Antes de salvar, o texto ainda aparece sob a tarja, e dá para desfazer com Ctrl+Z.</figcaption></figure></li>
+    <li><h3>Procure as repetições</h3><p>Um nome costuma aparecer mais de uma vez. Clique em "Buscar palavra", digite o nome e use o botão que anonimiza todos os resultados. Repita com o CPF e com outras formas de escrever o nome, como só o sobrenome.</p>
+      <figure class="tela"><picture><source srcset="{{guia_anonimizar_buscar_escura}}" media="(prefers-color-scheme: dark)"><img src="{{guia_anonimizar_buscar_clara}}" width="920" height="643" loading="lazy" alt="A busca por Joana Exemplo mostra 3 resultados e o botão Anonimizar os 3 resultados"></picture></figure></li>
+    <li><h3>Salve uma cópia</h3><p>Aperte Ctrl+S e escolha "Salvar uma cópia", para o original continuar inteiro. Se um trecho marcado ainda aparecer em outro lugar, o aviso mostra em que página. Deixe ligada a opção que apaga autor, título e outros dados do arquivo.</p>
+      <figure class="tela tela--aviso"><picture><source srcset="{{guia_anonimizar_salvar_escura}}" media="(prefers-color-scheme: dark)"><img src="{{guia_anonimizar_salvar_clara}}" width="451" height="220" loading="lazy" alt="O aviso do Caramelo, com os botões Salvar uma cópia, Apagar no original e Cancelar"></picture></figure></li>
+    <li><h3>Confira antes de enviar</h3><p>Na cópia, busque de novo cada nome e número. O resultado deve ser "Nada encontrado". Se o app disser que uma página ficou fora da busca, reconheça o texto dela e procure outra vez.</p>
+      <figure class="tela"><picture><source srcset="{{guia_anonimizar_conferir_escura}}" media="(prefers-color-scheme: dark)"><img src="{{guia_anonimizar_conferir_clara}}" width="920" height="643" loading="lazy" alt="A cópia com tarjas pretas no lugar dos dados e a busca por Joana Exemplo sem nenhum resultado"></picture></figure></li>
+  </ol>
+</section>
+<section id="comparar"><h2>Por que usar o Caramelo?</h2>
+  <table class="comparar" role="table">
+    <thead role="rowgroup"><tr role="row"><td role="cell"></td><th role="columnheader" scope="col">Apaga o texto</th><th role="columnheader" scope="col">O PDF fica no computador</th><th role="columnheader" scope="col">Preço</th></tr></thead>
+    <tbody role="rowgroup">
+      <tr role="row" class="comparar__caramelo"><th role="rowheader" scope="row">Caramelo</th><td role="cell"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>Sim</td><td role="cell"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>Sim</td><td role="cell">Gratuito</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Retângulo desenhado no leitor de PDF</th><td role="cell"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>Não</td><td role="cell"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>Sim</td><td role="cell">Gratuito</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">Site de tarjar PDF</th><td role="cell"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Depende</td><td role="cell"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>Em geral, não</td><td role="cell">Varia</td></tr>
+      <tr role="row"><th role="rowheader" scope="row">App pago</th><td role="cell"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>Em geral, sim</td><td role="cell"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>Em geral, sim</td><td role="cell">Assinatura ou licença</td></tr>
+    </tbody>
+  </table>
+  <div class="colunas">
+    <div><h3>Confere antes de salvar</h3><p>O app lê a página de novo. Se ainda houver texto sob a tarja, ele cancela e avisa.</p></div>
+    <div><h3>Avisa das repetições</h3><p>Se um trecho marcado aparece em outra página, você fica sabendo antes de salvar.</p></div>
+    <div><h3>Apaga o que não se vê</h3><p>Saem também o texto invisível sob a tarja e, se você quiser, o autor e o título do arquivo.</p></div>
+  </div>
+  <p>O <a href="{{codigo}}">código é aberto</a>, e qualquer pessoa pode verificar como isso é feito.</p>
+</section>
+<section id="apagado"><h2>O que é apagado</h2>
+  <ul>
+    <li>O texto e a parte da imagem que estão sob a tarja.</li>
+    <li>Comentários, campos de formulário e links em que ela toca.</li>
+    <li>O texto invisível que os PDFs escaneados guardam junto da imagem, no mesmo trecho.</li>
+    <li>Autor, título e outros dados do arquivo, se você deixar a opção ligada.</li>
+  </ul>
+  <p>Em alguns PDFs, a página com tarja vira uma imagem, e o Caramelo pode oferecer reconhecer o texto de novo.</p>
+</section>
+<section id="limites"><h2>O que depende de você</h2>
+  <ul>
+    <li>O Caramelo não reconhece sozinho o que é dado pessoal. Quem escolhe o que marcar é você.</li>
+    <li>Os anexos do PDF ficam como estão. Se houver algum, o app avisa ao salvar.</li>
+    <li>Em páginas escaneadas, a busca pode perder um nome que o reconhecimento leu errado. Olhe essas páginas uma a uma.</li>
+    <li>A tarja mostra o tamanho do que foi apagado. Se isso ajudar a adivinhar o nome, use a "Tarja livre" e cubra uma área maior.</li>
+    <li>Cargo, data e lugar podem revelar de quem se trata, mesmo sem o nome. Releia o documento pensando nisso.</li>
+  </ul>
+</section>
+<section id="perguntas"><h2>Perguntas</h2>
+  <div class="perguntas">
+    <details class="pergunta"><summary>Tarjar é o mesmo que anonimizar?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>No dia a dia, as duas palavras são usadas para a mesma tarefa. <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm">Na LGPD</a>, um dado só é anonimizado quando a pessoa não pode mais ser identificada por meios técnicos razoáveis. Por isso, além de tarjar o nome, veja o que o resto do texto conta.</p></details>
+    <details class="pergunta"><summary>Funciona em PDF escaneado?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Sim. A "Tarja livre" apaga a parte da imagem que você cobrir. Para seguir o texto ou usar a busca, reconheça o texto antes.</p></details>
+    <details class="pergunta"><summary>Dá para recuperar o que foi apagado?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>O que estava sob a tarja não fica na cópia salva. O original continua com tudo, então guarde-o bem e envie só a cópia.</p></details>
+    <details class="pergunta"><summary>O PDF é enviado para algum site?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Não. Tudo acontece no seu computador, e funciona sem internet.</p></details>
+  </div>
+  <p><a href="{{guias}}">Ver todos os guias</a></p>
+</section>
+</div></div>
+
+<!--parte guia_fim-->

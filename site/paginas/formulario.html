@@ -1,0 +1,77 @@
+<!--
+titulo: Como preencher um PDF que não tem campos, grátis
+descricao: Duas formas de preencher uma ficha em PDF no computador, sem imprimir: escrever por cima das linhas ou criar os campos. Passo a passo com imagens.
+-->
+<header class="guia"><div class="area lados">
+  <div class="pilha">
+    <h1>Por que alguns PDFs não deixam preencher?</h1>
+    <p>Muita ficha em PDF foi feita para imprimir. As linhas e os quadrinhos são só desenhos na página, e por isso nada acontece quando você clica.</p>
+    <p>Dá para resolver sem impressora. Você pode escrever por cima das linhas ou transformar cada linha em um campo de verdade.</p>
+  </div>
+  <div>
+    <h2>Qual caminho escolher</h2>
+    <ul class="linhas">
+      <li><strong>Vai preencher uma vez?</strong> Escreva por cima.</li>
+      <li><strong>Vai mandar para outras pessoas?</strong> Crie os campos.</li>
+      <li><strong>O PDF já tem campos?</strong> Clique e digite.</li>
+    </ul>
+  </div>
+</div></header>
+
+<section class="secao secao--painel guia__exemplo" id="exemplo"><div class="area pilha">
+  <h2>A linha desenhada e o campo</h2>
+  <p>Na tela, os dois se parecem. Só um deles aceita o que você digita.</p>
+  <p class="exemplo__convite">Experimente: clique em cada linha e tente escrever o seu nome.</p>
+  <div class="exemplo">
+    <div class="exemplo__folha"><h3>Linha desenhada</h3><p class="exemplo__linha exemplo__linha--ficha">Nome: <span class="risco"></span></p><p class="miudo">É só um traço na página.</p></div>
+    <div class="exemplo__folha"><h3>Campo criado no Caramelo</h3><p class="exemplo__linha exemplo__linha--ficha"><label for="campo-nome">Nome:</label> <input class="risco" id="campo-nome" type="text" autocomplete="off" spellcheck="false" maxlength="60"></p><p class="miudo">O que você escrever aqui não é enviado nem guardado.</p></div>
+  </div>
+</div></section>
+
+<div class="area texto texto--indice texto--guia">
+<nav class="indice" aria-label="Nesta página"><ul>
+  <li><a href="#passos">Passo a passo</a></li>
+  <li><a href="#vantagens">Por que usar o Caramelo</a></li>
+  <li><a href="#limites">O que saber antes</a></li>
+  <li><a href="#perguntas">Perguntas</a></li>
+</ul></nav>
+<div class="corpo">
+<section id="passos"><h2>Como preencher um PDF, passo a passo</h2>
+  <p>O Caramelo é um leitor e editor de PDF gratuito que preenche fichas com ou sem campos.</p>
+  <ol class="passos passos--guia">
+    <li><h3>Veja se já há campos</h3><p>Abra o PDF no Caramelo e clique em uma das linhas. Se o cursor aparecer, digite e vá direto para o passo 5.</p></li>
+    <li><h3>Sem campos, escreva por cima</h3><p>Aperte T e arraste sobre a linha, do começo ao fim. Digite e, se precisar, mude a letra e o tamanho na barra do alto. Para marcar um quadrinho, escreva um X.</p>
+      <figure class="tela"><picture><source srcset="{{guia_formulario_escrever_escura}}" media="(prefers-color-scheme: dark)"><img src="{{guia_formulario_escrever_clara}}" width="920" height="643" loading="lazy" alt="Uma ficha de inscrição com nome, e-mail, telefone e data escritos por cima das linhas"></picture><figcaption>Quem vai preencher uma vez só pode parar aqui e salvar.</figcaption></figure></li>
+    <li><h3>Ou crie os campos</h3><p>Clique em Formulário e em "Detectar campos na página". O app sugere um campo para cada linha, quadro ou parêntese vazio. Confira, apague os que sobrarem com Delete e acrescente os que faltarem.</p>
+      <figure class="tela"><picture><source srcset="{{guia_formulario_detectar_escura}}" media="(prefers-color-scheme: dark)"><img src="{{guia_formulario_detectar_clara}}" width="920" height="643" loading="lazy" alt="A mesma ficha com 9 campos detectados e o painel de tipos de campo ao lado"></picture></figure></li>
+    <li><h3>Preencha</h3><p>Clique em "Concluir e preencher" e digite. A tecla Tab passa de um campo para o outro.</p>
+      <figure class="tela"><picture><source srcset="{{guia_formulario_preencher_escura}}" media="(prefers-color-scheme: dark)"><img src="{{guia_formulario_preencher_clara}}" width="920" height="643" loading="lazy" alt="A ficha com os campos em azul-claro, já com nome, e-mail, telefone e oficina"></picture></figure></li>
+    <li><h3>Salve uma cópia</h3><p>Aperte Ctrl+Shift+S e dê outro nome ao arquivo. A ficha em branco continua pronta para a próxima vez.</p></li>
+  </ol>
+</section>
+<section id="vantagens"><h2>Por que usar o Caramelo?</h2>
+  <div class="colunas">
+    <div><h3>Acha os campos</h3><p>Linhas, quadros e parênteses vazios viram sugestões, para você não desenhar um por um.</p></div>
+    <div><h3>Avisa quando há erro</h3><p>Um CPF, CNPJ ou data com número inválido fica com o contorno vermelho.</p></div>
+    <div><h3>Repete por você</h3><p>Campos com o mesmo nome são iguais: o que entra em um aparece nos outros.</p></div>
+  </div>
+</section>
+<section id="limites"><h2>O que saber antes</h2>
+  <ul>
+    <li>Em página escaneada, o app não detecta os campos. Você pode criá-los à mão ou escrever por cima.</li>
+    <li>Formulários XFA, um formato antigo da Adobe, não funcionam no Caramelo.</li>
+    <li>Contas e datas automáticas dependem do leitor de quem vai preencher. Muitos ignoram essa parte.</li>
+  </ul>
+</section>
+<section id="perguntas"><h2>Perguntas</h2>
+  <div class="perguntas">
+    <details class="pergunta"><summary>Quem receber consegue preencher em outro leitor?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Sim, se você criou os campos. Eles são campos comuns de PDF, que a maioria dos leitores aceita.</p></details>
+    <details class="pergunta"><summary>Dá para assinar a ficha?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>O Caramelo não assina, mas <a href="{{espaco}}">cria o espaço para a assinatura do gov.br</a>.</p></details>
+    <details class="pergunta"><summary>Meus dados são enviados para algum site?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Não. A ficha é preenchida e salva no seu computador.</p></details>
+    <details class="pergunta"><summary>Dá para mudar o texto que já está na ficha?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Não. O app escreve por cima e cria campos, mas não altera o texto original.</p></details>
+  </div>
+  <p><a href="{{guias}}">Ver todos os guias</a></p>
+</section>
+</div></div>
+
+<!--parte guia_fim-->

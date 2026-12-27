@@ -9,6 +9,7 @@ Tudo é escrito em português. As traduções ficam em site/idiomas e em novidad
 """
 import hashlib
 import html
+import io
 import json
 import os
 import re
@@ -32,8 +33,11 @@ DOMINIO_LIGADO = True  # com False, o site é montado para github.io/caramelo, s
 EMAIL = "pdfcaramelo@gmail.com"  # o e-mail do projeto, que aparece na ajuda; sem ele, o site não é gerado para publicar
 CHAVE_INDEXNOW = "669790d0e71407ae45fd11863ce80f34"  # pública: prova ao Bing que o aviso de site/avisar.py vem do dono do site
 SISTEMA = RAIZ / "identidade" / "sistema"
-PAGINAS = {"inicio": "", "novidades": "novidades/", "ajuda": "ajuda/", "privacidade": "privacidade/", "assinatura": "assinatura/", "404": None}
-# cada idioma: a pasta do site, o código que o navegador lê, o do cartão de compartilhar e o endereço de cada página
+PAGINAS = {"inicio": "", "novidades": "novidades/", "ajuda": "ajuda/", "privacidade": "privacidade/", "assinatura": "assinatura/",
+           "guias": "guias/", "anonimizar": "anonimizar-pdf/", "escaneado": "pdf-escaneado/", "juntar": "juntar-pdf/",
+           "marcar": "marcar-texto-em-pdf/", "formulario": "preencher-formulario-pdf/", "espaco": "espaco-assinatura-gov-br/", "404": None}
+# cada idioma: a pasta do site, o código que o navegador lê, o do cartão de compartilhar e o endereço de cada página.
+# Uma página pode existir só em alguns: os guias, por enquanto, só em português. O que leva a eles fica entre <!--pt--> e <!--/pt-->
 NOMES = {"pt": "Português", "en": "English", "es": "Español", "fr": "Français"}
 LINGUA = {"pt": "pt-BR", "en": "en", "es": "es", "fr": "fr"}
 CARTAO = {"pt": "pt_BR", "en": "en_US", "es": "es_ES", "fr": "fr_FR"}
@@ -161,11 +165,23 @@ def arquivos(d: Path):
     (d / "estilo.css").write_text(estilo, "utf-8", newline="\n")
     shutil.copy(SISTEMA / "pecas.js", d / "site.js")
 
+    prontas = RAIZ / "build" / "webp"  # a conversão é lenta: só se repete quando a imagem muda
+    prontas.mkdir(parents=True, exist_ok=True)
+    modo = {"lossless": True, "quality": 100, "method": 6}
+
     def converter(n):
-        with Image.open(RAIZ / "imagens" / f"tela_{n}.png") as im:
-            im.convert("RGB").save(d / "imagens" / f"tela_{n}.webp", lossless=True, quality=100, method=6)
+        png = (RAIZ / "imagens" / f"{n}.png").read_bytes()
+        guardada = prontas / f"{hashlib.sha256(png + repr(modo).encode()).hexdigest()}.webp"
+        if not guardada.is_file():
+            b = io.BytesIO()
+            with Image.open(io.BytesIO(png)) as im:
+                im.convert("RGB").save(b, "WEBP", **modo)
+            parcial = prontas / f"{guardada.stem}.{os.getpid()}"  # outro processo pode estar fazendo a mesma
+            parcial.write_bytes(b.getvalue())
+            parcial.replace(guardada)
+        shutil.copyfile(guardada, d / "imagens" / f"{n}.webp")
     with ThreadPoolExecutor(4) as ao_mesmo_tempo:  # é a parte demorada
-        list(ao_mesmo_tempo.map(converter, (t + fim(i) for t in ("clara", "escura") for i in CAMINHOS)))
+        list(ao_mesmo_tempo.map(converter, [*(f"tela_{t}{fim(i)}" for t in ("clara", "escura") for i in CAMINHOS), *telas_guias()]))
     shutil.copy(RAIZ / "identidade" / "caramelo.svg", d / "icone.svg")
     shutil.copy(RAIZ / "editor" / "icone.ico", d / "favicon.ico")
     app = _qt()
@@ -173,6 +189,11 @@ def arquivos(d: Path):
     for i in CAMINHOS:
         desenhar(d / "imagens" / f"cartao{fim(i)}.png", 1200, 630, lambda p: cartao(p, i))
     del app
+
+
+def telas_guias() -> list[str]:
+    """As fotos dos guias, feitas por telas_guias.py."""
+    return sorted(f.stem for f in (RAIZ / "imagens").glob("guia_*.png"))
 
 
 def fim(idioma: str) -> str:
@@ -256,8 +277,8 @@ def novidades(idioma: str = "pt") -> str:
 
 
 def outras(nome: str, base: str, fim: str, idioma: str) -> str:
-    """A escolha do idioma, no alto: leva à mesma página. Da página de erro, ao início."""
-    itens = "".join(f'<li><a href="{base + CAMINHOS[i].get(nome if nome != "404" else "inicio", "") + fim or "./"}" lang="{LINGUA[i]}" hreflang="{LINGUA[i]}"'
+    """A escolha do idioma, no alto: leva à mesma página. Se ela não existe no outro idioma, ao início."""
+    itens = "".join(f'<li><a href="{base + (CAMINHOS[i].get(nome) or CAMINHOS[i]["inicio"]) + fim or "./"}" lang="{LINGUA[i]}" hreflang="{LINGUA[i]}"'
                     f'{" aria-current=" + chr(34) + "true" + chr(34) if i == idioma and nome != "404" else ""}>{NOMES[i]}</a></li>' for i in CAMINHOS)
     return (f'<details class="idiomas"><summary><span class="so-leitor">{{{{idioma}}}}: </span>{NOMES[idioma]}<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary>'
             f'<ul>{itens}</ul></details>')
@@ -269,8 +290,11 @@ def pagina(d: Path, nome: str, fixos: dict[str, str], publicar: bool, idioma: st
     t = (AQUI / "paginas" / f"{nome}.html").read_text("utf-8")
     dados, corpo = re.match(r"<!--\n(.*?)\n-->\n(.*)", t, re.S).groups()
     dados = {n: html.escape(dizer(x)) for n, x in (linha.split(": ", 1) for linha in dados.splitlines())}
+    while "<!--parte " in corpo:  # o que se repete nos guias; uma parte pode ter outra dentro
+        corpo = re.sub(r"<!--parte (\w+)-->\n?", lambda m: (AQUI / "partes" / f"{m[1]}.html").read_text("utf-8"), corpo)
     if idioma == "en":  # a página inteira já está em inglês
         corpo = re.sub(r'<section lang="en">.*?</section>\n', "", corpo, flags=re.S)
+    corpo = re.sub(r"<!--/?pt-->", "", corpo) if idioma == "pt" else re.sub(r"<!--pt-->.*?<!--/pt-->", "", corpo, flags=re.S)
     # a página de erro aparece em qualquer endereço, então precisa de caminhos a partir da raiz
     aqui = CAMINHOS[idioma].get(nome)
     base = (raiz() if publicar else "") if nome == "404" else "../" * aqui.count("/")
@@ -285,12 +309,13 @@ def pagina(d: Path, nome: str, fixos: dict[str, str], publicar: bool, idioma: st
     if nome == "404" or not publicar or not DOMINIO_LIGADO:
         cabeca.append('<meta name="robots" content="noindex">')
     if nome != "404":
+        irmas = [i for i, c in CAMINHOS.items() if nome in c]
         alt = dizer("Leia, marque e edite. Seus PDFs sem assinatura ou planos premium. Ao lado, o cachorro do Caramelo.")
         cabeca += [f'<link rel="canonical" href="{SITE}/{aqui}">',
                    # o buscador mostra a cada pessoa a página no idioma dela; em inglês, a quem fala outro
-                   *(f'<link rel="alternate" hreflang="{LINGUA.get(i, i)}" href="{SITE}/{CAMINHOS.get(i, CAMINHOS["en"])[nome]}">' for i in [*CAMINHOS, "x-default"]),
+                   *(f'<link rel="alternate" hreflang="{LINGUA.get(i, i)}" href="{SITE}/{CAMINHOS.get(i, CAMINHOS["en"])[nome]}">' for i in ([*irmas, "x-default"] if len(irmas) > 1 else [])),
                    '<meta property="og:type" content="website">', f'<meta property="og:locale" content="{CARTAO[idioma]}">',
-                   *(f'<meta property="og:locale:alternate" content="{c}">' for i, c in CARTAO.items() if i != idioma),
+                   *(f'<meta property="og:locale:alternate" content="{c}">' for i, c in CARTAO.items() if i != idioma and i in irmas),
                    '<meta property="og:site_name" content="Caramelo">', f'<meta property="og:title" content="{dados["titulo"]}">',
                    f'<meta property="og:description" content="{dados["descricao"]}">', f'<meta property="og:url" content="{SITE}/{aqui}">',
                    f'<meta property="og:image" content="{SITE}/imagens/cartao{fim(idioma)}.png">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
@@ -303,7 +328,8 @@ def pagina(d: Path, nome: str, fixos: dict[str, str], publicar: bool, idioma: st
          "idiomas": outras(nome, base, fim_, idioma), "idioma": dizer("Idioma"), "lingua": LINGUA[idioma], "lista_novidades": novidades(idioma),
          **{f"inicio_{i}": base + CAMINHOS[i]["inicio"] + fim_ for i in CAMINHOS},
          "privacidade_en": base + CAMINHOS["en"]["privacidade"] + fim_, "endereco": endereco, "endereco_curto": endereco.split("//")[1],
-         "tela_clara": arq(f"imagens/tela_clara{fim(idioma)}.webp"), "tela_escura": arq(f"imagens/tela_escura{fim(idioma)}.webp")}
+         "tela_clara": arq(f"imagens/tela_clara{fim(idioma)}.webp"), "tela_escura": arq(f"imagens/tela_escura{fim(idioma)}.webp"),
+         **({n: arq(f"imagens/{n}.webp") for n in telas_guias()} if idioma == "pt" else {})}
     r = dizer((AQUI / "modelo.html").read_text("utf-8"))
     if faltam:
         raise Parar(f"Falta traduzir em site/idiomas/{idioma}.json:\n" + "\n".join(sorted(faltam)))

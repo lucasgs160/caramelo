@@ -1,0 +1,82 @@
+<!--
+titulo: Como reconhecer o texto de um PDF escaneado, grátis (OCR)
+descricao: Passo a passo para buscar, copiar e marcar o texto de um PDF escaneado no Windows, sem internet e sem enviar o arquivo a nenhum site.
+-->
+<header class="guia"><div class="area lados">
+  <div class="pilha">
+    <h1>Por que reconhecer o texto de um PDF escaneado?</h1>
+    <p>Um PDF escaneado guarda uma foto de cada página. Você lê na tela, mas o computador só vê a imagem: a busca não acha nada, e não dá para copiar uma frase.</p>
+    <p>O reconhecimento de texto, também chamado de OCR, lê as letras da foto e guarda o texto por baixo dela. A página continua com a mesma aparência.</p>
+  </div>
+  <div>
+    <h2>Depois disso, dá para</h2>
+    <ul class="linhas">
+      <li>achar uma palavra no documento todo</li>
+      <li>copiar um trecho para outro arquivo</li>
+      <li>marcar, sublinhar e riscar na altura da letra</li>
+      <li>procurar um nome e <a href="{{anonimizar}}">anonimizar todas as vezes</a> em que ele aparece</li>
+    </ul>
+  </div>
+</div></header>
+
+<section class="secao secao--painel guia__exemplo" id="exemplo"><div class="area pilha">
+  <h2>Na página escaneada, a letra é só imagem</h2>
+  <p>As duas folhas abaixo parecem iguais. A diferença aparece quando você tenta usar o texto.</p>
+  <p class="exemplo__convite">Experimente: selecione a linha inteira em cada folha.</p>
+  <div class="exemplo">
+    <div class="exemplo__folha"><h3>Só escaneado</h3><p class="exemplo__linha"><span class="escaneada">Reunião na terça, às 14h</span></p><p class="miudo">Não há letra para selecionar, só a foto.</p></div>
+    <div class="exemplo__folha"><h3>Reconhecido no Caramelo</h3><p class="exemplo__linha"><span class="escaneada escaneada--lida">Reunião na terça, às 14h</span></p><p class="miudo">A linha pode ser copiada, buscada e marcada.</p></div>
+  </div>
+</div></section>
+
+<div class="area texto texto--indice texto--guia">
+<nav class="indice" aria-label="Nesta página"><ul>
+  <li><a href="#passos">Passo a passo</a></li>
+  <li><a href="#vantagens">Por que usar o Caramelo</a></li>
+  <li><a href="#depois">Se a faixa não aparecer</a></li>
+  <li><a href="#limites">O que conferir</a></li>
+  <li><a href="#perguntas">Perguntas</a></li>
+</ul></nav>
+<div class="corpo">
+<section id="passos"><h2>Como reconhecer o texto, passo a passo</h2>
+  <p>O Caramelo é um leitor e editor de PDF gratuito que reconhece o texto no seu computador, sem internet.</p>
+  <ol class="passos passos--guia">
+    <li><h3>Abra o PDF escaneado</h3><p>O Caramelo percebe que as páginas são imagens e mostra uma faixa no alto, com a oferta de reconhecer o texto.</p>
+      <figure class="tela"><picture><source srcset="{{guia_ocr_oferta_escura}}" media="(prefers-color-scheme: dark)"><img src="{{guia_ocr_oferta_clara}}" width="920" height="681" loading="lazy" alt="Uma ata escaneada aberta no Caramelo, com a faixa que oferece Reconhecer o PDF todo, Só esta página ou Agora não"></picture></figure></li>
+    <li><h3>Escolha o que reconhecer</h3><p>Clique em "Reconhecer o PDF todo" ou em "Só esta página". O trabalho começa pela página aberta, e você pode continuar lendo. Se parar no meio, as páginas já lidas ficam prontas.</p></li>
+    <li><h3>Busque, copie e marque</h3><p>Aperte Ctrl+F e digite uma palavra. A busca encontra mesmo se você esquecer o acento. Para copiar ou marcar, arraste sobre o texto, como em qualquer PDF.</p>
+      <figure class="tela"><picture><source srcset="{{guia_ocr_buscar_escura}}" media="(prefers-color-scheme: dark)"><img src="{{guia_ocr_buscar_clara}}" width="920" height="681" loading="lazy" alt="A busca pela palavra reforma mostra 4 resultados na ata, e uma frase está marcada em amarelo"></picture></figure></li>
+    <li><h3>Salve o PDF</h3><p>Aperte Ctrl+S para o texto ficar guardado no arquivo. Assim, a busca também funciona em outros leitores. Se quiser manter o original como estava, use "Salvar como".</p></li>
+  </ol>
+</section>
+<section id="vantagens"><h2>Por que usar o Caramelo?</h2>
+  <div class="colunas">
+    <div><h3>Fica no seu computador</h3><p>O Caramelo usa o reconhecimento que já vem no Windows. Nada é enviado.</p></div>
+    <div><h3>A página não muda</h3><p>O texto fica invisível, por baixo da imagem. O que você vê e imprime continua igual.</p></div>
+    <div><h3>Lê página torta</h3><p>Páginas giradas, deitadas ou um pouco inclinadas também são reconhecidas.</p></div>
+  </div>
+</section>
+<section id="depois"><h2>Se a faixa não aparecer</h2>
+  <p>Ela só aparece quando o documento é escaneado, e some se você clicar em "Agora não". O caminho pelo menu continua lá:</p>
+  <ul><li>Abra o menu Páginas, na barra do alto.</li><li>Clique em "Reconhecer o texto das páginas escaneadas (OCR)".</li></ul>
+</section>
+<section id="limites"><h2>O que conferir</h2>
+  <ul>
+    <li>Números, valores e datas. O reconhecimento erra às vezes, então compare com a imagem antes de copiar.</li>
+    <li>Letras com acento sozinhas, como "É", e sinais como "&lt;". São os que mais se perdem.</li>
+    <li>Páginas com letra apagada ou foto ruim. Quanto pior a imagem, mais erros.</li>
+    <li>O idioma do Windows. Se faltar o português, o app avisa e explica como instalar.</li>
+  </ul>
+</section>
+<section id="perguntas"><h2>Perguntas</h2>
+  <div class="perguntas">
+    <details class="pergunta"><summary>Dá para editar o texto depois de reconhecer?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Não. O Caramelo não muda o texto que já está na página. Você pode copiar o trecho para outro programa, marcar ou escrever por cima.</p></details>
+    <details class="pergunta"><summary>Funciona sem internet?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Sim. O reconhecimento é feito pelo Windows, no seu computador.</p></details>
+    <details class="pergunta"><summary>E se o PDF tiver assinatura digital?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Guardar o texto muda o arquivo e pode invalidar a assinatura. O app avisa antes e oferece trabalhar em uma cópia.</p></details>
+    <details class="pergunta"><summary>Preciso reconhecer tudo de novo quando abrir o PDF?<svg class="icone" aria-hidden="true"><use href="#i-seta_baixo"/></svg></summary><p>Não, se você salvou. O texto fica guardado no arquivo.</p></details>
+  </div>
+  <p><a href="{{guias}}">Ver todos os guias</a></p>
+</section>
+</div></div>
+
+<!--parte guia_fim-->

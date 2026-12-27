@@ -151,13 +151,39 @@ def test_cada_pagina_aponta_para_as_irmas(site):
     """O buscador só aceita a ligação entre idiomas se ela for de mão dupla e incluir a própria página."""
     mapa = (site / "sitemap.xml").read_text("utf-8")
     for nome in (n for n, c in gerar.PAGINAS.items() if c is not None):
-        esperado = {gerar.LINGUA[i]: f"{gerar.SITE}/{c[nome]}" for i, c in gerar.CAMINHOS.items()}
-        esperado["x-default"] = esperado["en"]
-        for i, c in gerar.CAMINHOS.items():
+        existem = {i: c for i, c in gerar.CAMINHOS.items() if nome in c}
+        esperado = {gerar.LINGUA[i]: f"{gerar.SITE}/{c[nome]}" for i, c in existem.items()}
+        if len(existem) > 1:
+            esperado["x-default"] = esperado["en"]
+        for i, c in existem.items():
             t = (site / c[nome] / "index.html").read_text("utf-8")
-            assert dict(re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', t)) == esperado
+            assert dict(re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', t)) == (esperado if len(existem) > 1 else {})
             assert f'<html lang="{gerar.LINGUA[i]}">' in t and f'<link rel="canonical" href="{esperado[gerar.LINGUA[i]]}">' in t and f"<loc>{esperado[gerar.LINGUA[i]]}</loc>" in mapa
             assert re.findall(r'aria-current="true">([^<]+)<', t) == [gerar.NOMES[i]] and "{{" not in t
+
+
+GUIAS = ("anonimizar-pdf", "pdf-escaneado", "juntar-pdf", "marcar-texto-em-pdf", "preencher-formulario-pdf", "espaco-assinatura-gov-br")
+
+
+def test_guias_so_em_portugues(site):
+    """O botão e o guia existem em português; nos outros idiomas, não há caminho para uma página sem tradução."""
+    inicio, guia = ((site / n / "index.html").read_text("utf-8") for n in ("", "anonimizar-pdf"))
+    assert 'href="guias/">Guias passo a passo</a>' in inicio and 'href="anonimizar-pdf/"' in inicio and 'href="../anonimizar-pdf/"' in (site / "guias/index.html").read_text("utf-8")
+    assert 'href="../en/" lang="en"' in guia and "og:locale:alternate" not in guia
+    for i in ("en", "es", "fr"):
+        t = (site / i / "index.html").read_text("utf-8")
+        assert not re.search("|".join(GUIAS) + "|guias/|<!--", t), i
+    lista = (site / "guias/index.html").read_text("utf-8")
+    for g in GUIAS:
+        t = (site / g / "index.html").read_text("utf-8")
+        assert f'href="{g}/"' in inicio and f'href="../{g}/"' in lista and "<!--" not in t, g
+        fotos = re.findall(r'(?:src|srcset)="\.\./(imagens/guia_[^?"]+)', t)
+        assert len(fotos) >= 4 and all((site / f).is_file() for f in fotos), g
+        # a ordem combinada com o dono: motivo, exemplo, passo a passo; o botão de baixar fica só no fim
+        ordem = [t.index(x) for x in ("<h1>Por que ", "guia__exemplo", 'id="passos"', 'id="limites"', 'id="perguntas"', 'id="baixar"')]
+        assert ordem == sorted(ordem), g
+        assert t.count("botao--grande so-computador") == 1, g
+    assert "Joana Exemplo</span>" in guia and 'tarja--vazia" aria-hidden="true"></span>' in guia  # o exemplo: coberto tem o nome; anonimizado, não
 
 
 def test_traducoes_do_site_completas(site):
@@ -215,7 +241,7 @@ def test_aviso_ao_bing(site, tmp_path, monkeypatch):
     k = gerar.CHAVE_INDEXNOW
     monkeypatch.setattr(avisar, "DOCS", site)
     assert avisar.SITE == gerar.SITE and avisar.chave() == k
-    assert len(avisar.todas()) == 20 and all((site / e.removeprefix(gerar.SITE + "/") / "index.html").is_file() for e in avisar.todas())
+    assert len(avisar.todas()) == 27 and all((site / e.removeprefix(gerar.SITE + "/") / "index.html").is_file() for e in avisar.todas())
     mudou = ["docs/index.html", "docs/en/help/index.html", "docs/404.html", "docs/estilo.css", "docs/sitemap.xml"]
     assert avisar.escolher(mudou, k) == [f"{gerar.SITE}/", f"{gerar.SITE}/en/help/"]
     assert avisar.escolher(["docs/estilo.css"], k) == []
