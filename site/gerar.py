@@ -30,6 +30,7 @@ from editor import CODIGO, VERSAO  # noqa: E402
 SITE = "https://pdfcaramelo.com.br"
 DOMINIO_LIGADO = True  # com False, o site é montado para github.io/caramelo, sem CNAME e fora dos buscadores
 EMAIL = "pdfcaramelo@gmail.com"  # o e-mail do projeto, que aparece na ajuda; sem ele, o site não é gerado para publicar
+CHAVE_INDEXNOW = "669790d0e71407ae45fd11863ce80f34"  # pública: prova ao Bing que o aviso de site/avisar.py vem do dono do site
 SISTEMA = RAIZ / "identidade" / "sistema"
 PAGINAS = {"inicio": "", "novidades": "novidades/", "ajuda": "ajuda/", "privacidade": "privacidade/", "assinatura": "assinatura/", "404": None}
 # cada idioma: a pasta do site, o código que o navegador lê, o do cartão de compartilhar e o endereço de cada página
@@ -415,6 +416,7 @@ def gerar(d: Path, publicar: bool):
                 ".nojekyll": ""}
     if publicar and DOMINIO_LIGADO:  # é o que liga o domínio no GitHub Pages
         escrever["CNAME"] = SITE.split("//")[1] + "\n"
+        escrever[f"{CHAVE_INDEXNOW}.txt"] = CHAVE_INDEXNOW
     for n, t in escrever.items():
         (nova / n).write_text(t, "utf-8", newline="\n")
     erros = conferir(nova)

@@ -207,3 +207,35 @@ def test_nao_publica_os_idiomas_antes_do_app(monkeypatch):
     monkeypatch.setattr(gerar, "VERSAO", "1.2.0")
     with pytest.raises(gerar.Parar, match="1.3.0"):
         gerar.versao(True)
+
+
+def test_aviso_ao_bing(site, tmp_path, monkeypatch):
+    """A chave vai para o site e só as páginas que mudaram entram no aviso, depois de chegarem ao ar."""
+    import avisar
+    k = gerar.CHAVE_INDEXNOW
+    monkeypatch.setattr(avisar, "DOCS", site)
+    assert avisar.SITE == gerar.SITE and avisar.chave() == k
+    assert len(avisar.todas()) == 20 and all((site / e.removeprefix(gerar.SITE + "/") / "index.html").is_file() for e in avisar.todas())
+    mudou = ["docs/index.html", "docs/en/help/index.html", "docs/404.html", "docs/estilo.css", "docs/sitemap.xml"]
+    assert avisar.escolher(mudou, k) == [f"{gerar.SITE}/", f"{gerar.SITE}/en/help/"]
+    assert avisar.escolher(["docs/estilo.css"], k) == []
+    assert avisar.escolher([f"docs/{k}.txt"], k) == avisar.todas()
+    assert avisar.mudados("0" * 40) is None and avisar.mudados("HEAD") == []
+
+    ar, enviados = {}, []
+    monkeypatch.setattr(avisar, "baixar", lambda e: ar.get(e, (404, b"")))
+    monkeypatch.setattr(avisar, "ESPERA", 0)
+    monkeypatch.setattr(avisar, "avisar", lambda e, k: enviados.append(e) or (202, ""))
+    monkeypatch.setattr(avisar, "mudados", lambda desde: ["docs/index.html", "docs/ajuda/index.html", "docs/apagada/index.html"])
+    with pytest.raises(SystemExit):  # sem a chave no ar, o Bing recusaria
+        avisar.principal(["x"])
+    assert not enviados
+    ar[f"{gerar.SITE}/{k}.txt"] = 200, k.encode()
+    ar[f"{gerar.SITE}/"] = 200, (site / "index.html").read_bytes()
+    ar[f"{gerar.SITE}/ajuda/"] = 200, b"antiga"
+    with pytest.raises(SystemExit):  # a página atrasada fica de fora, e a execução falha para alguém ver
+        avisar.principal(["x"])
+    assert enviados == [[f"{gerar.SITE}/", f"{gerar.SITE}/apagada/"]]
+    ar[f"{gerar.SITE}/ajuda/"] = 200, (site / "ajuda" / "index.html").read_bytes()
+    avisar.principal(["x"])
+    assert enviados[1] == [f"{gerar.SITE}/", f"{gerar.SITE}/ajuda/", f"{gerar.SITE}/apagada/"]

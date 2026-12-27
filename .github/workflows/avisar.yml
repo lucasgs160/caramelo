@@ -1,0 +1,25 @@
+# Avisa o Bing, pelo IndexNow, das páginas do site que mudaram. Pelo botão desta página, avisa todas.
+name: Avisar o Bing
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["docs/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  avisar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Esperar o site e avisar
+        env:
+          ANTES: ${{ github.event.before }}
+        run: python3 site/avisar.py $ANTES
