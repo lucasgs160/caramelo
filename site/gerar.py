@@ -37,14 +37,21 @@ PAGINAS = {"inicio": "", "novidades": "novidades/", "ajuda": "ajuda/", "privacid
            "guias": "guias/", "anonimizar": "anonimizar-pdf/", "escaneado": "pdf-escaneado/", "juntar": "juntar-pdf/",
            "marcar": "marcar-texto-em-pdf/", "formulario": "preencher-formulario-pdf/", "espaco": "espaco-assinatura-gov-br/", "404": None}
 # cada idioma: a pasta do site, o código que o navegador lê, o do cartão de compartilhar e o endereço de cada página.
-# Uma página pode existir só em alguns: os guias, por enquanto, só em português. O que leva a eles fica entre <!--pt--> e <!--/pt-->
+# Toda página existe em todos, menos a de erro, que o GitHub só aceita uma. O que vale só no Brasil fica entre <!--pt--> e <!--/pt-->,
+# e o que entra no lugar nos outros idiomas, entre <!--outros--> e <!--/outros-->, em português, como as demais frases
 NOMES = {"pt": "Português", "en": "English", "es": "Español", "fr": "Français"}
 LINGUA = {"pt": "pt-BR", "en": "en", "es": "es", "fr": "fr"}
 CARTAO = {"pt": "pt_BR", "en": "en_US", "es": "es_ES", "fr": "fr_FR"}
 CAMINHOS = {"pt": PAGINAS,
-            "en": {"inicio": "en/", "novidades": "en/whats-new/", "ajuda": "en/help/", "privacidade": "en/privacy/", "assinatura": "en/code-signing/"},
-            "es": {"inicio": "es/", "novidades": "es/novedades/", "ajuda": "es/ayuda/", "privacidade": "es/privacidad/", "assinatura": "es/firma/"},
-            "fr": {"inicio": "fr/", "novidades": "fr/nouveautes/", "ajuda": "fr/aide/", "privacidade": "fr/confidentialite/", "assinatura": "fr/signature/"}}
+            "en": {"inicio": "en/", "novidades": "en/whats-new/", "ajuda": "en/help/", "privacidade": "en/privacy/", "assinatura": "en/code-signing/",
+                   "guias": "en/guides/", "anonimizar": "en/redact-pdf/", "escaneado": "en/ocr-scanned-pdf/", "juntar": "en/merge-pdf/",
+                   "marcar": "en/highlight-pdf/", "formulario": "en/fill-pdf-form/", "espaco": "en/pdf-signature-space/"},
+            "es": {"inicio": "es/", "novidades": "es/novedades/", "ajuda": "es/ayuda/", "privacidade": "es/privacidad/", "assinatura": "es/firma/",
+                   "guias": "es/guias/", "anonimizar": "es/anonimizar-pdf/", "escaneado": "es/pdf-escaneado/", "juntar": "es/unir-pdf/",
+                   "marcar": "es/resaltar-texto-en-pdf/", "formulario": "es/rellenar-formulario-pdf/", "espaco": "es/espacio-para-firma-pdf/"},
+            "fr": {"inicio": "fr/", "novidades": "fr/nouveautes/", "ajuda": "fr/aide/", "privacidade": "fr/confidentialite/", "assinatura": "fr/signature/",
+                   "guias": "fr/guides/", "anonimizar": "fr/anonymiser-pdf/", "escaneado": "fr/pdf-numerise/", "juntar": "fr/fusionner-pdf/",
+                   "marcar": "fr/surligner-pdf/", "formulario": "fr/remplir-formulaire-pdf/", "espaco": "fr/espace-de-signature-pdf/"}}
 DESDE = (1, 3, 0)  # antes desta versão, o app só falava português, e o site prometeria o que não existe
 PESO = 300_000  # o máximo que a página inicial pode baixar
 CSP = "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
@@ -181,7 +188,7 @@ def arquivos(d: Path):
             parcial.replace(guardada)
         shutil.copyfile(guardada, d / "imagens" / f"{n}.webp")
     with ThreadPoolExecutor(4) as ao_mesmo_tempo:  # é a parte demorada
-        list(ao_mesmo_tempo.map(converter, [*(f"tela_{t}{fim(i)}" for t in ("clara", "escura") for i in CAMINHOS), *telas_guias()]))
+        list(ao_mesmo_tempo.map(converter, [*(f"tela_{t}{fim(i)}" for t in ("clara", "escura") for i in CAMINHOS), *(n + fim(i) for i in CAMINHOS for n in telas_guias(i))]))
     shutil.copy(RAIZ / "identidade" / "caramelo.svg", d / "icone.svg")
     shutil.copy(RAIZ / "editor" / "icone.ico", d / "favicon.ico")
     app = _qt()
@@ -191,9 +198,17 @@ def arquivos(d: Path):
     del app
 
 
-def telas_guias() -> list[str]:
-    """As fotos dos guias, feitas por telas_guias.py."""
-    return sorted(f.stem for f in (RAIZ / "imagens").glob("guia_*.png"))
+def telas_guias(idioma: str = "pt") -> list[str]:
+    """As fotos dos guias em um idioma, feitas por telas_guias.py, sem o fim do nome."""
+    return sorted(m[1] for f in (RAIZ / "imagens").glob("guia_*.png") if (m := re.fullmatch(rf"(guia_\w+_(?:clara|escura)){fim(idioma)}", f.stem)))
+
+
+def medir(corpo: str, idioma: str) -> str:
+    """A altura e a largura das fotos dos guias: o mesmo aviso muda de tamanho com o idioma."""
+    def uma(m):
+        larg, alt = struct.unpack(">II", (RAIZ / "imagens" / f"{m[2]}{fim(idioma)}.png").read_bytes()[16:24])
+        return f'{m[1]} width="{larg}" height="{alt}"'
+    return re.sub(r'(<img src="\{\{(guia_\w+)\}\}") width="\d+" height="\d+"', uma, corpo)
 
 
 def fim(idioma: str) -> str:
@@ -294,7 +309,11 @@ def pagina(d: Path, nome: str, fixos: dict[str, str], publicar: bool, idioma: st
         corpo = re.sub(r"<!--parte (\w+)-->\n?", lambda m: (AQUI / "partes" / f"{m[1]}.html").read_text("utf-8"), corpo)
     if idioma == "en":  # a página inteira já está em inglês
         corpo = re.sub(r'<section lang="en">.*?</section>\n', "", corpo, flags=re.S)
-    corpo = re.sub(r"<!--/?pt-->", "", corpo) if idioma == "pt" else re.sub(r"<!--pt-->.*?<!--/pt-->", "", corpo, flags=re.S)
+    fica, sai = ("pt", "outros") if idioma == "pt" else ("outros", "pt")
+    corpo = re.sub(rf"<!--/?{fica}-->", "", re.sub(rf"<!--{sai}-->.*?<!--/{sai}-->", "", corpo, flags=re.S))
+    if falta := set(re.findall(r"\{\{(guia_\w+)\}\}", corpo)) - set(telas_guias(idioma)):
+        raise Parar(f"Falta fotografar em {NOMES[idioma]}, com site/telas_guias.py: {', '.join(sorted(falta))}")
+    corpo = medir(corpo, idioma)
     # a página de erro aparece em qualquer endereço, então precisa de caminhos a partir da raiz
     aqui = CAMINHOS[idioma].get(nome)
     base = (raiz() if publicar else "") if nome == "404" else "../" * aqui.count("/")
@@ -329,7 +348,7 @@ def pagina(d: Path, nome: str, fixos: dict[str, str], publicar: bool, idioma: st
          **{f"inicio_{i}": base + CAMINHOS[i]["inicio"] + fim_ for i in CAMINHOS},
          "privacidade_en": base + CAMINHOS["en"]["privacidade"] + fim_, "endereco": endereco, "endereco_curto": endereco.split("//")[1],
          "tela_clara": arq(f"imagens/tela_clara{fim(idioma)}.webp"), "tela_escura": arq(f"imagens/tela_escura{fim(idioma)}.webp"),
-         **({n: arq(f"imagens/{n}.webp") for n in telas_guias()} if idioma == "pt" else {})}
+         **{n: arq(f"imagens/{n}{fim(idioma)}.webp") for n in telas_guias(idioma)}}
     r = dizer((AQUI / "modelo.html").read_text("utf-8"))
     if faltam:
         raise Parar(f"Falta traduzir em site/idiomas/{idioma}.json:\n" + "\n".join(sorted(faltam)))

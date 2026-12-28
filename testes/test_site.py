@@ -162,28 +162,39 @@ def test_cada_pagina_aponta_para_as_irmas(site):
             assert re.findall(r'aria-current="true">([^<]+)<', t) == [gerar.NOMES[i]] and "{{" not in t
 
 
-GUIAS = ("anonimizar-pdf", "pdf-escaneado", "juntar-pdf", "marcar-texto-em-pdf", "preencher-formulario-pdf", "espaco-assinatura-gov-br")
+GUIAS = ("anonimizar", "escaneado", "juntar", "marcar", "formulario", "espaco")
 
 
-def test_guias_so_em_portugues(site):
-    """O botão e o guia existem em português; nos outros idiomas, não há caminho para uma página sem tradução."""
-    inicio, guia = ((site / n / "index.html").read_text("utf-8") for n in ("", "anonimizar-pdf"))
-    assert 'href="guias/">Guias passo a passo</a>' in inicio and 'href="anonimizar-pdf/"' in inicio and 'href="../anonimizar-pdf/"' in (site / "guias/index.html").read_text("utf-8")
-    assert 'href="../en/" lang="en"' in guia and "og:locale:alternate" not in guia
-    for i in ("en", "es", "fr"):
-        t = (site / i / "index.html").read_text("utf-8")
-        assert not re.search("|".join(GUIAS) + "|guias/|<!--", t), i
-    lista = (site / "guias/index.html").read_text("utf-8")
+@pytest.mark.parametrize("i", ("pt", "en", "es", "fr"))
+def test_guias_em_todos_os_idiomas(site, i):
+    """Cada guia existe no idioma, é alcançado pela página inicial e pela lista, e mostra o app naquele idioma."""
+    c = gerar.CAMINHOS[i]
+    ler = lambda nome: (site / c[nome] / "index.html").read_text("utf-8")  # noqa: E731
+    leva = lambda de, para: (site / c[para]).resolve() in {(site / c[de] / h).resolve() for h in re.findall(r'href="([^"#?:]*)"', ler(de))}  # noqa: E731
+    assert leva("inicio", "guias")
     for g in GUIAS:
-        t = (site / g / "index.html").read_text("utf-8")
-        assert f'href="{g}/"' in inicio and f'href="../{g}/"' in lista and "<!--" not in t, g
-        fotos = re.findall(r'(?:src|srcset)="\.\./(imagens/guia_[^?"]+)', t)
+        t = ler(g)
+        assert leva("inicio", g) and leva("guias", g) and "<!--" not in t, g
+        fotos = re.findall(r'(?:src|srcset)="(?:\.\./)+(imagens/guia_[^?"]+)', t)
         assert len(fotos) >= 4 and all((site / f).is_file() for f in fotos), g
+        assert all(f.endswith(("clara.webp", "escura.webp") if i == "pt" else f"_{i}.webp") for f in fotos), (g, fotos)
         # a ordem combinada com o dono: motivo, exemplo, passo a passo; o botão de baixar fica só no fim
-        ordem = [t.index(x) for x in ("<h1>Por que ", "guia__exemplo", 'id="passos"', 'id="limites"', 'id="perguntas"', 'id="baixar"')]
+        ordem = [t.index(x) for x in ("<h1>", "guia__exemplo", 'id="passos"', 'id="limites"', 'id="perguntas"', 'id="baixar"')]
         assert ordem == sorted(ordem), g
         assert t.count("botao--grande so-computador") == 1, g
-    assert "Joana Exemplo</span>" in guia and 'tarja--vazia" aria-hidden="true"></span>' in guia  # o exemplo: coberto tem o nome; anonimizado, não
+    exemplo = {"pt": "Joana Exemplo", "en": "Jane Sample", "es": "Juana Ejemplo", "fr": "Jeanne Exemple"}[i]
+    assert f"{exemplo}</span>" in ler("anonimizar") and 'tarja--vazia" aria-hidden="true"></span>' in ler("anonimizar")  # coberto tem o nome; anonimizado, não
+
+
+@pytest.mark.parametrize("i", ("pt", "en", "es", "fr"))
+def test_lista_de_idiomas_fica_na_mesma_pagina(site, i):
+    """Trocar o idioma leva à mesma página no outro idioma, em todas as páginas."""
+    caminhos = {o: {n: c for n, c in p.items() if n != "404"} for o, p in gerar.CAMINHOS.items()}  # a de erro é uma só, com os quatro idiomas
+    assert all(set(p) == set(caminhos["pt"]) for p in caminhos.values())
+    for nome, c in caminhos[i].items():
+        lista = re.search(r'<details class="idiomas">.*?</details>', (site / c / "index.html").read_text("utf-8"), re.S)[0]
+        destinos = {(site / c / h).resolve() for h in re.findall(r'href="([^"]*)"', lista)}
+        assert {(site / caminhos[o][nome]).resolve() for o in caminhos if o != i} <= destinos, nome
 
 
 def test_traducoes_do_site_completas(site):
@@ -241,7 +252,7 @@ def test_aviso_ao_bing(site, tmp_path, monkeypatch):
     k = gerar.CHAVE_INDEXNOW
     monkeypatch.setattr(avisar, "DOCS", site)
     assert avisar.SITE == gerar.SITE and avisar.chave() == k
-    assert len(avisar.todas()) == 27 and all((site / e.removeprefix(gerar.SITE + "/") / "index.html").is_file() for e in avisar.todas())
+    assert len(avisar.todas()) == 48 and all((site / e.removeprefix(gerar.SITE + "/") / "index.html").is_file() for e in avisar.todas())
     mudou = ["docs/index.html", "docs/en/help/index.html", "docs/404.html", "docs/estilo.css", "docs/sitemap.xml"]
     assert avisar.escolher(mudou, k) == [f"{gerar.SITE}/", f"{gerar.SITE}/en/help/"]
     assert avisar.escolher(["docs/estilo.css"], k) == []

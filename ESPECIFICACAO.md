@@ -155,6 +155,7 @@ Substitui a assinatura dentro do app. Não há certificado digital nem imagem de
 - O reconhecimento de texto prefere o idioma do app e avisa quando o Windows não o tem.
 - As novidades de cada versão são escritas também em `novidades/`, e vão assinadas no aviso de atualização.
 - O site só pode ser publicado com os idiomas a partir da versão 1.3.0, a primeira do app que os tem. `site/gerar.py` confere.
+- No site, a lista de idiomas no alto leva à mesma página no idioma escolhido, inclusive nos guias (pedido em 27/12/2026). A de erro é uma só, com os quatro idiomas. Falta de tradução impede gerar o site.
 
 ## 8. Fora do projeto
 

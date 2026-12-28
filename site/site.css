@@ -127,7 +127,7 @@
 /* A linha tarjada que a pessoa pode selecionar: na primeira folha, a seleção mostra o nome escondido */
 .exemplo__convite { font-weight: 700; margin-top: var(--esp-5); }
 .exemplo { display: grid; gap: var(--esp-5); margin-top: var(--esp-4); }
-@media (min-width: 48rem) { .exemplo { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 52rem) { .exemplo { grid-template-columns: 1fr 1fr; } }
 .exemplo__folha { background: var(--cor-pagina); border: var(--traco) solid var(--cor-borda); padding: clamp(var(--esp-4), 4vw, var(--esp-6)); }
 .exemplo__linha { white-space: nowrap; font-size: clamp(1.25rem, 1.05rem + 1vw, 1.75rem); margin-block: var(--esp-4); }
 .tarja { background: var(--nariz); color: var(--nariz); padding-inline: .15em; forced-color-adjust: none; }

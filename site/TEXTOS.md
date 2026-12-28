@@ -279,7 +279,7 @@ Caramelo releases are not code signed yet. We plan to apply to SignPath Foundati
 
 ---
 
-## Guias · `/guias/` (só em português)
+## Guias · `/guias/`
 
 *Aprovado e publicado em 27/12/2026. Na página inicial, o botão **[ Guias passo a passo ]** fica ao lado de baixar, e a Anonimização ganha a ligação "Ver o passo a passo".*
 
@@ -818,6 +818,14 @@ Este arquivo é a fonte, em português. As traduções ficam em `site/idiomas/en
 Quando uma frase muda aqui e na página, `gerar.py` para e diz quais faltam traduzir.
 
 O que muda além da língua: fora do português não se fala em gov.br nem em CPF, e os nomes dos botões do Windows são os de cada idioma.
+
+Os guias existem nos quatro idiomas, com fotos do app em cada um (`site/telas_guias.py`). Fora do português:
+
+- o guia do gov.br vira "espaço para assinatura", sem o portal e sem o CPF;
+- a LGPD dá lugar ao GDPR/RGPD;
+- as fotos têm nomes e documentos de exemplo do idioma.
+
+Na página, `<!--pt-->…<!--/pt-->` marca o que só sai em português, e `<!--outros-->…<!--/outros-->`, o que só sai nos outros. O segundo também é escrito em português, porque é a chave da tradução.
 
 ### Decidido em 25/12/2026
 
