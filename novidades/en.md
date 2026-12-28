@@ -1,5 +1,15 @@
 # What's new
 
+## 1.3.1
+
+- “Images to PDF” puts photos and other images into one PDF, one per page. You can reorder, rotate and remove them before creating it. The images lose no quality, and the location, date and camera data in the photos is left out.
+- The “Convert” button, on the start screen, has both “Images to PDF” and “PDF to images”. They are also in the dog menu.
+- “Export pages as images” is now called “PDF to images”, and the PDF no longer needs to be open.
+- When you redact a name that appears many times in the text, the page almost always stays as text instead of becoming an image.
+- A redacted page is no longer mistaken for a scanned page.
+- In the image editor, the name of the brightness slider is no longer cut off in English.
+- In the side panel, the tab names are no longer cut off in French and Spanish.
+
 ## 1.3.0
 
 - Caramelo now also works in English, Spanish and French. To switch, click the dog and choose “Language”. If you already use it, it stays in Portuguese.

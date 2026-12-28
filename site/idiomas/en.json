@@ -269,7 +269,7 @@
 "Comentários, campos de formulário e links em que ela toca.": "Comments, form fields and links it touches.",
 "O texto invisível que os PDFs escaneados guardam junto da imagem, no mesmo trecho.": "The invisible text that scanned PDFs keep along with the image, in the same area.",
 "Autor, título e outros dados do arquivo, se você deixar a opção ligada.": "Author, title and other file data, if you leave the option on.",
-"Em alguns PDFs, a página com tarja vira uma imagem, e o Caramelo pode oferecer reconhecer o texto de novo.": "In some PDFs, the redacted page becomes an image, and Caramelo may offer to recognize the text again.",
+"Em alguns PDFs, a página com tarja vira uma imagem. Mesmo assim, dá para buscar e copiar o texto que não foi apagado.": "In some PDFs, the redacted page becomes an image. Even so, you can search and copy the text that was not erased.",
 "O Caramelo não reconhece sozinho o que é dado pessoal. Quem escolhe o que marcar é você.": "Caramelo does not detect personal data on its own. You choose what to mark.",
 "Os anexos do PDF ficam como estão. Se houver algum, o app avisa ao salvar.": "PDF attachments stay as they are. If there are any, the app tells you when you save.",
 "Em páginas escaneadas, a busca pode perder um nome que o reconhecimento leu errado. Olhe essas páginas uma a uma.": "On scanned pages, the search may miss a name that was recognized wrong. Look at those pages one by one.",

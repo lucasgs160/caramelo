@@ -120,6 +120,21 @@ class Aba(QObject):
             raise
 
     @classmethod
+    def montada(cls, pasta: Path, nome: str) -> "Aba":
+        """Um PDF que o app acabou de criar, em base.pdf, dentro de `pasta`. Ainda não está salvo em outro lugar."""
+        a = cls(pasta)
+        try:
+            a.nome = nome
+            a.hist = Historico(Estado(tuple(a.acervo.abrir("base")), {}), salvo=False)
+            a._intacto = a.hist.atual
+            a.persistir()
+            return a
+        except BaseException:
+            a.acervo.fechar()
+            shutil.rmtree(pasta, ignore_errors=True)
+            raise
+
+    @classmethod
     def restaurar(cls, pasta: Path, senhas=None) -> "Aba":
         """`senhas`: {PDF da aba: senha}, ou só a do principal. Cada PDF protegido pede a sua."""
         senhas = senhas if isinstance(senhas, dict) else {"base": senhas} if senhas else {}

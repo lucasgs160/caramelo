@@ -373,7 +373,7 @@ O código é aberto, e qualquer pessoa pode verificar como isso é feito.
 - O texto invisível que os PDFs escaneados guardam junto da imagem, no mesmo trecho.
 - Autor, título e outros dados do arquivo, se você deixar a opção ligada.
 
-Em alguns PDFs, a página com tarja vira uma imagem, e o Caramelo pode oferecer reconhecer o texto de novo.
+Em alguns PDFs, a página com tarja vira uma imagem. Mesmo assim, dá para buscar e copiar o texto que não foi apagado.
 
 ## O que depende de você
 

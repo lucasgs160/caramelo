@@ -8,6 +8,7 @@ AppId={{8C1F6A52-3D0B-4E57-9A7C-CA2A3E10F0DF}
 AppName=Caramelo
 AppVersion={#Versao}
 AppVerName=Caramelo {#Versao}
+AppPublisher=Lucas Galvão Santos
 VersionInfoVersion={#Versao}
 DefaultDirName={autopf}\Caramelo
 DisableProgramGroupPage=yes

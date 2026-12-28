@@ -20,6 +20,7 @@ A free, open-source PDF reader and editor for Windows. It is a desktop app, made
 - **Redact:** removes the content from the saved file instead of just covering it.
 - **Images:** crop, remove the background and isolate an object.
 - **Languages:** English, Spanish, French and Portuguese. It follows your Windows language, and you can change it in the Caramelo menu.
+- **Convert:** images to PDF and PDF to images.
 - **And more:** passwords, compression, page numbers, watermarks and printing with a preview.
 
 Caramelo does not change text that already exists in a PDF, and it does not create digital signatures: it adds a space for signing. The ready-made formats for form fields, such as dates and currency, follow Brazilian conventions for now.

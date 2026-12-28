@@ -257,9 +257,10 @@ def _tirar_texto(p, rs):
     if not _andou(ficam, _marcos(p)):
         return _tirar_camadas(p, rs, ficam)
     p = _voltar(p, foto)
-    p = _redigir(p, [pymupdf.Rect(-9, -9, -8, -8)])  # só reescreve o conteúdo no formato que será comparado
     for alvos, segue in trechos:
         if segue:
+            # só reescreve o conteúdo no formato que será comparado: o número que `_corrigir` pôs no trecho anterior também muda
+            p = _redigir(p, [pymupdf.Rect(-9, -9, -8, -8)])
             antes, velho = _sem(_marcos(p), alvos), set(_fluxos(p).values())
             p = _redigir(p, alvos)
             p = _corrigir(p, antes, velho)
@@ -288,41 +289,49 @@ _RECUO = re.compile(rb"[)>]\s*(-?\d*\.?\d+)")
 
 def _corrigir(p, antes, velho):
     """Acerta o recuo que ficou no lugar do trecho apagado, medindo onde as letras foram parar."""
-    d = p.parent
     fora = _andou(antes, _marcos(p))
     if not fora:
         return p
-    s0, tam = fora
     for ch, b in _fluxos(p).items():
         if b in velho:
             continue
-        ini = max(len(os.path.commonprefix([b, v])) for v in velho)
-        m = _RECUO.search(b, max(0, ini - 24))
-        while m and m.end() < ini:
-            m = _RECUO.search(b, m.end())
-        if not m:
-            continue
-
-        def por(n):
-            novo = b[:m.start(1)] + b"%.4f" % n + b[m.end(1):]
-            if ch:
-                d.update_stream(ch, novo)
-            else:
-                _conteudo(p, novo)
-            q = d[p.number]
-            f = _andou(antes, _marcos(q))
-            return q, f[0] if f else 0.0
-        n0 = float(m.group(1))
-        passo = s0 * 1000 / tam
-        for _ in range(3):
-            q, resto = por(n0 + passo)
-            if not resto:
+        perto = max(velho, key=lambda v: len(os.path.commonprefix([b, v])))
+        ini = len(os.path.commonprefix([b, perto]))
+        recuos, eram = list(_RECUO.finditer(b)), [m[1] for m in _RECUO.finditer(perto)]
+        # o recuo novo é o primeiro que não havia; se não for ele, o primeiro depois de onde o conteúdo mudou
+        novo = next((m for m, n in zip(recuos, [*eram, None]) if m[1] != n), None)
+        depois = next((m for m in recuos if m.end() >= ini), None)
+        for m in [novo] * (novo is not None) + [depois] * (depois is not None and depois is not novo):
+            q = _acertar(p, ch, b, m, antes, fora)
+            if q:
                 return q
-            if abs(s0 - resto) < 1e-6:
-                break
-            passo *= s0 / (s0 - resto)
-        por(n0)
     raise _Deslocou
+
+
+def _acertar(p, ch, b, m, antes, fora):
+    """Troca o recuo `m` até as letras voltarem ao lugar. Devolve a página ou, se não for ele, None, com tudo como estava."""
+    d, (s0, tam) = p.parent, fora
+
+    def por(n):
+        novo = b[:m.start(1)] + b"%.4f" % n + b[m.end(1):]
+        if ch:
+            d.update_stream(ch, novo)
+        else:
+            _conteudo(p, novo)
+        q = d[p.number]
+        f = _andou(antes, _marcos(q))
+        return q, f[0] if f else 0.0
+    n0 = float(m.group(1))
+    passo = s0 * 1000 / tam
+    for _ in range(3):
+        q, resto = por(n0 + passo)
+        if not resto:
+            return q
+        if abs(s0 - resto) < 1e-6:
+            break
+        passo *= s0 / (s0 - resto)
+    por(n0)
+    return None
 
 
 # ---------------------------------------------------------------- página
@@ -566,8 +575,8 @@ def _palavras(p, rs):
 
 def _virar_imagem(d, p, rs):
     """Troca a página por uma foto dela mesma, com as tarjas pintadas e o texto restante pesquisável."""
-    from . import ocr
-    linhas = _palavras(p, rs)
+    from . import ocr, pdfio
+    linhas, faltava_ler = _palavras(p, rs), pdfio.so_imagem(p)
     fotos = [i["width"] / max(1, i["bbox"][2] - i["bbox"][0]) * 72 for i in p.get_image_info()
              if (i["bbox"][2] - i["bbox"][0]) > p.rect.width * .3]
     dpi = round(min(400, max([220, *fotos])))  # uma digitalização boa não perde qualidade
@@ -588,6 +597,8 @@ def _virar_imagem(d, p, rs):
         x = pymupdf.TOOLS._insert_contents(p, b" ", True)
         glifo = lambda ch: "%04x" % (f.has_glyph(ord(ch)) or f.has_glyph(63))
         d.update_stream(x, ocr.fluxo(linhas, glifo, "CarameloAnon", tuple(~p.transformation_matrix)), compress=True)
+        if not faltava_ler:  # todo o texto está aí. Se já era uma digitalização sem leitura, a busca ainda precisa avisar
+            d.xref_set_key(p.xref, pdfio.FONTE_OCR, "true")
     p.insert_image(area, stream=jpg, keep_proportion=False)
     return d[p.number]
 

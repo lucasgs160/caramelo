@@ -235,7 +235,7 @@ class Painel(QWidget):
         self.vista = vista
         self.setObjectName("lateral")
         self.setAttribute(Qt.WA_StyledBackground)
-        self.setMinimumWidth(170)
+        # sem largura mínima fixa: ela passa a ser a dos nomes das abas, que muda com o idioma
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 6, 0, 0)
         v.setSpacing(4)

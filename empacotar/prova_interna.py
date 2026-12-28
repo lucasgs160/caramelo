@@ -29,7 +29,7 @@ def provar(pasta) -> int:
             assert time.time() - t < seg, "demorou demais"
             app.processEvents()
             time.sleep(.01)
-    from editor import VERSAO, atualizar, dialogos, imagem, impressao, local, ocr, pecas, recorte, tema
+    from editor import VERSAO, atualizar, dialogos, imagem, imagens_pdf, impressao, local, ocr, pecas, recorte, tema
     from editor.baixar import DialogoModelo
     from editor.janela import Janela
     from editor.sessao import Aba, Sessao
@@ -92,6 +92,21 @@ def provar(pasta) -> int:
     @item("imprimir")
     def _():
         dl = impressao.DialogoImpressao(j.aba, 0, j)
+        dl.show()
+        app.processEvents()
+        dl.reject()
+
+    @item("imagens para PDF")
+    def _():
+        im, arqs = QImage(120, 80, QImage.Format_RGB32), [pasta / f"foto.{x}" for x in ("jpg", "png", "webp", "tif", "bmp", "gif.png")]
+        im.fill(QColor("#3366cc"))
+        for a in arqs:
+            assert im.save(str(a)), a
+        fora = imagens_pdf.criar_pdf([imagens_pdf.ler_foto(str(a)) for a in arqs], pasta / "fotos.pdf")
+        assert not fora, fora
+        with pymupdf.open(pasta / "fotos.pdf") as feito:
+            assert len(feito) == len(arqs) and all(x.get_pixmap().pixel(9, 9)[2] > 180 for x in feito)
+        dl = imagens_pdf.DialogoImagens([str(a) for a in arqs], pasta / "abas-fotos", j)
         dl.show()
         app.processEvents()
         dl.reject()

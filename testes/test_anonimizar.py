@@ -62,6 +62,40 @@ def test_assinatura_em_curvas_vira_imagem(app, tmp_path):
     sh.finish(width=1); sh.commit(); s = salvar(tmp_path, d, [anon(1, 130, 260, 50, 80)]); p = pymupdf.open(s)[0]
     assert not any(i[0] == "c" for g in p.get_drawings() for i in g["items"]) and "texto que fica" in p.get_text()
 
+def test_nome_repetido_no_meio_de_paragrafos(app, tmp_path):
+    """Cada trecho apagado no meio de uma linha é corrigido, e não só o primeiro: a página continua sendo texto."""
+    d = pymupdf.open(); d.new_page(); p = d[0]; p.insert_text((83, 130), "Paciente: " + S, fontsize=13)
+    for y, t in ((196, f"Declaramos que {S} esteve nesta clínica na manhã de segunda-feira, das 8h às 10h."), (262, f"A pedido de {S}, este documento não informa o motivo."), (328, f"Se {S} precisar, a via de {S} fica na recepção.")):
+        assert p.insert_textbox((83, y, 512, y + 60), t, fontsize=13, lineheight=1.5) >= 0
+    qs = p.search_for(S); assert len(qs) == 5; antes = lugares(p)
+    fora = lambda x, y: any(q.x0 - .5 <= x < q.x1 - .5 and q.y0 < y < q.y1 for q in qs)
+    s = salvar(tmp_path, d, [anon(i, q.x0 - .5, q.y0 + 2, q.width + 1, q.height - 4) for i, q in enumerate(qs)]); assert not tem(s); d = pymupdf.open(s)
+    esperado = [c for c in antes if not fora(*c[1:])]; veio = lugares(d[0]); assert not d[0].get_images() and [c[0] for c in veio] == [c[0] for c in esperado]
+    assert all(abs(a[1] - b[1]) < .3 and abs(a[2] - b[2]) < .3 for a, b in zip(veio, esperado)); d.close()
+
+def _curvas(p):
+    sh = p.new_shape()
+    for k in range(6): sh.draw_bezier((100 + 20 * k, 300), (105 + 20 * k, 250), (115 + 20 * k, 350), (120 + 20 * k, 300))
+    sh.finish(width=1); sh.commit()
+
+def test_pagina_que_virou_imagem_nao_e_escaneada(app, tmp_path):
+    """O texto que sobrou foi gravado junto: não se oferece reconhecer, e a busca não diz que a página ficou de fora."""
+    d = pymupdf.open(); d.new_page(); d[0].insert_text((60, 100), "texto que fica", fontsize=12); _curvas(d[0])
+    s = salvar(tmp_path, d, [anon(1, 130, 260, 50, 80)]); r = tmp_path / "de_novo"; r.mkdir()
+    for vez in range(2):  # ao reabrir e depois de salvar outra vez
+        a = Aba.nova(r, s); pag, A_ = a.estado.pags[0], a.acervo
+        assert pymupdf.open(s)[0].get_images() and A_.buscar(pag, "texto que fica") and not A_.falta_ler(pag) and not A_.documento_escaneado(a.estado.pags), vez
+        s = tmp_path / f"s{vez}.pdf"; a.salvar(s); a.fechar(True)
+
+def test_escaneada_que_virou_imagem_continua_escaneada(app, tmp_path):
+    """Sem reconhecimento, a página tem palavras que a busca não vê: o aviso precisa continuar, mesmo com um cabeçalho em texto."""
+    f = io.BytesIO(); Image.effect_noise((600, 800), 40).convert("RGB").save(f, "JPEG")
+    for i, cabecalho in enumerate(("", "Folha 1")):
+        d = pymupdf.open(); d.new_page(width=600, height=800); d[0].insert_image(d[0].rect, stream=f.getvalue()); _curvas(d[0])
+        if cabecalho: d[0].insert_text((60, 40), cabecalho, fontsize=12)
+        s = salvar(tmp_path, d, [anon(1, 130, 260, 50, 80)]); r = tmp_path / f"r{i}"; r.mkdir(); a = Aba.nova(r, s)
+        assert cabecalho in pymupdf.open(s)[0].get_text() and a.acervo.falta_ler(a.estado.pags[0]); a.fechar(True)
+
 def test_pagina_girada_e_dados_mantidos(app, tmp_path, pdf):
     d = pymupdf.open(pdf); d.set_metadata({"author": "Autora"}); s = salvar(tmp_path, d, [anon(1, 95, 183, 60, 22)], pag=1, dados=False); d = pymupdf.open(s)
     assert d[1].rotation == 90 and "Texto" not in d[1].get_text() and "da pagina 2" in d[1].get_text() and "Texto" in d[0].get_text() and d.metadata["author"] == "Autora"

@@ -61,8 +61,12 @@ def sem_dados(b: bytes) -> bytes:
                     break
                 fim += 2
         corpo = b[i + 4:fim]
-        if not (0xE0 <= m <= 0xEF or m == 0xFE) or m == 0xEE or m == 0xE0 and corpo.startswith(b"JFIF") or m == 0xE2 and corpo.startswith(b"ICC_PROFILE"):
+        if not (0xE0 <= m <= 0xEF or m == 0xFE) or m == 0xE2 and corpo.startswith(b"ICC_PROFILE"):
             saida.append(b[i:fim])
+        elif m == 0xE0 and corpo.startswith(b"JFIF") and len(corpo) >= 12:  # sem a miniatura, que pode mostrar a foto antes de um recorte
+            saida.append(b"\xff\xe0\x00\x10" + corpo[:12] + b"\0\0")
+        elif m == 0xEE and corpo.startswith(b"Adobe") and len(corpo) >= 12:  # como as cores foram guardadas
+            saida.append(b"\xff\xee\x00\x0e" + corpo[:12])
         i = fim
     if b[i:i + 2] == b"\xff\xd9":
         return b"".join(saida) + b"\xff\xd9"
@@ -681,7 +685,9 @@ class EditorImagem(QDialog):
     def _regua(self, v, nome, a, b, val, fn):
         h = QHBoxLayout()
         r = QLabel(nome)
-        r.setFixedWidth(62)
+        r.ensurePolished()
+        nomes = (tr("Tamanho"), tr("Brilho"), tr("Contraste"))  # a mesma largura para as três réguas ficarem alinhadas
+        r.setFixedWidth(max(62, *(r.fontMetrics().horizontalAdvance(x) + 2 for x in nomes)))
         s = QSlider(Qt.Horizontal)
         s.setRange(a, b)
         s.setValue(val)

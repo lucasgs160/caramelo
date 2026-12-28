@@ -1,5 +1,15 @@
 # Novedades
 
+## 1.3.1
+
+- «Imágenes a PDF» reúne fotos y otras imágenes en un PDF, una por página. Se puede cambiar el orden, girar y quitar antes de crearlo. Las imágenes no pierden calidad, y los datos de lugar, fecha y cámara de las fotos quedan fuera.
+- El botón «Convertir», en la pantalla inicial, reúne «Imágenes a PDF» y «PDF a imágenes». Los dos están también en el menú del perro.
+- «Exportar páginas como imagen» ahora se llama «PDF a imágenes», y el PDF ya no necesita estar abierto.
+- Al anonimizar un nombre que se repite en el texto, la página casi siempre sigue siendo texto, en vez de convertirse en imagen.
+- Una página anonimizada ya no se confunde con una página escaneada.
+- En el editor de imágenes, el nombre del control de brillo ya no aparece cortado en inglés.
+- En el panel lateral, los nombres de las pestañas ya no aparecen cortados en francés y español.
+
 ## 1.3.0
 
 - Caramelo ahora también funciona en inglés, español y francés. Para cambiar, haz clic en el perro y elige «Idioma». Si ya lo usas, sigue en portugués.

@@ -93,7 +93,7 @@ _I = {
     "campo_botao": "M6 7.500h12a2.500 2.500 0 0 1 2.500 2.500v4a2.500 2.500 0 0 1-2.500 2.500H6A2.500 2.500 0 0 1 3.500 14v-4A2.500 2.500 0 0 1 6 7.500zM8.500 12h7",
     "campo_assina": "M3 19.500h18M4 15.500c3-1 6.500-10 9-10s-3 10-.5 10 3-3.500 4.500-3.500.5 3 3.500 2.500",
     "reticencias": "M5 12h.01M12 12h.01M19 12h.01", "tela_cheia": "M4 9V4.500h5M20 9V4.500h-5M4 15v4.500h5M20 15v4.500h-5",
-    "anterior": "M6 14.500l6-6 6 6", "proximo": "M6 9.500l6 6 6-6", "copiar": "M9 8.500h10.500V20H9zM15 8.500V4.500H4.500V16H9",
+    "anterior": "M6 14.500l6-6 6 6", "proximo": "M6 9.500l6 6 6-6", "antes": "M14.500 6l-6 6 6 6", "depois": "M9.500 6l6 6-6 6", "copiar": "M9 8.500h10.500V20H9zM15 8.500V4.500H4.500V16H9",
 }
 
 
@@ -259,9 +259,11 @@ QPushButton {{ background: {campo}; border: 1px solid {borda}; border-radius: 6p
 QPushButton:hover {{ background: {passa}; }}
 QPushButton:focus {{ border-color: {foco}; }}
 QPushButton:disabled {{ color: {apagado}; background: {painel}; }}
+QPushButton::menu-indicator {{ image: none; width: 0; }}
 QPushButton:checked {{ background: {ativo}; border-color: {ativo}; }}
 QPushButton#principal, QDialogButtonBox QPushButton:default {{ background: {realce}; color: {sobre}; border-color: {realce}; }}
 QPushButton#principal {{ font-weight: 700; }}
+QPushButton#principal:focus {{ border-color: {foco}; }}
 QPushButton#principal:disabled, QDialogButtonBox QPushButton:default:disabled {{ background: {painel}; color: {apagado}; border-color: {borda}; }}
 QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QComboBox, QFontComboBox {{
   background: {campo}; border: 1px solid {contorno}; border-radius: 6px; padding: 4px 6px; color: {texto};

@@ -31,7 +31,7 @@ As cópias de trabalho ficam no computador, com o conteúdo dos documentos. Fech
 - A lista da busca mostra o trecho em volta de cada resultado.
 - Tela cheia (F11): só a página e as opções da ferramenta. Esc ou F11 sai.
 - A janela cabe em metade de uma tela de 1366 pontos; o que não cabe na barra vai para o menu "mais".
-- A barra de ferramentas tem 39 pontos de altura e a de opções, 30. O painel lateral começa recolhido em cada abertura; F4 ou o primeiro botão da barra o mostra.
+- A barra de ferramentas tem 39 pontos de altura e a de opções, 30. O painel lateral começa recolhido em cada abertura; F4 ou o primeiro botão da barra o mostra. A menor largura dele é a que mostra inteiros os nomes das três abas, em qualquer idioma.
 - As edições são gravadas separadas do PDF, para não regravar o livro inteiro a cada mudança.
 - O OCR pode ser feito por intervalo de páginas, com pausa e retomada.
 - Teste obrigatório da versão 1: abrir, rolar, buscar, marcar e salvar em um livro com mais de 1.000 páginas.
@@ -121,7 +121,7 @@ Substitui a assinatura dentro do app. Não há certificado digital nem imagem de
 - Até salvar, a marcação é translúcida e pode ser desfeita. Ao salvar, o app explica o que vai sumir, sugere uma cópia e avisa onde o mesmo texto ainda aparece.
 - São apagados: letras, pixels, desenhos, comentários, campos e links sob a área; texto oculto e alternativo; títulos do sumário com o trecho apagado; versões antigas de imagens; e, se a pessoa quiser, autor, título e outros dados.
 - Depois de salvar, a cópia de trabalho e o desfazer também são substituídos.
-- Se um desenho em curvas ou o texto não puder ser apagado só em parte, a página vira imagem, com o texto restante pesquisável.
+- Se um desenho em curvas ou o texto não puder ser apagado só em parte, a página vira imagem, com o texto restante pesquisável. Desde a 1.3.1, isso é raro ao apagar um nome repetido, e o app não trata mais essa página como escaneada. PDFs salvos assim até a 1.3.0 continuam com a oferta de reconhecer o texto.
 - O app relê as páginas antes de gravar. Se sobrar texto sob uma área, o salvamento é cancelado.
 - Limites: anexos do PDF não são alterados, e o app não reconhece sozinho o que é dado pessoal.
 
@@ -142,7 +142,15 @@ Substitui a assinatura dentro do app. Não há certificado digital nem imagem de
 - Compactar (pronto): gera uma cópia em três níveis e mostra o ganho antes de salvar.
 - Senha para abrir (pronta): AES de 256 bits. Protege, troca ou retira, no próprio arquivo ou em uma cópia.
 - Numerar páginas e marca-d'água (prontas): acompanham páginas inseridas, movidas ou excluídas e continuam editáveis ao reabrir. Em páginas extraídas, viram texto fixo.
-- Exportar páginas como imagem.
+- **Converter** (pronto): o botão da tela inicial reúne as duas conversões, que também estão no menu do Caramelo.
+  - **PDF para imagens:** PNG ou JPG, de todas as páginas, da atual ou de um intervalo. Sem PDF aberto, o app pede o arquivo e não abre uma aba para ele.
+  - **Imagens para PDF:** uma imagem por página, com miniaturas para mudar a ordem, girar e retirar. O PDF abre em uma aba nova, ainda não salvo.
+    - Tamanho "Igual ao da imagem": a página tem a proporção exata da imagem, sem margem. O lado maior vai até 29,7 cm; a imagem de scanner, que informa a resolução, mantém o tamanho real. As resoluções de captura de tela (96, 144, 192, 216 e 288 pontos por polegada) e as acima de 9600, de microscópio, não contam.
+    - A4, Carta (21,6 × 27,9 cm) e Ofício (21,6 × 35,6 cm): em pé ou deitada conforme a imagem, com margem de 1 cm, que pode ser trocada.
+    - O JPEG entra como está, sem perder qualidade, só sem local, data, câmera e outros dados. As outras imagens entram sem perda. O fundo transparente fica branco.
+    - Um TIFF com várias páginas vira várias páginas; se o arquivo estiver cortado, o aviso diz que faltaram. De uma imagem animada, entra só o primeiro quadro.
+    - Uma imagem que não abre não impede as outras, e o aviso diz o nome dela. HEIC, o formato do iPhone, não é lido.
+    - Soltar imagens na tela inicial abre a mesma janela. Com um PDF aberto, soltar uma imagem continua a pô-la na página.
 
 ## 7-A. Idiomas
 
@@ -182,12 +190,16 @@ Python com PySide6 (interface), PyMuPDF (PDF), o OCR do próprio Windows (pelo c
 - O app consulta esse arquivo uma vez por dia e mostra o botão Atualizar. Ele confere a assinatura e o instalador, fecha, atualiza e abre de novo. O endereço do projeto fica em `CODIGO`, em `editor/__init__.py`; enquanto estiver vazio, a consulta fica desligada.
 - Na troca de versão, a antiga só é apagada depois de a nova estar inteira no lugar; se a instalação falhar, ela volta (`empacotar/troca.iss`). Se outro programa, como o antivírus, prender um arquivo nessa hora, o instalador insiste por 15 segundos por peça. O instalador pede para fechar o Caramelo antes de começar.
 - `assinar.py` recusa uma versão gerada sem o endereço do projeto em `CODIGO`, porque ela nunca procuraria a seguinte.
-- Instala só para o usuário atual, sem administrador, e registra o Caramelo para PDF. A escolha do padrão é da pessoa, nas Configurações do Windows.
+- Instala só para o usuário atual, sem administrador, registra o Caramelo para PDF e mostra o autor na lista de aplicativos do Windows. A escolha do padrão é da pessoa, nas Configurações do Windows.
 - Instalado, o app guarda abas e configurações em `%LOCALAPPDATA%\Caramelo`. Atualizar ou desinstalar não apaga isso sem perguntar.
 
 ## 11. Pendências
 
 1. Confirmar a medida do selo em um PDF realmente assinado pelo gov.br. Não impede a construção.
+
+### Próxima versão
+
+Nada pronto e ainda não lançado.
 
 ### Miniaturas no Windows
 

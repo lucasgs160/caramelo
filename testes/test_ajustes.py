@@ -80,7 +80,7 @@ def test_tela_inicial_sem_ferramentas(app, tmp_path):
 
 # ---------------------------------------------------------------- menus e avisos
 def test_menu_do_cachorro_tem_as_funcoes_do_arquivo(j):
-    m = QMenu(); j._menu_casa(m); t = [a.text() for a in m.actions()]; assert {"Compactar em uma cópia…", "Proteger com senha…", "Exportar páginas como imagem…", "Modo escuro", "Atalhos do teclado (F1)", f"Sobre o Caramelo {VERSAO}…"} <= set(t)
+    m = QMenu(); j._menu_casa(m); t = [a.text() for a in m.actions()]; assert {"Compactar em uma cópia…", "Proteger com senha…", "PDF para imagens…", "Modo escuro", "Atalhos do teclado (F1)", f"Sobre o Caramelo {VERSAO}…"} <= set(t)
     j.fechar_guia(0); j._menu_casa(m); t = [a.text() for a in m.actions()]; assert "Compactar em uma cópia…" not in t and "Modo escuro" in t
 
 def test_menu_de_paginas_separa_pagina_e_documento(j):

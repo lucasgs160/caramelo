@@ -117,6 +117,20 @@ def quads_letras(letras, a: int, b: int, justo=True) -> list:
     return saida
 
 
+def _lida(d, xref) -> bool:
+    """O texto da imagem já está na página: foi reconhecido, ou ela virou imagem ao ser anonimizada."""
+    return d.xref_get_key(xref, FONTE_OCR)[0] != "null"
+
+
+def so_imagem(p) -> bool:
+    """A página é uma imagem, com pouco ou nenhum texto de verdade."""
+    if _lida(p.parent, p.xref) or not p.get_images():
+        return False
+    r = p.rect
+    area = sum(abs(pymupdf.Rect(i["bbox"]) & r) for i in p.get_image_info()) / abs(r)
+    return area > .55 and len("".join(p.get_text().split())) < 250
+
+
 class Acervo:
     """Os PDFs abertos de uma aba: o principal ("base") e os inseridos."""
 
@@ -426,18 +440,12 @@ class Acervo:
 
     # ------------------------------------------------------------ páginas escaneadas
     def escaneada(self, pag: Pag) -> bool:
-        """A página é uma imagem, com pouco ou nenhum texto de verdade."""
         ch = (pag.src, pag.idx)
         if pag.src == "branco":
             return False
         if ch not in self._escaneadas:
             with LOCK:
-                p = self._pag(*ch)
-                area = 0
-                if not self._tem_ocr(p.parent, pag.idx) and p.get_images():
-                    r = p.rect
-                    area = sum(abs(pymupdf.Rect(i["bbox"]) & r) for i in p.get_image_info()) / abs(r)
-                self._escaneadas[ch] = area > .55 and len("".join(p.get_text().split())) < 250
+                self._escaneadas[ch] = so_imagem(self._pag(*ch))
         return self._escaneadas[ch]
 
     def falta_ler(self, pag: Pag) -> bool:
@@ -474,7 +482,7 @@ class Acervo:
 
     @staticmethod
     def _tem_ocr(d, idx) -> bool:
-        return idx < d.page_count and d.xref_get_key(d.page_xref(idx), FONTE_OCR)[0] != "null"
+        return idx < d.page_count and _lida(d, d.page_xref(idx))
 
     def _esquecer(self, ch):
         self.lidas.discard(ch)

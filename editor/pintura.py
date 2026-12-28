@@ -33,9 +33,9 @@ def leitor_de_imagem(caminho) -> QImageReader:
     r = QImageReader(str(caminho))
     r.setDecideFormatFromContent(True)
     fmt = bytes(r.format()).decode().lower()
-    if not fmt:
+    if not fmt and Path(caminho).suffix[1:].lower() in FORMATOS:
         raise ValueError(tr("Não foi possível abrir a imagem."))
-    if fmt not in FORMATOS:
+    if fmt not in FORMATOS:  # ou nem reconhecido, como o HEIC
         raise ValueError(tr("Este tipo de imagem não é aceito. Use PNG, JPG, BMP, GIF, WebP ou TIFF."))
     return r
 

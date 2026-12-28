@@ -1,4 +1,4 @@
-"""Caixa de impressão própria, com prévia, e exportação das páginas como imagem."""
+"""Caixa de impressão própria, com prévia, e a janela de PDF para imagens."""
 from __future__ import annotations
 
 import math
@@ -9,7 +9,7 @@ from PySide6.QtCore import QMarginsF, QProcess, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QImage, QPageLayout, QPageSize, QPainter, QPen
 from PySide6.QtPrintSupport import QPrinter, QPrinterInfo
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout,
-                               QLabel, QLineEdit, QMessageBox, QProgressDialog, QPushButton, QSpinBox, QToolButton,
+                               QLabel, QLineEdit, QMessageBox, QProgressDialog, QPushButton, QSizePolicy, QSpinBox, QToolButton,
                                QVBoxLayout, QWidget)
 
 from . import tema
@@ -17,6 +17,7 @@ from .idioma import tr
 from .local import do_windows
 from .modelo import ler_intervalo, ordem_livreto
 from .pdfio import compor
+from .pecas import Dica
 
 GRADES = {1: (1, 1), 2: (2, 1), 4: (2, 2), 6: (3, 2), 9: (3, 3), 16: (4, 4)}  # colunas x linhas, papel deitado
 
@@ -396,19 +397,26 @@ def imprimir(pr: QPrinter, folhas, fonte, opcoes, copias=1, juntas=True, pai=Non
 
 
 class DialogoExportar(QDialog):
+    """PDF para imagens. `atual` é None quando o PDF foi escolhido só para isto e não está na tela."""
+
     def __init__(self, aba, atual, pai=None):
         super().__init__(pai)
         self.aba, self.atual = aba, atual
-        self.setWindowTitle(tr("Exportar páginas como imagem"))
+        self.setWindowTitle(tr("PDF para imagens"))
         self.setMinimumWidth(440)
         v = QVBoxLayout(self)
         f = QFormLayout()
         v.addLayout(f)
-        self.quais = DialogoImpressao._combo([tr("Página atual"), tr("Todas"), tr("Intervalo")])
+        if atual is None:
+            nome = Dica(aba.nome, Qt.ElideMiddle)
+            nome.setMinimumWidth(240)
+            nome.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)  # um nome longo não alarga a janela
+            f.addRow(tr("Arquivo"), nome)
+        self.quais = DialogoImpressao._combo([tr("Página atual"), tr("Todas"), tr("Intervalo")][atual is None:])
         self.intervalo = QLineEdit()
         self.intervalo.setPlaceholderText(tr("Ex.: 1-3, 5, 8-12"))
         self.intervalo.setEnabled(False)
-        self.quais.currentIndexChanged.connect(lambda i: self.intervalo.setEnabled(i == 2))
+        self.quais.currentIndexChanged.connect(lambda i: self.intervalo.setEnabled(i == self.quais.count() - 1))
         self.formato = DialogoImpressao._combo([tr("PNG (sem perda)"), tr("JPG (arquivo menor)")])
         self.dpi = DialogoImpressao._combo([tr("96 dpi (tela)"), "150 dpi", tr("300 dpi (impressão)"), tr("600 dpi (publicação)")])
         self.dpi.setCurrentIndex(2)
@@ -434,7 +442,7 @@ class DialogoExportar(QDialog):
     def _exportar(self):
         n = len(self.aba.estado.pags)
         try:
-            i = self.quais.currentIndex()
+            i = self.quais.currentIndex() + (self.atual is None)
             pags = [self.atual] if i == 0 else list(range(n)) if i == 1 else ler_intervalo(self.intervalo.text(), n)
         except ValueError:
             self.aviso.setText(tr("Intervalo inválido. O documento tem {0} páginas.", n))

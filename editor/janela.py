@@ -95,7 +95,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         casa.setObjectName("casa")
         casa.setIcon(QIcon(tema.cachorro(56, 2)))
         casa.setIconSize(QSize(28, 28))
-        casa.setToolTip(tr("Abrir, recentes, compactar, senha, exportar e atalhos"))
+        casa.setToolTip(tr("Abrir, converter, recentes, compactar, senha e atalhos"))
         casa.setAccessibleName(tr("Menu do Caramelo"))
         casa.setPopupMode(QToolButton.InstantPopup)
         mc = QMenu(casa)
@@ -142,7 +142,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         a = m.addAction(tema.icone("cadeado"), tr("Proteger com senha…"), self.proteger)
         self._icones.append((a, "cadeado"))
         m.addAction(tr("Compactar em uma cópia…"), self.compactar)
-        m.addAction(tr("Exportar páginas como imagem…"), self.exportar)
+        m.addAction(tr("PDF para imagens…"), self.exportar)
         self.b_salvar.setMenu(m)
         self.b_imprimir = self._botao("imprimir", tr("Imprimir (Ctrl+P)"), self.imprimir)
         self.b_desf = self._botao("desfazer", tr("Desfazer (Ctrl+Z)"), self.desfazer)
@@ -333,7 +333,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         t = QLabel(tema.NOME.lower())
         t.setObjectName("marcaInicio")
         nome.addWidget(t)
-        d = QLabel(tr("Abra um arquivo ou arraste um PDF para esta janela."))
+        d = QLabel(tr("Abra um arquivo ou arraste um PDF ou imagens para esta janela."))
         d.setObjectName("fraco")
         nome.addWidget(d)
         nome.addStretch()
@@ -346,8 +346,18 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         a.clicked.connect(self.abrir)
         n = QPushButton(tr("Criar PDF em branco"))
         n.clicked.connect(lambda: self.abrir_arquivo(None))
+        c = self.b_converter = QPushButton(tr("Converter"))
+        c.setIcon(tema.icone("seta_baixo"))
+        c.setLayoutDirection(Qt.RightToLeft)  # a seta depois do nome
+        self._icones.append((c, "seta_baixo"))
+        m = QMenu(c)
+        m.setLayoutDirection(Qt.LeftToRight)
+        for ic, t, fn in (("imagem", tr("Imagens para PDF…"), lambda: self.imagens_para_pdf()), ("paginas", tr("PDF para imagens…"), self.exportar)):
+            self._icones.append((m.addAction(tema.icone(ic), t, fn), ic))
+        c.setMenu(m)
         h.addWidget(a)
         h.addWidget(n)
+        h.addWidget(c)
         h.addStretch()
         v.addLayout(h)
         v.addSpacing(16)
@@ -430,13 +440,16 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         m.clear()
         m.addAction(tr("Abrir PDF…"), self.abrir)
         m.addAction(tr("Criar PDF em branco"), lambda: self.abrir_arquivo(None))
-        if self.vista:
+        m.addAction(tr("Imagens para PDF…"), lambda: self.imagens_para_pdf())
+        if not self.vista:
+            m.addAction(tr("PDF para imagens…"), self.exportar)
+        else:
             m.addSeparator()
             m.addAction(tr("Neste PDF")).setEnabled(False)
             m.addAction(tr("Salvar como…"), self.salvar_como)
             m.addAction(tr("Proteger com senha…"), self.proteger)
             m.addAction(tr("Compactar em uma cópia…"), self.compactar)
-            m.addAction(tr("Exportar páginas como imagem…"), self.exportar)
+            m.addAction(tr("PDF para imagens…"), self.exportar)
         abertos = {g.caminho for g in self.guias}  # esses já têm aba
         rec = [c for c in self.cfg["recentes"] if Path(c) not in abertos and Path(c).exists()][:10]
         if rec:
@@ -987,9 +1000,22 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
             e.acceptProposedAction()
 
     def dropEvent(self, e):
+        fila, outros = [], []
         for u in e.mimeData().urls():
             c = u.toLocalFile()
             if c.lower().endswith(".pdf"):
-                QTimer.singleShot(0, lambda c=c: self.abrir_arquivo(c))
+                fila.append((self.abrir_arquivo, c))
             elif c and self.vista:
-                QTimer.singleShot(0, lambda c=c: self._imagem_de_arquivo(c))
+                fila.append((self._imagem_de_arquivo, c))
+            elif c:
+                outros.append(c)
+        if outros:  # sem PDF aberto, imagens viram um PDF novo
+            from .imagens_pdf import e_imagem
+            imagens = [c for c in outros if e_imagem(c)]
+            if imagens:
+                fila.append((self.imagens_para_pdf, imagens))
+
+        def abrir():  # um por vez: a pergunta da senha de um não aparece por cima da janela do outro
+            for fn, c in fila:
+                fn(c)
+        QTimer.singleShot(0, abrir)

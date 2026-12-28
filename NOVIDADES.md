@@ -1,5 +1,15 @@
 # Novidades
 
+## 1.3.1
+
+- "Imagens para PDF" junta fotos e outras imagens em um PDF, uma por página. Dá para mudar a ordem, girar e retirar antes de criar. As imagens não perdem qualidade, e os dados de local, data e câmera das fotos ficam de fora.
+- O botão "Converter", na tela inicial, reúne "Imagens para PDF" e "PDF para imagens". Os dois também estão no menu do cachorro.
+- "Exportar páginas como imagem" agora se chama "PDF para imagens", e o PDF não precisa mais estar aberto.
+- Ao anonimizar um nome que se repete no texto, a página quase sempre continua sendo texto, em vez de virar imagem.
+- Uma página anonimizada não é mais confundida com página escaneada.
+- No editor de imagens, o nome da régua de brilho não aparece mais cortado em inglês.
+- No painel lateral, os nomes das abas não aparecem mais cortados em francês e espanhol.
+
 ## 1.3.0
 
 - O Caramelo agora também funciona em inglês, espanhol e francês. Para trocar, clique no cachorro e escolha "Idioma". Quem já usa continua em português.

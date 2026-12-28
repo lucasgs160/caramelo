@@ -20,6 +20,7 @@ Leitor e editor de PDF para Windows, gratuito e de código aberto, em português
 - **Anonimizar:** apaga o conteúdo do arquivo salvo, em vez de só cobrir.
 - **Imagens:** recortar, tirar o fundo e isolar um elemento.
 - **Idiomas:** português, inglês, espanhol e francês. Segue o do Windows, e dá para trocar no menu do Caramelo.
+- **Converter:** imagens para PDF e PDF para imagens.
 - **E mais:** senha, compactação, numeração, marca-d'água e impressão com prévia.
 
 O Caramelo não altera o texto que já existe no PDF nem faz assinatura digital: ele reserva o espaço para você assinar no gov.br.

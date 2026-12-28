@@ -1,4 +1,4 @@
-"""Abrir, salvar, proteger, compactar e fechar PDFs na janela."""
+"""Abrir, salvar, proteger, compactar, converter e fechar PDFs na janela."""
 from __future__ import annotations
 
 import os
@@ -6,7 +6,8 @@ import shutil
 from dataclasses import replace
 from pathlib import Path
 
-from PySide6.QtCore import QStandardPaths, Qt
+from PySide6.QtCore import QStandardPaths, Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QFileDialog, QInputDialog, QLineEdit, QMessageBox
 
 from . import anonimizar, campos
@@ -40,6 +41,14 @@ class Arquivos:
                 if g.caminho and g.caminho == caminho:
                     self.abas.setCurrentIndex(i)
                     return
+        a = self._ler_pdf(caminho)
+        if a:
+            if caminho:
+                self.sessao.recente(caminho)
+            self._nova_guia(a)
+
+    def _ler_pdf(self, caminho) -> Aba | None:
+        """Pede a senha, se houver. None se a pessoa desistir ou se o arquivo não servir."""
         senha = None
         while True:
             QApplication.setOverrideCursor(Qt.WaitCursor)
@@ -54,14 +63,14 @@ class Arquivos:
                 QApplication.restoreOverrideCursor()
             if erro:
                 QMessageBox.warning(self, tr("Abrir PDF"), f"{caminho.name}\n{erro}")
-                return
+                return None
             if a:
-                break
+                return a
             senha = self._pedir_senha(caminho.name, senha is not None)
             if senha is None:
-                return
-        if caminho:
-            self.sessao.recente(caminho)
+                return None
+
+    def _nova_guia(self, a: Aba):
         g = Guia(aba=a)
         self.guias.append(g)
         self.abas.blockSignals(True)
@@ -379,16 +388,52 @@ class Arquivos:
         elif apagar:
             shutil.rmtree(g.pasta, ignore_errors=True)
 
-    # ================================================================ imprimir e exportar
+    # ================================================================ imprimir
     def imprimir(self):
         if self.aba:
             self._preparar()
             if DialogoImpressao(self.aba, self.vista.atual, self).exec() == QDialog.Accepted:
                 self.avisar(tr("Documento enviado para a impressora."))
 
+    # ================================================================ converter
     def exportar(self):
+        """PDF para imagens: o que está na tela ou, sem nenhum, um que a pessoa escolhe e que não fica aberto."""
         if self.aba:
             self._preparar()
-            d = DialogoExportar(self.aba, self.vista.atual, self)
-            if d.exec() == QDialog.Accepted and d.feitos:
-                self.avisar(trn(len(d.feitos), "{0} imagem em {1}", "{0} imagens em {1}", d.feitos[0].parent))
+            feitos = self._exportar(self.aba, self.vista.atual)
+            if feitos:
+                self.avisar(trn(len(feitos), "{0} imagem em {1}", "{0} imagens em {1}", feitos[0].parent))
+            return
+        n, _ = QFileDialog.getOpenFileName(self, tr("PDF para imagens"), "", "PDF (*.pdf)")
+        a = self._ler_pdf(Path(n)) if n else None
+        if not a:
+            return
+        try:
+            feitos = self._exportar(a, None)
+        finally:
+            a.fechar(True)
+        if feitos:  # na tela inicial não há rodapé para o recado
+            m = QMessageBox(QMessageBox.Information, tr("PDF para imagens"), sem_formato(trn(len(feitos), "{0} imagem em {1}", "{0} imagens em {1}", feitos[0].parent)), parent=self)
+            pasta = m.addButton(tr("Abrir a pasta"), QMessageBox.ActionRole)
+            m.setDefaultButton(m.addButton(tr("Fechar"), QMessageBox.RejectRole))
+            m.exec()
+            if m.clickedButton() is pasta:
+                QDesktopServices.openUrl(QUrl.fromLocalFile(str(feitos[0].parent)))
+
+    def _exportar(self, a: Aba, atual) -> list[Path]:
+        d = DialogoExportar(a, atual, self)
+        d.exec()
+        d.deleteLater()
+        return d.feitos if d.result() == QDialog.Accepted else []
+
+    def imagens_para_pdf(self, caminhos=()):
+        """Sem `caminhos`, pergunta quais são. O PDF criado abre em uma aba nova, ainda sem salvar."""
+        from .imagens_pdf import FILTRO, DialogoImagens
+        if not caminhos:
+            caminhos, _ = QFileDialog.getOpenFileNames(self, tr("Imagens para PDF"), "", FILTRO)
+        if not caminhos:
+            return
+        d = DialogoImagens(caminhos, self.sessao.abas_dir, self)
+        if d.exec() == QDialog.Accepted:
+            self._nova_guia(Aba.montada(d.pasta, d.nome))
+        d.deleteLater()

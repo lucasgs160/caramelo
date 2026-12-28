@@ -122,6 +122,35 @@ d.close(); j.close()
     assert r == str(i == "pt")
 
 
+@pytest.mark.parametrize("i", ("pt", *OUTROS))
+def test_editor_de_imagem_sem_texto_cortado(i, tmp_path):
+    """Na 1.3.0, "Brightness" aparecia sem o fim."""
+    r = em(i, JANELA.replace("PASTA", repr(str(tmp_path))) + """
+from PySide6.QtGui import QImage
+from editor.imagem import EditorImagem
+img = QImage(400, 300, QImage.Format_RGB32); img.fill(0xffffff)
+d = EditorImagem(img, j); d.setAttribute(Qt.WA_DontShowOnScreen); d.show(); esperar(100)
+print([x.text() for x in (*d.findChildren(QLabel), *d.findChildren(QAbstractButton)) if x.text() and x.isVisibleTo(d)
+       and not (isinstance(x, QLabel) and x.wordWrap()) and x.width() < x.sizeHint().width()])
+d.close(); j.close()
+""", tmp_path)
+    assert r == "[]"
+
+
+@pytest.mark.parametrize("i", ("pt", *OUTROS))
+def test_painel_lateral_sem_aba_cortada(i, tmp_path):
+    """Na 1.3.0, "Sommaire" e "Recherche" perdiam o meio. Vale ao abrir e com o painel no menor tamanho, sem alargar a janela."""
+    r = em(i, JANELA.replace("PASTA", repr(str(tmp_path))) + """
+g = j.guias[0]; g.painel.show(); esperar(50)
+cortadas = lambda: [b.text() for b in g.painel.grupo.buttons() if b.width() < b.sizeHint().width()]
+for larg in (1200, 683):
+    j.resize(larg, 700); esperar(50); print(j.width() == larg, cortadas(), end=" ")
+    g.widget.setSizes([1, 1000, 0]); esperar(50); print(g.painel.isVisible() and g.painel.width() > 1, cortadas(), end=" ")
+j.close()
+""", tmp_path)
+    assert r == "True [] True [] True [] True []"
+
+
 def test_trocar_no_menu(tmp_path):
     """Guarda a escolha, só pergunta quando algo muda, e só fecha para reabrir se a pessoa quiser."""
     r = em("en", JANELA.replace("PASTA", repr(str(tmp_path))) + """
