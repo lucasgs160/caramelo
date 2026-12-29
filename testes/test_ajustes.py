@@ -1,11 +1,11 @@
 """Trecho na busca, tela cheia, janela estreita, menus, cores e o OCR que para sem travar."""
-import sys, threading, time
+import sys, threading, time, warnings
 from dataclasses import replace
 import pymupdf, pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QDialog, QLabel, QLineEdit, QMenu, QToolButton
+from PySide6.QtWidgets import QAbstractButton, QApplication, QDialog, QLabel, QLineEdit, QMenu, QPushButton, QToolButton
 from editor import VERSAO, dialogos, fixos, janela as jan, local, ocr, paineis, pecas, pintura, tema
 from editor.assinatura import DialogoAssinatura
 from editor.sessao import Sessao
@@ -162,3 +162,28 @@ def test_sobre_mostra_versao_autoria_e_licenca(app, monkeypatch):
     abertos = []; monkeypatch.setattr(dialogos.QDesktopServices, "openUrl", lambda u: abertos.append(u.toLocalFile())); d = dialogos.DialogoSobre(); t = " ".join(r.text() for r in d.findChildren(QLabel))
     assert VERSAO in t and "©" in t and "AGPL 3" in t and "sem nenhuma garantia" in t
     b = next(b for b in d.findChildren(dialogos.QPushButton) if b.text() == "Ver as licenças"); b.click(); assert len(abertos) == 1 and d.licencas().is_dir(); d.close()
+
+# ---------------------------------------------------------------- Enter no botão em foco
+@pytest.mark.parametrize("nome", ["sobre", "senha", "compactar", "números", "marca-d'água", "exportar", "imprimir", "editor, imagem nova", "editor, editando", "modelo", "assinatura", "atualizar", "atualizar sozinha", "imagens"])
+def test_enter_aciona_o_botao_em_foco(j, nome):
+    """O Enter em "Cancelar" salvava, compactava ou baixava: acionava o botão principal, e não o que estava em foco."""
+    from editor import atualizar, baixar, imagem, imagens_pdf, impressao, recorte
+    img = QImage(300, 200, QImage.Format_RGB32); img.fill(Qt.red); v = atualizar.Versao("9.0.0", 55_000_000, "a" * 64, "- x")
+    d = {"sobre": lambda: dialogos.DialogoSobre(j), "senha": lambda: dialogos.DialogoSenha(True, True, j), "compactar": lambda: dialogos.DialogoCompactar(j.aba, j), "números": lambda: dialogos.DialogoNumeros(j.aba, 0, j),
+         "marca-d'água": lambda: dialogos.DialogoMarca(j.aba, 0, j), "exportar": lambda: impressao.DialogoExportar(j.aba, 0, j), "imprimir": lambda: impressao.DialogoImpressao(j.aba, 0, j), "editor, imagem nova": lambda: imagem.EditorImagem(img, j),
+         "editor, editando": lambda: imagem.EditorImagem(img, j, editando=True), "modelo": lambda: baixar.DialogoModelo([recorte.OLHO], j), "assinatura": lambda: DialogoAssinatura(j), "atualizar": lambda: atualizar.DialogoAtualizar(v, j),
+         "atualizar sozinha": lambda: atualizar.DialogoAtualizar(v, j, True), "imagens": lambda: imagens_pdf.DialogoImagens([], j.sessao.abas_dir, j)}[nome]()
+    d.setAttribute(Qt.WA_DontShowOnScreen); d.show(); QApplication.setActiveWindow(d); esperar(250); foi = []; bs = [b for b in d.findChildren(QAbstractButton) if isinstance(b, (QPushButton, QToolButton))]
+    if nome == "atualizar sozinha": [QTest.keyClick(d.focusWidget() or d, t) for t in (Qt.Key_Return, Qt.Key_Space)]; assert d.isVisible() and d.b_ir.isEnabled() and not d.dispensar.isChecked()  # quem digitava não baixa nem fecha
+    for b in bs:  # só anota: nada é salvo, impresso nem baixado
+        with warnings.catch_warnings(): warnings.simplefilter("ignore"); b.disconnect(b, None, None, None)
+        b.clicked.connect(lambda *_, b=b: foi.append(b))
+    if nome == "senha": d.um.setText("abcdefgh"); d.dois.setText("abcdefgh"); d.dois.setFocus()
+    if nome == "assinatura": [c.setText(t) for c, t in zip(d.linhas[0], ("Ana Souza", "529.982.247-25", "Médica"))]; d.linhas[0][0].setFocus()
+    if nome not in ("atualizar sozinha", "imagens"):  # quem abre a janela e aperta Enter, sem escolher um botão, faz a ação principal
+        QTest.keyClick(d.focusWidget() or d, Qt.Key_Return); assert foi == ([b for b in bs if b.objectName() == "principal"] or [d.botoes.button(d.botoes.StandardButton.Ok)])
+    com_foco = [b for b in bs if b.isVisible() and b.isEnabled() and b.focusPolicy() & Qt.TabFocus]; assert com_foco
+    for b in com_foco:
+        for tecla in (Qt.Key_Return, Qt.Key_Enter):
+            foi.clear(); b.setFocus(); assert b.hasFocus(); QTest.keyClick(b, tecla); assert foi == [b], b.text() or b.toolTip()
+    d.done(0)

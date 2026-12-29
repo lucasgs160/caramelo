@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QButtonGroup, QDialog, QHBoxLayout, QLabel, QProg
 
 from . import recorte, tema
 from .idioma import tr
+from .pecas import Dialogo
 from .pintura import caminho_forma, leitor_de_imagem
 from .tardio import np
 
@@ -538,7 +539,7 @@ class Tela(QWidget):
             q.end()
 
 
-class EditorImagem(QDialog):
+class EditorImagem(Dialogo):
     terminou = Signal(int, object, str)  # tarefa, resultado, erro
 
     def __init__(self, img: QImage, pai=None, original: QImage | None = None, editando=False):

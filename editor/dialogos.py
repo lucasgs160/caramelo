@@ -13,6 +13,7 @@ from .idioma import ATUAL, tr
 from .local import RAIZ, proprio
 from .modelo import novo_id
 from .pdfio import compor
+from .pecas import Dialogo
 
 
 def _texto(t, nome="dica") -> QLabel:
@@ -41,7 +42,7 @@ def _botoes(d, *itens):
     return saida
 
 
-class DialogoSobre(QDialog):
+class DialogoSobre(Dialogo):
     """Versão, autoria e licença, como a AGPL pede."""
 
     def __init__(self, pai=None, atualizador=None):
@@ -93,7 +94,7 @@ class DialogoSobre(QDialog):
         QDesktopServices.openUrl(url)
 
 
-class DialogoSenha(QDialog):
+class DialogoSenha(Dialogo):
     """`como` depois de aceitar: "copia" ou "aqui"; `senha`: a nova, ou "" para retirar."""
 
     def __init__(self, protegido: bool, tem_arquivo: bool, pai=None):
@@ -153,7 +154,7 @@ def tamanho(n: int) -> str:
     return tr("{0} MB", mb if ATUAL == "en" else mb.replace(".", ",")) if n >= 1e6 else tr("{0} KB", max(1, round(n / 1e3)))
 
 
-class DialogoCompactar(QDialog):
+class DialogoCompactar(Dialogo):
     """Compacta uma cópia e mostra o ganho antes de a pessoa decidir salvar. `feito`: arquivo pronto."""
 
     def __init__(self, aba, pai=None):
@@ -248,7 +249,7 @@ class DialogoCompactar(QDialog):
             self.saida.unlink(missing_ok=True)
 
 
-class _DialogoFixo(QDialog):
+class _DialogoFixo(Dialogo):
     """Base de numeração e marca-d'água: ajustes à esquerda, a página à direita."""
     chave, padrao = "", {}
 

@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 1.3.2
+
+- Dans les fenêtres de compression, de mot de passe, d’impression et de modification d’image, entre autres, la touche Entrée active maintenant le bouton sélectionné. Avant, elle pouvait lancer l’action principale même avec « Annuler » sélectionné.
+- Lors de l’impression, appuyer sur Entrée dans un champ, comme celui des pages, lance maintenant l’impression. Avant, cela ouvrait les propriétés de l’imprimante.
+
 ## 1.3.1
 
 - « Images en PDF » réunit des photos et d’autres images dans un PDF, une par page. Vous pouvez changer l’ordre, faire pivoter et retirer des images avant de le créer. Les images ne perdent pas en qualité, et les données de lieu, de date et d’appareil des photos ne sont pas reprises.

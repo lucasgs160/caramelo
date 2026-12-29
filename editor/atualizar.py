@@ -17,14 +17,15 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QTimer, QUrl, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
-from PySide6.QtWidgets import QCheckBox, QDialog, QProgressBar, QVBoxLayout
+from PySide6.QtWidgets import QCheckBox, QProgressBar, QVBoxLayout
 
 from . import CODIGO, VERSAO
 from .dialogos import _botoes, _texto
 from .idioma import ATUAL, tr
 from .local import INSTALADO, PESSOAL
+from .pecas import Dialogo
 
 # Chave pública (o arquivo caramelo.pub). Para trocar de chave, ponha a nova ao lado desta por algumas versões.
 CHAVES = ("AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBHyQpXibvBWIE49XmrH4fFpZ1nGeFQVP1UkTJUPFF06IKmKinAwmGbvNeiyduRibb/X2ExRqsWDkw5PgBkZ5v+Q=",)
@@ -196,11 +197,11 @@ class Atualizador(QObject):
         self.respondeu.emit(self.nova)
 
 
-class DialogoAtualizar(QDialog):
+class DialogoAtualizar(Dialogo):
     """Mostra o que mudou, baixa e confere. Aceita só com o instalador completo e igual ao que foi assinado."""
 
     def __init__(self, versao: Versao, pai=None, sozinha=False):
-        """`sozinha`: abriu sem a pessoa pedir. Dá para dispensar, e o Enter de quem digitava não começa a baixar."""
+        """`sozinha`: abriu sem a pessoa pedir. Dá para dispensar, e o teclado de quem digitava não baixa nem fecha a janela."""
         super().__init__(pai)
         self.versao, self.pronto = versao, PASTA / versao.arquivo
         self.rede, self.resposta, self.arquivo, self.erro = QNetworkAccessManager(self), None, None, ""
@@ -226,7 +227,10 @@ class DialogoAtualizar(QDialog):
         self.b_nao, self.b_ir = _botoes(self, (tr("Agora não"), self.reject), (tr("Baixar {0} MB e atualizar", max(1, round(versao.tamanho / 1e6))), self.baixar))
         if sozinha:
             self.b_ir.setDefault(False)
-            self.b_nao.setFocus()
+            self.setFocusPolicy(Qt.ClickFocus)  # sem isto, o foco iria para o primeiro botão
+            self.setFocus()
+        else:
+            self.b_ir.setFocus()
 
     def baixar(self):
         self.b_ir.setEnabled(False)

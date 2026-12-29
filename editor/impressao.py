@@ -17,7 +17,7 @@ from .idioma import tr
 from .local import do_windows
 from .modelo import ler_intervalo, ordem_livreto
 from .pdfio import compor
-from .pecas import Dica
+from .pecas import Dialogo, Dica
 
 GRADES = {1: (1, 1), 2: (2, 1), 4: (2, 2), 6: (3, 2), 9: (3, 3), 16: (4, 4)}  # colunas x linhas, papel deitado
 
@@ -138,7 +138,7 @@ class Previa(QWidget):
         p.drawRect(u)
 
 
-class DialogoImpressao(QDialog):
+class DialogoImpressao(Dialogo):
     def __init__(self, aba, atual: int, pai=None):
         super().__init__(pai)
         self.aba, self.atual = aba, atual
@@ -216,6 +216,8 @@ class DialogoImpressao(QDialog):
         self.ok.setObjectName("principal")
         self.ok.setDefault(True)
         self.ok.clicked.connect(self._imprimir)
+        for w in (self.prop, cancelar):
+            w.setAutoDefault(False)  # senão o Enter em um campo abriria as propriedades da impressora
         b.addWidget(cancelar)
         b.addWidget(self.ok, 1)
         v.addLayout(b)

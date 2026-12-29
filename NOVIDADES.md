@@ -1,5 +1,10 @@
 # Novidades
 
+## 1.3.2
+
+- Nas janelas de compactar, de senha, de imprimir e de editar imagem, entre outras, a tecla Enter agora aciona o botão selecionado. Antes, ela podia fazer a ação principal mesmo com "Cancelar" selecionado.
+- Ao imprimir, apertar Enter em um campo, como o de páginas, agora imprime. Antes, abria as propriedades da impressora.
+
 ## 1.3.1
 
 - "Imagens para PDF" junta fotos e outras imagens em um PDF, uma por página. Dá para mudar a ordem, girar e retirar antes de criar. As imagens não perdem qualidade, e os dados de local, data e câmera das fotos ficam de fora.

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QBuffer, QFile, QFileInfo, QIODevice, QMimeData, QMimeDatabase, QRectF, QSize, Qt, QThread, Signal
 from PySide6.QtGui import QColor, QColorSpace, QDrag, QImage, QImageIOHandler, QImageReader, QPainter, QPen, QTransform
-from PySide6.QtWidgets import (QAbstractItemView, QDialog, QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
+from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
                                QMessageBox, QProgressBar, QPushButton, QStyle, QStyledItemDelegate, QToolButton, QVBoxLayout)
 
 from . import tema
@@ -22,7 +22,7 @@ from .imagem import FILTRO, sem_dados
 from .impressao import DialogoImpressao
 from .modelo import novo_id
 from .pdfio import LOCK
-from .pecas import sem_formato
+from .pecas import Dialogo, sem_formato
 from .pintura import leitor_de_imagem
 from .tardio import pymupdf
 
@@ -569,7 +569,7 @@ class Mesa(QListWidget):
             p.fillRect(QRectF(x - 1.5, r.top() + 4, 3, r.height() - 8), QColor(tema.C["foco"]))
 
 
-class DialogoImagens(QDialog):
+class DialogoImagens(Dialogo):
     """Depois de aceita, `pasta` tem o PDF criado, em base.pdf, e `nome` é o que a aba vai mostrar."""
 
     def __init__(self, caminhos, raiz: Path, pai=None):
@@ -742,13 +742,6 @@ class DialogoImagens(QDialog):
     def _descartar(self):
         shutil.rmtree(self.pasta, ignore_errors=True)
         self.pasta = None
-
-    def keyPressEvent(self, e):
-        b = self.focusWidget()
-        if e.key() in (Qt.Key_Return, Qt.Key_Enter) and isinstance(b, QToolButton):
-            b.click()  # e não "Criar PDF"
-        else:
-            super().keyPressEvent(e)
 
     def reject(self):
         """O primeiro Cancelar interrompe a criação e volta às imagens; o seguinte fecha a janela."""

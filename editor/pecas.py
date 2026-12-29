@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QSize
 from PySide6.QtGui import QPainter, Qt
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea, QToolButton, QToolTip, QWidget
+from PySide6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QScrollArea, QToolButton, QToolTip,
+                               QWidget)
 
 from .idioma import tr
 
@@ -20,6 +21,18 @@ def _itens(lay) -> list[QWidget]:
         if not w.testAttribute(Qt.WA_WState_ExplicitShowHide):
             w.show()
     return ws
+
+
+class Dialogo(QDialog):
+    """Janela em que o Enter aciona o botão em foco. No QDialog, ele acionaria o principal, mesmo com o foco em "Cancelar"."""
+
+    def keyPressEvent(self, e):
+        b = self.focusWidget()
+        if e.key() in (Qt.Key_Return, Qt.Key_Enter) and isinstance(b, (QPushButton, QToolButton)):
+            if not e.isAutoRepeat():  # a tecla ainda presa de quem abriu a janela
+                b.click()
+        else:
+            super().keyPressEvent(e)
 
 
 class Dica(QLabel):

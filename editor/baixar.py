@@ -5,14 +5,15 @@ import hashlib
 
 from PySide6.QtCore import QUrl
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
-from PySide6.QtWidgets import QDialog, QLabel, QProgressBar, QVBoxLayout
+from PySide6.QtWidgets import QLabel, QProgressBar, QVBoxLayout
 
 from . import recorte
 from .dialogos import _botoes
 from .idioma import tr
+from .pecas import Dialogo
 
 
-class DialogoModelo(QDialog):
+class DialogoModelo(Dialogo):
     """Avisa o tamanho, baixa e confere. Só aceita com todos os arquivos completos e iguais aos originais."""
 
     def __init__(self, nomes, pai=None):

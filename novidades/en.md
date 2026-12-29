@@ -1,5 +1,10 @@
 # What's new
 
+## 1.3.2
+
+- In the windows for compressing, passwords, printing and editing images, among others, the Enter key now activates the selected button. Before, it could carry out the main action even with “Cancel” selected.
+- When printing, pressing Enter in a field, such as the page range, now prints. Before, it opened the printer properties.
+
 ## 1.3.1
 
 - “Images to PDF” puts photos and other images into one PDF, one per page. You can reorder, rotate and remove them before creating it. The images lose no quality, and the location, date and camera data in the photos is left out.

@@ -1,5 +1,10 @@
 # Novedades
 
+## 1.3.2
+
+- En las ventanas de comprimir, de contraseña, de imprimir y de editar imágenes, entre otras, la tecla Enter ahora acciona el botón seleccionado. Antes podía realizar la acción principal aunque estuviera seleccionado «Cancelar».
+- Al imprimir, pulsar Enter en un campo, como el de páginas, ahora imprime. Antes abría las propiedades de la impresora.
+
 ## 1.3.1
 
 - «Imágenes a PDF» reúne fotos y otras imágenes en un PDF, una por página. Se puede cambiar el orden, girar y quitar antes de crearlo. Las imágenes no pierden calidad, y los datos de lugar, fecha y cámara de las fotos quedan fuera.

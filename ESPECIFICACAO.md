@@ -216,7 +216,11 @@ Nada pronto e ainda não lançado.
   - Uma vez a cada abertura do app, uns 5 segundos depois de tudo aparecer. Espera se há outra janela ou menu aberto, texto sendo escrito, tela cheia ou janela minimizada.
   - "Não mostrar de novo" vale só para aquela versão (`versao_dispensada`, nas configurações). O botão "Atualizar" continua no alto, e a versão seguinte volta a avisar.
   - Não abre com a consulta desligada, quando ela falha ou quando a própria pessoa buscou em "Sobre o Caramelo".
-  - Aberta sozinha, nenhum botão começa como principal: o Enter de quem digitava não inicia a atualização.
+  - Aberta sozinha, nenhum botão começa como principal nem com o foco: o Enter e a barra de espaço de quem digitava não iniciam a atualização nem fecham a janela.
+
+### Enter nas janelas
+
+- **Desde a 1.3.2:** o Enter aciona o botão em foco. Com o foco em um campo, aciona o botão principal. Vem de `Dialogo`, em `editor/pecas.py`: toda janela nova com botões deve partir dela.
 
 ### Marca-texto
 
