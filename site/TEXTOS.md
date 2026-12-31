@@ -74,7 +74,7 @@ Cinco cores à mão. Escolha uma e selecione este texto: ==é assim que o marca-
 - Não tem conta nem anúncio.
 - Não coleta dados de uso.
 - Só muda o arquivo original quando você manda salvar.
-- Usa a internet para duas coisas: ver se há versão nova e baixar os modelos de imagem, se você aceitar.
+- Só usa a internet para ver se há versão nova e, se você aceitar, baixar atualizações e funções extras, como a de tirar o fundo.
 
 Link: Ver a privacidade em detalhes
 
@@ -97,7 +97,7 @@ Versão {1.1.0}, {55 MB}. Windows 10 ou 11, de 64 bits.
 
 *No celular:* **[ Enviar para o computador ]**, sem o link da versão completa.
 
-Links: Baixar a versão completa, com os modelos de imagem ({244 MB}) · O Windows mostrou um alerta?
+Links: Baixar a versão completa, com as funções extras de imagem ({244 MB}) · O Windows mostrou um alerta?
 
 ### 8. Rodapé
 
@@ -153,7 +153,7 @@ Sim. Não há versão paga, conta nem anúncio. O código é aberto, e qualquer 
 A comum serve para quase todo mundo. A completa já traz os modelos que tiram o fundo de fotos e isolam um elemento. Na comum, eles são baixados só se você escolher, na instalação ou ao usar essas funções, e somam 215 MB.
 
 **Funciona sem internet?**
-Sim, para ler, marcar, editar e salvar. A internet só é usada para ver se há versão nova e para baixar os modelos de imagem.
+Sim, para ler, marcar, editar e salvar. A internet só é usada para ver se há versão nova e, se você aceitar, baixar atualizações e funções extras, como a de tirar o fundo.
 
 **O arquivo original muda sozinho?**
 Não. Suas edições ficam guardadas no app, e o PDF só muda quando você manda salvar.
@@ -223,7 +223,7 @@ Seus documentos ficam no seu computador. Esta página explica o resto.
 |---|---|---|
 | Uma vez por dia | Ver se há versão nova | Desligue em "Sobre o Caramelo" |
 | Quando você aceita | Baixar uma atualização | Não clique em Atualizar |
-| Quando você aceita | Baixar os modelos de imagem | Use a versão completa |
+| Quando você aceita | Baixar funções extras: tirar o fundo, selecionar objeto e salvar em PDF/A ou PDF/X | Não aceite o download. A versão completa já traz as duas de imagem |
 
 Nesses momentos, o GitHub, que guarda os arquivos, vê o endereço IP da conexão, como todo site que você visita. O app não informa a sua versão nem o seu computador.
 
@@ -273,7 +273,7 @@ O Caramelo não envia seus documentos a ninguém. A página de privacidade diz q
 Caramelo releases are not code signed yet. We plan to apply to SignPath Foundation.
 - **Committer and reviewer:** Lucas Galvão Santos
 - **Approver:** Lucas Galvão Santos
-- **Privacy policy:** documents never leave the computer. Once a day the app asks GitHub whether a new version exists, and this can be turned off. Updates and image models are downloaded only after the user agrees. See the privacy page.
+- **Privacy policy:** documents never leave the computer. Once a day the app asks GitHub whether a new version exists, and this can be turned off. Updates and extra features are downloaded only after the user agrees. See the privacy page.
 
 *A SignPath exige o termo "Code signing policy" na página inicial e na de download. O trecho em inglês é para quem avalia o pedido. Se o pedido for aceito, a página passa a dizer: "Free code signing provided by SignPath.io, certificate by SignPath Foundation".*
 
