@@ -75,6 +75,15 @@ def test_aviso_de_repeticao_le_comentarios_e_campos(app, tmp_path):
     w = pymupdf.Widget(); w.field_type, w.field_name, w.rect, w.field_value = 7, "n", R, "FULANO SECRETO"; d[1].add_widget(w); c = tmp_path / "r.pdf"; d.save(c); a = Aba.nova(raiz(tmp_path), c)
     a.somar_objs(a.estado.pags[0].uid, [anon(1, 98, 288, 120, 16)]); assert A.repeticoes(a.acervo, a.estado) == ({"FULANO SECRETO": ["1 (comentário)", 2, "3 (comentário)"]}, True); a.fechar(True)
 
+@pytest.mark.parametrize("giro", [0, 90])
+def test_aviso_de_repeticao_le_a_parte_cortada(app, tmp_path, giro):
+    d = folha(4)
+    for i in (0, 1): d[i].insert_text((100, 40), "Fulano Secreto", fontsize=12)
+    d[0].insert_text((100, 300), "FULANO SECRETO", fontsize=12); d[3].insert_text((100, 40), "outra coisa")
+    for i in (0, 1, 3): d[i].set_cropbox((0, 80, 600, 800)); d[i].set_rotation(giro)
+    c = tmp_path / "r.pdf"; d.save(c); a = Aba.nova(raiz(tmp_path), c); assert [a.acervo.cortada(p) for p in a.estado.pags] == [True, True, False, True]
+    a.somar_objs(a.estado.pags[0].uid, [anon(1, 98, 208, 120, 16)]); assert A.repeticoes(a.acervo, a.estado) == ({"FULANO SECRETO": ["1 (parte cortada)", "2 (parte cortada)"]}, True); a.fechar(True)
+
 # ---------------------------------------------------------------- 3. respostas com sinais
 def test_respostas_com_sinais_nao_se_confundem(app, tmp_path):
     sangue = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]; assert len(set(map(K.estado_pdf, sangue))) == 8 and K.estado_pdf("A+") == "A_mais" and K.estado_pdf("Pós-graduação") == "Pos_graduacao"

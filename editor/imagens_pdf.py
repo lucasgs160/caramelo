@@ -639,6 +639,7 @@ class DialogoImagens(Dialogo):
         self.fora: list = []
         self.criacao: Criacao | None = None
         self.parou = False
+        self.lendo = False  # até a última imagem lida chegar à lista, um instante depois de a leitura acabar
         self.leitura = Leitura(self)
         self.leitura.leu.connect(self.lista.por)
         self.leitura.falhou.connect(self._ficou_fora)
@@ -661,16 +662,24 @@ class DialogoImagens(Dialogo):
 
     def adicionar(self, caminhos):
         if not self.criacao and caminhos:
-            if not self.leitura.isRunning() and not self.leitura.fila:  # o que esta leitura já recusou continua no aviso
+            if not self.lendo:  # o que esta leitura já recusou continua no aviso
                 self.fora = []
             self.leitura.fila.extend(em_ordem(caminhos))
-            if not self.leitura.isRunning():
+            if not self.lendo:
+                self.lendo = True
                 self.leitura.start()
         self._situar()
+
+    def faltam(self, caminhos) -> list:
+        """As que ainda não estão na lista nem a caminho dela."""
+        ja = {str(f.caminho).lower() for f in self.lista.fotos()} | {str(c).lower() for c in self.leitura.fila}
+        return [c for c in caminhos if str(c).lower() not in ja]
 
     def _leu_tudo(self):
         if self.leitura.fila:
             self.leitura.start()  # chegaram outras quando ela já estava terminando
+        else:
+            self.lendo = False
         self._situar()
 
     def _ficou_fora(self, nome, motivo):
@@ -684,7 +693,7 @@ class DialogoImagens(Dialogo):
         self.lista.viewport().update()
 
     def _situar(self, *_):
-        lendo, criando, tem = self.leitura.isRunning() or bool(self.leitura.fila), bool(self.criacao), self.lista.count() > 0
+        lendo, criando, tem = self.lendo, bool(self.criacao), self.lista.count() > 0
         for w in (self.t_margem, self.margem):
             w.setVisible(self.papel.currentIndex() > 0)
         ls, foco = self.lista.linhas(), self.focusWidget()

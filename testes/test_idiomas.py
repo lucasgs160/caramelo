@@ -139,10 +139,16 @@ d.close(); j.close()
 
 @pytest.mark.parametrize("i", ("pt", *OUTROS))
 def test_painel_lateral_sem_aba_cortada(i, tmp_path):
-    """Na 1.3.0, "Sommaire" e "Recherche" perdiam o meio. Vale ao abrir e com o painel no menor tamanho, sem alargar a janela."""
+    """Na 1.3.0, "Sommaire" e "Recherche" perdiam o meio. Só a aba aberta mostra o nome, e trocar de aba não muda a largura. Vale ao abrir e com o painel no menor tamanho, sem alargar a janela."""
     r = em(i, JANELA.replace("PASTA", repr(str(tmp_path))) + """
 g = j.guias[0]; g.painel.show(); esperar(50)
-cortadas = lambda: [b.text() for b in g.painel.grupo.buttons() if b.width() < b.sizeHint().width()]
+def cortadas():
+    ruins, largs = [], set()
+    for k, b in enumerate(g.painel.grupo.buttons()):
+        g.painel.mostrar(k); esperar(20); largs.add(g.painel.width())
+        ruins += [x.text() for x in g.painel.grupo.buttons() if x.width() < x.sizeHint().width()]
+        if [x.toolButtonStyle() == Qt.ToolButtonTextBesideIcon for x in g.painel.grupo.buttons()] != [x is b for x in g.painel.grupo.buttons()] or not b.accessibleName(): ruins.append(k)
+    return ruins if len(largs) == 1 and max(largs) <= 260 else (ruins, largs)
 for larg in (1200, 683):
     j.resize(larg, 700); esperar(50); print(j.width() == larg, cortadas(), end=" ")
     g.widget.setSizes([1, 1000, 0]); esperar(50); print(g.painel.isVisible() and g.painel.width() > 1, cortadas(), end=" ")

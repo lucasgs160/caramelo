@@ -1,10 +1,11 @@
 """Menus e ações de páginas, com o reconhecimento de texto."""
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMenu,
+from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMenu,
                                QMessageBox, QProgressBar, QPushButton)
 
 from . import ocr
@@ -30,11 +31,16 @@ class Paginas:
         n = len(self.aba.estado.pags)
         t = m.addAction(tr("Para a página {0}", idx[0] + 1) if len(idx) == 1 else tr("Para as {0} páginas", len(idx)))
         t.setEnabled(False)
+        favorita = self._favoritas(idx)
+        m.addAction(tr("Retirar dos favoritos") if favorita else tr("Adicionar aos favoritos"), lambda: self._favoritar(idx))
+        m.addSeparator()
         m.addAction(tr("Inserir página em branco antes"), lambda: self._inserir_branca(idx[0]))
         m.addAction(tr("Inserir página em branco depois"), lambda: self._inserir_branca(idx[-1] + 1))
         m.addSeparator()
         m.addAction(tr("Girar para a direita"), lambda: self._girar(idx, 90))
         m.addAction(tr("Girar para a esquerda"), lambda: self._girar(idx, -90))
+        m.addAction(tr("Cortar margens…"), lambda: self._medir_paginas("DialogoCortar", idx))
+        m.addAction(tr("Mudar o tamanho…"), lambda: self._medir_paginas("DialogoTamanho", idx))
         m.addAction(tr("Mover para…"), lambda: self._mover_para(idx))
         m.addAction(tr("Extrair para um novo PDF…"), lambda: self._extrair(idx))
         m.addAction(tr("Excluir"), lambda: self._excluir(idx)).setEnabled(len(idx) < n)
@@ -47,7 +53,23 @@ class Paginas:
         for t, D in ((tr("Numerar páginas…"), DialogoNumeros), (tr("Marca-d'água…"), DialogoMarca)):
             m.addAction(t, lambda D=D: self._fixo(D))
         m.addAction(tr("Dividir o documento…"), self._dividir).setEnabled(n > 1)
+        m.addAction(tr("Achar páginas vazias ou repetidas…"), self._achar_repetidas).setEnabled(n > 1)
         m.addAction(tr("Reconhecer o texto das páginas escaneadas (OCR)"), self._ocr_documento).setEnabled(not self.guia.leitor.ativo)
+
+    def _favoritas(self, idx) -> bool:
+        e = self.aba.estado
+        return all(e.pags[i].uid in e.favoritos for i in idx)
+
+    def _favoritar(self, idx):
+        """Se todas já são favoritas, tira; senão, põe as que faltam."""
+        tirar = self._favoritas(idx)
+        if self.vista.favoritar([self.aba.estado.pags[i].uid for i in idx], not tirar):
+            n = idx[0] + 1
+            if tirar:
+                t = tr("Página {0} retirada dos favoritos. Ctrl+Z desfaz.", n) if len(idx) == 1 else tr("{0} páginas retiradas dos favoritos. Ctrl+Z desfaz.", len(idx))
+            else:
+                t = tr("Página {0} adicionada aos favoritos.", n) if len(idx) == 1 else tr("{0} páginas adicionadas aos favoritos.", len(idx))
+            self.avisar(t)
 
     # ================================================================ páginas escaneadas
     def _faixa_ocr(self):
@@ -76,6 +98,8 @@ class Paginas:
 
     def _situar_ocr(self):
         """Mostra o andamento ou, em uma página escaneada, oferece reconhecer o texto."""
+        if self._assenta.isActive():
+            return
         g = self.guia
         if not (g and g.widget and g.aba and g.vista.itens):
             self.faixa_ocr.hide()
@@ -146,12 +170,13 @@ class Paginas:
         self.aba.persistir()
         self._situar_ocr()
 
-    def _ocr_leu(self, g, pag):
-        if g not in self.guias:
-            return
-        g.vista.leu_pagina(pag)
-        g.aba.leu_pagina(pag)
-        if g is self.guia:
+    def _ocr_leu(self, a, pag):
+        lidos = [g for g in self.guias if g.aba is a and g.vista]
+        for g in lidos:
+            g.vista.leu_pagina(pag)
+        if lidos:
+            a.leu_pagina(pag)
+        if self.aba is a:
             self._situar_ocr()
 
     def _ocr_atualizar(self, g):
@@ -161,10 +186,14 @@ class Paginas:
         if g.painel.campo.text().strip() and g.painel.b_ocr.isVisibleTo(g.painel):
             g.painel.procurar()
 
-    def _ocr_acabou(self, g, n, erro):
-        if g not in self.guias:
+    def _ocr_acabou(self, a, n, erro):
+        lidos = [g for g in self.guias if g.aba is a and g.vista]
+        if not lidos:
             return
-        self._ocr_atualizar(g)
+        for g in lidos:
+            self._ocr_atualizar(g)
+            if n and g.par and g.par.comparacao:
+                g.par.comparacao.mexeu()
         if erro:
             QMessageBox.warning(self, tr("Reconhecer texto"), (tr("Não foi possível reconhecer todas as páginas.") if n else tr("Não foi possível reconhecer o texto.")) + f"\n{erro}")
         elif n:
@@ -174,10 +203,11 @@ class Paginas:
             self.avisar(tr("Nenhuma página escaneada sem texto."))
 
     # ================================================================ páginas
-    def _pags(self, nova, ir=None, marcar=()):
+    def _pags(self, nova, ir=None, marcar=(), favoritos=None, falas=None):
         a = self.aba
         self.vista.terminar_texto()
-        a.aplicar(a.estado.com_pags(nova))
+        e = a.estado.com_pags(nova)
+        a.aplicar(replace(e, favoritos={**e.favoritos, **(favoritos or {})}, falas={**e.falas, **(falas or {})}) if favoritos or falas else e)
         if ir is not None:
             self.vista.ir_para(ir)
         if marcar:
@@ -193,10 +223,40 @@ class Paginas:
         s = set(idx)
         self._pags([girar(p, g) if i in s else p for i, p in enumerate(self.aba.estado.pags)], marcar=idx)
 
+    def _medir_paginas(self, qual, idx):
+        """Cortar margens e mudar o tamanho."""
+        from . import janela_medidas
+        a = self.aba
+        self._preparar()
+        i = self.vista.atual if self.vista.atual in idx else idx[0]
+        d = getattr(janela_medidas, qual)(a, i, idx, self)
+        d.exec()
+        d.deleteLater()
+        if d.novo is None:
+            return
+        a.aplicar(d.novo)
+        if a.estado is not d.novo:  # o PDF é assinado, e a pessoa não quis editar uma cópia
+            return
+        self.vista.ir_para(i)
+        self.guia.painel.marcar(idx)
+        self._situar_pagina()
+        n = abs(d.quantas)
+        self.avisar(trn(n, "{0} página inteira de novo. Ctrl+Z desfaz.", "{0} páginas inteiras de novo. Ctrl+Z desfaz.") if d.quantas < 0 else
+                    trn(n, "Margens cortadas em {0} página. Ctrl+Z desfaz.", "Margens cortadas em {0} páginas. Ctrl+Z desfaz.") if qual == "DialogoCortar" else
+                    trn(n, "Tamanho mudado em {0} página. Ctrl+Z desfaz.", "Tamanho mudado em {0} páginas. Ctrl+Z desfaz."))
+
     def _excluir(self, idx):
         s = set(idx)
         self._pags([p for i, p in enumerate(self.aba.estado.pags) if i not in s], min(idx[0], len(self.aba.estado.pags) - len(s) - 1))
         self.avisar(trn(len(s), "{0} página excluída. Ctrl+Z desfaz.", "{0} páginas excluídas. Ctrl+Z desfaz."))
+
+    def _achar_repetidas(self):
+        from .repetidas import DialogoRepetidas
+        self._preparar()
+        d = DialogoRepetidas(self.aba, self)
+        if d.exec() == QDialog.Accepted and (idx := d.marcadas()):
+            self._excluir(idx)
+        d.deleteLater()
 
     def _mover_paginas(self, idx, destino):
         p, s = self.aba.estado.pags, set(idx)
@@ -231,7 +291,7 @@ class Paginas:
                     break
         if novas:
             p = self.aba.estado.pags
-            self._pags(p[:i] + tuple(novas) + p[i:], i, range(i, i + len(novas)))
+            self._pags(p[:i] + tuple(novas) + p[i:], i, range(i, i + len(novas)), self.aba.acervo.favoritos(novas), self.aba.acervo.falas(novas))
 
     def _extrair(self, idx):
         a = self.aba

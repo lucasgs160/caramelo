@@ -45,6 +45,10 @@ class Estado:
     forms: dict = field(default_factory=dict)  # "src|campo" -> valor
     ocultos: frozenset = frozenset()  # (src, idx, xref) de anotações apagadas
     fixos: dict = field(default_factory=dict)  # numeração ("num") e marca-d'água ("marca")
+    favoritos: dict = field(default_factory=dict)  # uid da página -> nome; vazio é "Página N"
+    falas: dict = field(default_factory=dict)  # uid da página -> anotações de quem apresenta
+    medidas: dict = field(default_factory=dict)  # "src|índice" -> corte e tamanho novos; ver medidas.py
+    dados: dict = field(default_factory=dict)  # título, autor, assunto e palavras-chave que mudaram; ver dados.py
 
     def da_pagina(self, uid: str) -> tuple:
         return self.objs.get(uid, ())
@@ -72,14 +76,17 @@ class Estado:
     def com_pags(self, pags) -> "Estado":
         pags = tuple(pags)
         vivos = {p.uid for p in pags}
-        return replace(self, pags=pags, objs={k: v for k, v in self.objs.items() if k in vivos})
+        return replace(self, pags=pags, objs={k: v for k, v in self.objs.items() if k in vivos},
+                       favoritos={k: v for k, v in self.favoritos.items() if k in vivos},
+                       falas={k: v for k, v in self.falas.items() if k in vivos})
 
     def para_json(self) -> dict:
         return {
             "pags": [[p.uid, p.src, p.idx, p.w, p.h, p.rot] for p in self.pags],
             "objs": {k: list(v) for k, v in self.objs.items()},
             "forms": self.forms,
-            "ocultos": sorted(map(list, self.ocultos)), "fixos": self.fixos,
+            "ocultos": sorted(map(list, self.ocultos)), "fixos": self.fixos, "favoritos": self.favoritos, "falas": self.falas,
+            "medidas": self.medidas, "dados": self.dados,
         }
 
     @staticmethod
@@ -90,6 +97,10 @@ class Estado:
             dict(d["forms"]),
             frozenset(tuple(o) for o in d["ocultos"]),
             d.get("fixos", {}),
+            {str(k): str(v) for k, v in d.get("favoritos", {}).items()},
+            {str(k): str(v) for k, v in d.get("falas", {}).items()},
+            d.get("medidas", {}),
+            {str(k): str(v) for k, v in d.get("dados", {}).items()},
         )
 
 

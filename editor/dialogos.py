@@ -24,6 +24,12 @@ def _texto(t, nome="dica") -> QLabel:
     return r
 
 
+def _justa(d):
+    """Altura certa para o texto que está na janela, sem mudar a largura: o Qt reserva espaço demais para texto que quebra."""
+    d.layout().activate()
+    d.resize(d.width(), d.layout().totalHeightForWidth(d.width()))
+
+
 def _botoes(d, *itens):
     """Linha de botões; o último é o principal."""
     h = QHBoxLayout()

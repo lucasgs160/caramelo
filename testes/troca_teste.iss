@@ -17,6 +17,10 @@ Source: "{src}\nao-existe.txt"; DestDir: "{app}"; Flags: external; Check: Falhar
 
 #include "..\empacotar\idiomas.iss"
 #include "..\empacotar\troca.iss"
+#ifdef ListaDeExtras
+  #define PastaDosExtras "{param:PASTA|{tmp}\nada}"
+  #include "..\empacotar\extras.iss"
+#endif
 
 [Code]
 function Falhar: Boolean;

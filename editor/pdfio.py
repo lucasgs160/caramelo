@@ -14,14 +14,15 @@ import shutil
 import threading
 import time
 from collections import OrderedDict, namedtuple
+from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QBuffer, QIODevice, QMarginsF, QPointF, QRectF, QSizeF
 from PySide6.QtGui import QImage, QPageSize, QPainter, QPdfWriter
 
-from . import anonimizar, campos as regras, campos_pdf, fixos, ocr, pintura
+from . import anonimizar, campos as regras, campos_pdf, favoritos, fixos, medidas, ocr, pintura
 from .idioma import tr
-from .modelo import MARCACOES, Estado, Pag, gravar_json, novo_id
+from .modelo import DE_TEXTO, MARCACOES, Estado, Pag, gravar_json, novo_id
 from .tardio import np, pymupdf
 
 LOCK = threading.RLock()
@@ -29,6 +30,8 @@ LOCK = threading.RLock()
 Letra = namedtuple("Letra", "c x0 y0 x1 y1 ox oy tam dx dy linha")
 OCULTA, IMPRIME, SO_IMPRESSO = 2, 4, 32
 CHAVE = "EditorPDF"
+# tipos do PDF que entram na lista de marcações: comentário, realce, sublinhado (reto e ondulado), riscado e traço
+DE_FORA = {0: "nota", 8: "grifo", 9: "sublinhado", 10: "sublinhado", 11: "riscado", 15: "marca"}
 FONTE_OCR = "CarameloOCR"  # nome da fonte invisível e marca das páginas já reconhecidas
 
 
@@ -117,6 +120,33 @@ def quads_letras(letras, a: int, b: int, justo=True) -> list:
     return saida
 
 
+def _cor_do_pdf(c) -> str:
+    """Cor de uma anotação em cinza, RGB ou CMYK."""
+    if len(c) == 4:
+        c = [1 - min(1, x + c[3]) for x in c[:3]]
+    elif len(c) == 1:
+        c = [c[0]] * 3
+    return "#" + "".join("%02x" % round(255 * min(1, max(0, x))) for x in c) if len(c) == 3 else "#7d8590"
+
+
+def _centros(letras):
+    return np.array([((t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2) for t in letras]) if letras else np.zeros((0, 2))
+
+
+def _corrido(letras, ks) -> str:
+    """O texto das letras de índices `ks`, em uma linha só e sem a divisão das palavras no fim da linha."""
+    s, antes = [], None
+    for k in ks:
+        t, ultima = letras[k], k + 1 < len(letras) and letras[k + 1].linha != letras[k].linha
+        if s and k - 1 != antes and not s[-1].endswith(" "):
+            s.append(" ")  # há programas que marcam palavra por palavra, sem o espaço entre elas
+        antes = k
+        if ultima and t.c == "-" and k and letras[k - 1].c.isalpha():
+            continue  # palavra partida no fim da linha
+        s.append(t.c + (" " if ultima else ""))
+    return re.sub(r"\s+", " ", "".join(s))
+
+
 def _lida(d, xref) -> bool:
     """O texto da imagem já está na página: foi reconhecido, ou ela virou imagem ao ser anonimizada."""
     return d.xref_get_key(xref, FONTE_OCR)[0] != "null"
@@ -144,6 +174,7 @@ class Acervo:
         self._campos: dict = {}
         self._forms: dict = {}
         self._ocultos: frozenset = frozenset()
+        self._medidas: dict = {}
         self.pasta_ocr = self.pasta / "ocr"
         self.lidas = {(n[0], int(n[1])) for f in self.pasta_ocr.glob("*_*.json") if (n := f.stem.rsplit("_", 1))[1].isdigit()}
         self._escaneadas: dict = {}
@@ -182,6 +213,8 @@ class Acervo:
         p = self.docs[src][idx]
         if p.rotation:
             p.set_rotation(0)
+            p = None  # os links já foram lidos com o giro: a página tem de ser carregada de novo
+            p = self.docs[src][idx]
         return p
 
     def assinado(self) -> bool:
@@ -295,7 +328,8 @@ class Acervo:
     # ------------------------------------------------------------ desenho
     def desenhar(self, pag: Pag, escala: float, recorte: QRectF | None = None,
                  modo: str = "tela", marcas: bool = True) -> QImage:
-        """Imagem da página já rotacionada. `recorte` em pontos da página exibida."""
+        """Imagem da página já rotacionada. `recorte` em pontos da página exibida.
+        `modo`: "tela", "impressao" ou "plateia", que não mostra os comentários."""
         if pag.src == "branco":
             w, h = (recorte.width(), recorte.height()) if recorte else pag.tam
             img = QImage(max(1, round(w * escala)), max(1, round(h * escala)), QImage.Format_RGB888)
@@ -310,8 +344,10 @@ class Acervo:
         with LOCK:
             p = self._pag(pag.src, pag.idx)
             voltar = []
-            if modo == "impressao" or not marcas:
+            if modo != "tela" or not marcas:
                 voltar = self._preparar_impressao(p, modo, marcas)
+                if voltar:
+                    p = self._pag(pag.src, pag.idx)  # a página foi recarregada: a de antes não vale mais
             try:
                 return _qimagem(p.get_pixmap(matrix=m, clip=clip, alpha=False, annots=True))
             finally:
@@ -330,7 +366,7 @@ class Acervo:
             novo = f
             if modo == "impressao":
                 novo = f | OCULTA if not f & IMPRIME else f & ~SO_IMPRESSO
-            if not marcas and tipo != pymupdf.PDF_ANNOT_WIDGET:
+            if not marcas and tipo != pymupdf.PDF_ANNOT_WIDGET or modo == "plateia" and tipo in (pymupdf.PDF_ANNOT_TEXT, pymupdf.PDF_ANNOT_POPUP):
                 novo |= OCULTA
             if novo != f:
                 d.xref_set_key(x, "F", str(novo))
@@ -358,7 +394,7 @@ class Acervo:
                 self._letras.popitem(last=False)
             return saida
 
-    def _extrair_letras(self, pag: Pag) -> list[Letra]:
+    def _extrair_letras(self, pag: Pag, lido=True) -> list[Letra]:
         with LOCK:
             saida, linha = [], 0
             blocos = self._pag(pag.src, pag.idx).get_text(
@@ -371,7 +407,7 @@ class Acervo:
                         for c in s["chars"]:
                             saida.append(Letra(c["c"], *c["bbox"], *c["origin"], s["size"], dx, dy, linha))
                     linha += 1
-            return saida + ocr.letras(self.texto_lido(pag), Letra, linha)
+            return saida + ocr.letras(self.texto_lido(pag), Letra, linha) if lido else saida
 
     def buscar(self, pag: Pag, texto: str) -> list:
         """Um quad por trecho encontrado, sem diferenciar acentos nem maiúsculas."""
@@ -392,18 +428,11 @@ class Acervo:
 
     def trechos(self, pag: Pag, quads) -> list[tuple]:
         """(antes, achado, depois) de cada resultado da busca, para dar para escolher sem abrir um a um."""
-        with LOCK:
-            letras = self._letras.get((pag.src, pag.idx)) or self._extrair_letras(pag)
-        m = np.array([((t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2) for t in letras]) if letras else np.zeros((0, 2))
+        letras = self._letras_soltas(pag)
+        m = _centros(letras)
 
         def texto(a, b):
-            s = []
-            for k in range(a, b):
-                t, ultima = letras[k], k + 1 < len(letras) and letras[k + 1].linha != letras[k].linha
-                if ultima and t.c == "-" and k and letras[k - 1].c.isalpha():
-                    continue  # palavra partida no fim da linha
-                s.append(t.c + (" " if ultima else ""))
-            return re.sub(r"\s+", " ", "".join(s))
+            return _corrido(letras, range(a, b))
         saida = []
         for q in quads:
             x, y = q[0::2], q[1::2]
@@ -418,6 +447,29 @@ class Acervo:
             antes, depois = ("…" if ini else "") + texto(ini, a).lstrip(), texto(b, min(len(letras), b + 120)).rstrip()
             saida.append((antes, texto(a, b).rstrip(), (" " if letras[b - 1].c.isspace() else "") + depois))
         return saida
+
+    def _letras_soltas(self, pag: Pag) -> list[Letra]:
+        """Sem guardar: ler o documento todo tiraria da memória as páginas que estão na tela."""
+        if pag.src == "branco":
+            return []
+        with LOCK:
+            return self._letras.get((pag.src, pag.idx)) or self._extrair_letras(pag)
+
+    def sob_quads(self, pag: Pag, grupos):
+        """(centros das letras, [(primeira letra ou None, texto)]) de cada grupo de quads, para a lista de marcações."""
+        letras = self._letras_soltas(pag)
+        m, saida = _centros(letras), []
+        for quads in grupos:
+            dentro = np.zeros(len(m), bool)
+            for q in quads:
+                x, y = q[0::2], q[1::2]
+                dentro |= (m[:, 0] >= min(x)) & (m[:, 0] <= max(x)) & (m[:, 1] >= min(y)) & (m[:, 1] <= max(y))
+            ks = np.flatnonzero(dentro)
+            t = _corrido(letras, ks.tolist()).strip()
+            if t and letras[ks[-1]].c == "-" and t[-1] != "-":
+                t += "-"  # só a primeira metade da palavra foi marcada
+            saida.append((int(ks[0]) if len(ks) else None, t))
+        return m, saida
 
     def tracos(self, pag: Pag) -> list:
         """Linhas e quadros desenhados na página, cada um pelos cantos opostos."""
@@ -459,13 +511,14 @@ class Acervo:
     def reconhecer(self, pag: Pag):
         """Lê a página por OCR e guarda o resultado. Demora: use fora da interface."""
         ch = (pag.src, pag.idx)
-        k = min(ocr.PPP / 72, ocr.MAIOR / max(pag.w, pag.h))
-        img = self.desenhar(pag, k, marcas=False)
-        linhas = ocr.reconhecer(img, pag, k)
-        with LOCK:
-            self._letras.pop(ch, None)
-            self.lidas.discard(ch)
-        linhas = ocr.sem_repetir(linhas, self.letras(pag))
+        with LOCK:  # a página pode ter sido cortada depois do pedido, e pode mudar de novo durante a leitura
+            r, m = self._pag(*ch).rect, self._medidas.get(medidas.chave(pag))
+            pag = replace(pag, w=r.width, h=r.height)
+            k = min(ocr.PPP / 72, ocr.MAIOR / max(pag.w, pag.h))
+            img, letras = self.desenhar(pag, k, marcas=False), self._extrair_letras(pag, False)
+        linhas = ocr.sem_repetir(ocr.reconhecer(img, pag, k), letras)
+        if m:
+            linhas = medidas.levar_linhas(linhas, 1 / m[0], -m[1] / m[0], -m[2] / m[0])
         self.pasta_ocr.mkdir(exist_ok=True)
         gravar_json(self.pasta_ocr / f"{pag.src}_{pag.idx}.json", linhas)
         with LOCK:
@@ -473,6 +526,11 @@ class Acervo:
             self._letras.pop(ch, None)
 
     def texto_lido(self, pag: Pag) -> list[dict]:
+        m = self._medidas.get(medidas.chave(pag))
+        return medidas.levar_linhas(self._texto_cru(pag), *m[:3]) if m else self._texto_cru(pag)
+
+    def _texto_cru(self, pag: Pag) -> list[dict]:
+        """Na posição da página como está no arquivo, sem cortes nem mudança de tamanho."""
         if (pag.src, pag.idx) not in self.lidas:
             return []
         try:
@@ -513,7 +571,7 @@ class Acervo:
                 for i in paginas:
                     if parar is not None and parar.is_set():
                         return
-                    linhas = self.texto_lido(Pag("", src, i, 0, 0))
+                    linhas = self._texto_cru(Pag("", src, i, 0, 0))
                     with LOCK:
                         p = d[i]
                         rot = p.rotation
@@ -552,9 +610,9 @@ class Acervo:
                     self._letras.pop((src, i), None)
                     self._escaneadas[(src, i)] = False
                 self.versao_texto += 1
-                forms, ocultos = self._forms, self._ocultos  # o PDF reaberto não tem as mudanças feitas em memória
-                self._forms, self._ocultos = {}, frozenset()
-                self.sincronizar(Estado(forms=forms, ocultos=ocultos))
+                e = Estado(forms=self._forms, ocultos=self._ocultos, medidas=self._medidas)
+                self._forms, self._ocultos, self._medidas = {}, frozenset(), {}  # o PDF reaberto não tem as mudanças feitas em memória
+                self.sincronizar(e)
         finally:
             for t in (tmp, tmp2):
                 t.unlink(missing_ok=True)
@@ -571,9 +629,50 @@ class Acervo:
                     if a.type[0] != pymupdf.PDF_ANNOT_POPUP
                     and (pag.src, pag.idx, a.xref) not in self._ocultos]
 
+    def marcacoes(self, pag: Pag, objs=()) -> list[dict]:
+        """Marca-textos e comentários que já estavam no PDF. Os que uma tarja vai apagar ficam fora."""
+        if pag.src == "branco":
+            return []
+        saida, rs = [], anonimizar.areas(objs)
+        with LOCK:
+            p = self._pag(pag.src, pag.idx)
+            fora = set(anonimizar._anotacoes_tocadas(p, rs)) if rs else ()
+            for x, especie, _ in p.annot_xrefs():
+                t = DE_FORA.get(especie)
+                if not t or x in fora or self._bandeiras(p.parent, x) & OCULTA:
+                    continue
+                if t == "marca" and '"t": "marca"' not in p.parent.xref_get_key(x, CHAVE)[1]:
+                    continue  # traço de caneta; o marca-texto livre do app também é gravado assim
+                if p.parent.xref_get_key(x, "StateModel")[0] != "null":
+                    continue  # "aceito" ou "concluído", que outros programas guardam como se fosse um comentário
+                a = p.load_annot(x)
+                v = a.vertices if t in DE_TEXTO else None
+                quads = [[c for q in v[k:k + 4] for c in q] for k in range(0, len(v) - 3, 4)] if v else []
+                cor, r = (a.colors or {}).get("stroke") or (), a.rect
+                saida.append({"id": x, "t": t, "quads": quads, "ret": QRectF(*r[:2], r.width, r.height),
+                              "cor": _cor_do_pdf(cor),
+                              "nota": a.info.get("content", "")})
+        return saida
+
+    def favoritos(self, pags) -> dict:
+        return self._das_paginas(favoritos.ler, pags)
+
+    def falas(self, pags) -> dict:
+        """As anotações de quem apresenta, guardadas no PDF."""
+        return self._das_paginas(favoritos.ler_falas, pags)
+
+    def _das_paginas(self, ler, pags) -> dict:
+        saida = {}
+        with LOCK:
+            for src in dict.fromkeys(p.src for p in pags):
+                if src in self.docs:
+                    saida |= ler(self.docs[src], [p for p in pags if p.src == src])
+        return saida
+
     # ------------------------------------------------------------ links
     def links(self, pag: Pag) -> list[dict]:
-        """Links da página: `ret`, e `url` (web ou e-mail) ou `pagina` e `y` (destino no mesmo PDF).
+        """Links da página: `ret`, e `url` (web ou e-mail) ou `pagina`, `x` e `y` (destino no mesmo PDF).
+        `altura` diz se o link informa o ponto da página, e não só qual é ela.
         Sem nenhum dos dois, o link leva a um arquivo ou programa, ou a um destino que não existe."""
         if pag.src == "branco":
             return []
@@ -590,13 +689,14 @@ class Acervo:
             k = pagina.first_link
             while k:
                 uri, r = (k.uri or "").strip(), k.rect
-                o = {"ret": QRectF(r.x0, r.y0, r.width, r.height), "url": "", "pagina": None, "y": 0.0, "interno": uri.startswith("#")}
+                o = {"ret": QRectF(r.x0, r.y0, r.width, r.height), "url": "", "pagina": None, "x": None, "y": 0.0, "altura": False,
+                     "interno": uri.startswith("#")}
                 if o["interno"]:
                     n = d.resolve_link(uri)[0]
                     if 0 <= n < d.page_count:
                         self._pag(src, n)  # tira o giro, para o destino vir na página em pé
-                        y = d.resolve_link(uri)[2]
-                        o.update(pagina=n, y=y if math.isfinite(y) else 0.0)
+                        _, x, y = d.resolve_link(uri)
+                        o.update(pagina=n, x=x if math.isfinite(x) else None, y=y if math.isfinite(y) else 0.0, altura=math.isfinite(y))
                 else:
                     if uri.startswith("file:"):  # o MuPDF lê "www.site.com" como arquivo; o PDF diz se era endereço
                         tipo, cru = d.xref_get_key(k.xref, "A/URI")
@@ -715,10 +815,14 @@ class Acervo:
                     break
 
     def sincronizar(self, e: Estado):
-        """Leva ao PDF em memória os valores de formulário e as anotações apagadas."""
-        if e.forms == self._forms and e.ocultos == self._ocultos:
+        """Leva ao PDF em memória os valores de formulário, as anotações apagadas e as medidas das páginas."""
+        if e.forms == self._forms and e.ocultos == self._ocultos and e.medidas == self._medidas:
             return
         with LOCK:
+            mudou = {c.rpartition("|")[0] for c in {*e.medidas, *self._medidas} if e.medidas.get(c) != self._medidas.get(c)}
+            for src in mudou & self.docs.keys():
+                self._medir(src, medidas.do_pdf(e.medidas, src), any(c.rpartition("|")[0] == src for c in self._medidas))
+            self._medidas = dict(e.medidas)
             for k in {k for k in {**e.forms, **self._forms} if e.forms.get(k) != self._forms.get(k)}:
                 src, nome = k.split("|", 1)
                 if src not in self.docs:
@@ -738,6 +842,37 @@ class Acervo:
                         pass
             self._forms, self._ocultos = dict(e.forms), e.ocultos
             self.versao += 1
+
+    def _medir(self, src, quais, reabrir):
+        """As medidas partem sempre do PDF como está no disco: por isso, para trocá-las, ele é aberto de novo."""
+        if reabrir or any(k.startswith(src + "|") for k in self._forms) or any(o[0] == src for o in self._ocultos):
+            novo = abrir_doc(self.caminho(src), self.senhas.get(src))
+            self.docs[src].close()
+            self.docs[src] = novo
+            self._forms = {k: v for k, v in self._forms.items() if not k.startswith(src + "|")}
+            self._ocultos = frozenset(o for o in self._ocultos if o[0] != src)
+        medidas.aplicar(self.docs[src], quais)
+        pymupdf.TOOLS.store_shrink(100)  # as texturas que a biblioteca guarda sairiam fora do lugar na página mudada
+        self._campos.pop(src, None)
+        for guardado in (self._letras, self._escaneadas):
+            for ch in [ch for ch in guardado if ch[0] == src]:
+                del guardado[ch]
+        self._links.clear()  # um link de outra página pode levar a uma que mudou
+        self.versao_texto += 1
+
+    def folha(self, pag: Pag) -> QRectF:
+        """A folha inteira, com a parte cortada, em pontos da página como a pessoa vê."""
+        if pag.src == "branco":
+            return QRectF(0, 0, *pag.tam)
+        with LOCK:
+            p = self._pag(pag.src, pag.idx)
+            r = (p.mediabox * p.transformation_matrix).normalize()
+        return pintura.exibicao(pag.w, pag.h, pag.rot).mapRect(QRectF(r.x0, r.y0, r.width, r.height))
+
+    def cortada(self, pag: Pag) -> bool:
+        """Há parte da folha escondida, por um corte feito aqui ou em outro programa."""
+        r = self.folha(pag)
+        return r.width() > pag.tam[0] + 1 or r.height() > pag.tam[1] + 1
 
     # ------------------------------------------------------------ gravação
     def gravar(self, e: Estado, destino: Path, imagens: pintura.Imagens, indices=None, dados=True, senha=None):
@@ -807,6 +942,7 @@ class Acervo:
             src, nome = k.split("|", 1)
             if src == "base":
                 self._escrever(d, self.campos("base"), nome, v)
+        medidas.aplicar(d, medidas.do_pdf(e.medidas, "base"))
         # objetos: aparências criadas em páginas provisórias no fim do arquivo
         feitos = self._aparencias(d, e, pags, imagens)
         provisorias = d.page_count > n0
@@ -828,6 +964,7 @@ class Acervo:
                     for src, idx, xr in e.ocultos:
                         if src == pag.src:
                             self._retirar(x[idx], xr)
+                    medidas.aplicar(x, medidas.do_pdf(e.medidas, pag.src))
                     extras[pag.src] = x
                 d.insert_pdf(extras[pag.src], from_page=pag.idx, to_page=pag.idx)
             seq.append(d.page_count - 1)
@@ -868,9 +1005,16 @@ class Acervo:
         campos_pdf.gravar(d, formulario)
         if numerar:
             numerar.fim()
+        nomes, falas = e.favoritos, e.falas
+        if e.dados:
+            from . import dados as dados_do_arquivo  # a janela dela usa este módulo
+            dados_do_arquivo.gravar(d, e.dados)
         if marcadas:
             anonimizar.documento(d, textos, trocadas, dados)
-        return estrutura or bool(marcadas)
+            nomes = {} if dados else {k: anonimizar.sem_textos(v, textos) for k, v in nomes.items()}
+            falas = {} if dados else {k: anonimizar.linhas_sem_textos(v, textos) for k, v in falas.items()}
+        apagou = favoritos.gravar(d, pags, nomes, falas)  # por último: mudar a ordem das páginas apagaria o que veio antes
+        return estrutura or bool(marcadas) or apagou or bool(e.dados)  # gravar só no fim do arquivo deixaria nele os dados antigos
 
     @staticmethod
     def _assar(d, p, itens):
@@ -1071,12 +1215,21 @@ def _subtipo(o, pdf):
     return "Stamp", ""
 
 
-def compor(acervo: Acervo, e: Estado, i: int, escala: float, imagens, modo="impressao", marcas=True) -> QImage:
-    """Página final em imagem, para imprimir ou exportar."""
+def compor(acervo: Acervo, e: Estado, i: int, escala: float, imagens, modo="impressao", marcas=True, parte: QRectF | None = None) -> QImage:
+    """Página final em imagem, para imprimir ou exportar. `parte`: só este pedaço, em pontos da página como vista."""
     pag = e.pags[i]
-    img = acervo.desenhar(pag, escala, modo=modo, marcas=marcas).convertToFormat(QImage.Format_RGB32)
+    return sobrepor(acervo.desenhar(pag, escala, parte, modo=modo, marcas=marcas), e, pag, imagens, modo, marcas, parte, escala)
+
+
+def sobrepor(img: QImage, e: Estado, pag: Pag, imagens, modo="impressao", marcas=True, parte: QRectF | None = None, escala=1.0) -> QImage:
+    """Põe sobre a imagem da página o que foi feito no Caramelo. `escala` só importa com `parte`."""
+    img = img.convertToFormat(QImage.Format_RGB32)
     p = QPainter(img)
-    p.scale(img.width() / pag.tam[0], img.height() / pag.tam[1])
+    if parte is None:
+        p.scale(img.width() / pag.tam[0], img.height() / pag.tam[1])
+    else:
+        p.scale(escala, escala)
+        p.translate(-parte.topLeft())
     fixos.pintar(p, e, pag)
     p.setTransform(pintura.exibicao(pag.w, pag.h, pag.rot), True)
     for o in anonimizar.por_cima(regras.filtrar(e, e.da_pagina(pag.uid), "papel" if modo == "impressao" else "tela")):

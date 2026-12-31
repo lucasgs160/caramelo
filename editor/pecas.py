@@ -1,8 +1,8 @@
 """Peças da janela que se ajustam ao espaço: dica que encolhe, barra de opções e barra de ferramentas."""
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QSize
-from PySide6.QtGui import QPainter, Qt
+from PySide6.QtCore import QEvent, QPointF, QSize
+from PySide6.QtGui import QFont, QPainter, Qt, QTextCharFormat, QTextLayout
 from PySide6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QScrollArea, QToolButton, QToolTip,
                                QWidget)
 
@@ -12,6 +12,34 @@ from .idioma import tr
 def sem_formato(t: str) -> str:
     """Para dicas e avisos com texto do PDF: o Qt leria "<img src=...>" como formatação e buscaria a imagem, até na rede."""
     return Qt.convertFromPlainText(t) if Qt.mightBeRichText(t) else t
+
+
+def em_linhas(p, fonte, t: str, r, alt: float, linhas: int, negrito=(0, 0)):
+    """Escreve `t` em até `linhas` linhas dentro de `r`, com reticências no que não couber. `negrito`: (início, tamanho)."""
+    todo, corte = t, None
+    for _ in range(8):  # da segunda vez em diante, já com as reticências, que podem não caber na primeira tentativa
+        lay = QTextLayout(t, fonte)
+        forte = QTextLayout.FormatRange()
+        forte.start, forte.length = negrito
+        fmt = QTextCharFormat()
+        fmt.setFontWeight(QFont.Bold)
+        forte.format = fmt
+        lay.setFormats([forte])
+        lay.beginLayout()
+        fim = 0
+        for n in range(linhas):
+            ln = lay.createLine()
+            if not ln.isValid():
+                break
+            ln.setLineWidth(max(20, r.width()))
+            ln.setPosition(QPointF(0, n * alt))
+            fim = ln.textStart() + ln.textLength()
+        lay.endLayout()
+        if fim >= len(t):
+            break
+        corte = max(1, (fim if corte is None else corte) - 2)
+        t = todo[:corte].rstrip() + "…"
+    lay.draw(p, r.topLeft())
 
 
 def _itens(lay) -> list[QWidget]:
@@ -238,12 +266,15 @@ class Barra(QWidget):
 ATALHOS = (
     (tr("Ler"), ((tr("Próxima página ou anterior"), "Page Down, Page Up"), (tr("Tela cheia"), "F11"), (tr("Buscar"), "Ctrl+F"),
              (tr("Próximo resultado ou anterior"), "F3, Shift+F3"), (tr("Voltar de um link"), "Alt+←"), (tr("Painel lateral"), "F4"),
+             (tr("Adicionar ou retirar um favorito"), "Ctrl+B"), (tr("Próxima diferença ou anterior"), "F7, Shift+F7"),
              (tr("Aumentar ou diminuir"), "Ctrl++, Ctrl+-"), (tr("Ajustar à largura ou à página"), "Ctrl+0, Ctrl+9"),
              (tr("Mover a página"), tr("Espaço e arrastar")))),
     (tr("Marcar"), ((tr("Marcar texto"), "G"), (tr("Marcar em uma das cores"), "1 a 9"), (tr("Sublinhar"), "S"), (tr("Riscar"), "R"), (tr("Caneta"), "C"),
                 (tr("Borracha"), "B"), (tr("Comentário"), "N"), (tr("Caixa de texto"), "T"), (tr("Anonimizar"), "A"), (tr("Selecionar"), tr("V ou Esc")))),
     (tr("Editar"), ((tr("Desfazer ou refazer"), "Ctrl+Z, Ctrl+Y"), (tr("Copiar, recortar ou colar"), "Ctrl+C, Ctrl+X, Ctrl+V"),
                 (tr("Duplicar"), "Ctrl+D"), (tr("Agrupar"), "Ctrl+G"), (tr("Excluir"), tr("Delete")))),
+    (tr("Apresentar"), ((tr("Começar na página atual"), "Shift+F5"), (tr("Próxima página ou anterior"), tr("→ ou Espaço, ←")), (tr("Ponteiro"), "L"),
+                    (tr("Caneta"), "C"), (tr("Marca-texto (G)").split(" (")[0], "G"), (tr("Desfazer o risco"), "Ctrl+Z"), (tr("Trocar as telas"), "T"), (tr("Mostrar os botões"), tr("Mouse embaixo, à esquerda")), (tr("Sair"), "Esc"))),
     (tr("Arquivo"), ((tr("Abrir"), "Ctrl+O"), (tr("Salvar"), "Ctrl+S"), (tr("Salvar como"), "Ctrl+Shift+S"), (tr("Imprimir"), "Ctrl+P"),
                  (tr("Fechar a aba"), "Ctrl+W"), (tr("Próxima aba"), "Ctrl+Tab"), (tr("Esta lista"), "F1"))),
 )

@@ -11,7 +11,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
-from editor.recorte import ARQUIVOS, ORIGEM  # noqa: E402
+from editor.recorte import ARQUIVOS, endereco  # noqa: E402
 
 
 def igual(b: bytes, tamanho: int, soma: str) -> bool:
@@ -21,11 +21,13 @@ def igual(b: bytes, tamanho: int, soma: str) -> bool:
 def baixar(pasta: Path):
     pasta.mkdir(exist_ok=True)
     for nome, (tamanho, soma) in ARQUIVOS.items():
+        if not nome.endswith(".onnx"):
+            continue  # o Ghostscript não vai no instalador completo
         f = pasta / nome
         if f.exists() and igual(f.read_bytes(), tamanho, soma):
             print(f"{nome}: já estava aqui")
             continue
-        with urllib.request.urlopen(ORIGEM + nome, timeout=60) as r:
+        with urllib.request.urlopen(endereco(nome), timeout=60) as r:
             b = r.read(tamanho + 1)
         if not igual(b, tamanho, soma):
             sys.exit(f"{nome}: o arquivo recebido não é o esperado. Nada foi gravado.")

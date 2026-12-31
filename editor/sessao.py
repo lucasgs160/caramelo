@@ -18,7 +18,7 @@ from .pdfio import Acervo, SenhaNecessaria
 from .pintura import Imagens
 
 PADRAO = {
-    "escuro": False, "pagina_escura": False, "painel": False, "modo_pagina": "continuo",
+    "escuro": False, "pagina_escura": False, "painel": False, "modo_pagina": "continuo", "lista_diferencas": True,
     "cores_grifo": ["#ffe45c", "#a5ec8f", "#8fdcf5", "#ffb3d1", "#ffc27a"],
     "cores_caneta": ["#1d2430", "#d62f2f", "#1f5fd6", "#12834a", "#8a3fc7"],
     "ferramentas": {}, "recentes": [], "geometria": "",
@@ -110,7 +110,7 @@ class Aba(QObject):
             pags = a.acervo.abrir("base", senha)
             a.assinado = a.acervo.assinado()
             objs = {} if a.assinado else a.acervo.extrair_proprios(pags, pasta)
-            a.hist = Historico(campos.calcular(Estado(tuple(pags), objs, fixos=a.acervo.fixos)))
+            a.hist = Historico(campos.calcular(Estado(tuple(pags), objs, fixos=a.acervo.fixos, favoritos=a.acervo.favoritos(pags), falas=a.acervo.falas(pags))))
             a._intacto = a.hist.atual
             a.persistir()
             return a
@@ -153,6 +153,10 @@ class Aba(QObject):
             for src in dict.fromkeys(["base", *d["fontes"]]):
                 if src == "base" or src in usados:  # um PDF juntado e desfeito não precisa voltar
                     a._abrir_fonte(src, senhas)
+            if "favoritos" not in d["estado"]:  # aba guardada antes da 1.4: os do PDF não podem sumir ao salvar
+                estado = replace(estado, favoritos=a.acervo.favoritos(estado.pags))
+            if "falas" not in d["estado"]:
+                estado = replace(estado, falas=a.acervo.falas(estado.pags))
             a.hist = Historico(estado, salvo=not d.get("editado", d["sujo"]))
             a.acervo.sincronizar(a.hist.atual)
             return a
@@ -176,7 +180,7 @@ class Aba(QObject):
             a.nome, a.recuperada = RECUPERADO, "pdf"
             pags = a._abrir_fonte("base", senhas)
             a.assinado = a.acervo.assinado()
-            a.hist = Historico(Estado(tuple(pags), {}), salvo=False)
+            a.hist = Historico(Estado(tuple(pags), {}, favoritos=a.acervo.favoritos(pags), falas=a.acervo.falas(pags)), salvo=False)
             return a
         except BaseException:
             a.acervo.fechar()
@@ -215,7 +219,7 @@ class Aba(QObject):
     def _passo(self, fn):
         antes = self.estado
         if fn():
-            self._avisar(None if antes.pags != self.estado.pags else
+            self._avisar(None if antes.pags != self.estado.pags or antes.medidas != self.estado.medidas else
                          {k for k in {*antes.objs, *self.estado.objs}
                           if antes.objs.get(k) != self.estado.objs.get(k)})
 
@@ -283,6 +287,8 @@ class Aba(QObject):
         self.persistir()
         self.situacao.emit()
 
+    lugar: Path | None = None  # a pasta sugerida ao salvar um PDF que ainda não tem a sua
+
     def desvincular(self):
         """Passa a trabalhar em uma cópia: salvar vai pedir um novo nome."""
         p = Path(self.nome)
@@ -325,8 +331,16 @@ class Sessao:
         self.config["recentes"] = [c] + [r for r in self.config["recentes"] if r != c][:14]
         self.salvar_config()
 
-    def salvar_abas(self, ids: list[str], ativa: int):
-        gravar_json(self.dados / "sessao.json", {"abas": ids, "ativa": ativa})
+    def salvar_abas(self, ids: list[str], ativa: int, pares=()):
+        gravar_json(self.dados / "sessao.json", {"abas": ids, "ativa": ativa, "pares": list(pares)})
+
+    def pares_salvos(self) -> list[tuple[str, str, float, dict]]:
+        """(primeira aba, segunda, parte do espaço que é da primeira, o resto). A mesma aba duas vezes: um PDF nos dois lados."""
+        saida, d = [], self._ler("sessao.json", {}).get("pares")
+        for x in d if isinstance(d, list) else ():
+            if isinstance(x, list) and len(x) in (3, 4) and isinstance(x[0], str) and isinstance(x[1], str) and type(x[2]) in (int, float):
+                saida.append((*x[:3], x[3] if len(x) == 4 and isinstance(x[3], dict) else {}))
+        return saida
 
     def abas_salvas(self) -> tuple[list[dict], int]:
         """Abas a reabrir. Pastas com edições que ficaram fora da lista também voltam."""

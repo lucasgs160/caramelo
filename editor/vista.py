@@ -5,17 +5,20 @@ import bisect
 import math
 import threading
 from collections import OrderedDict
+from contextlib import contextmanager
+from dataclasses import replace
 
 from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, QThread, QTimer, Qt, Signal
 from PySide6.QtGui import (QColor, QGuiApplication, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QPolygonF,
                            QTextCursor, QTextDocument, QTransform)
 from PySide6.QtWidgets import QFrame, QGraphicsItem, QGraphicsScene, QGraphicsTextItem, QGraphicsView, QToolTip
 
-from . import anonimizar, assinatura, campos, campos_pdf, fixos, pintura, tema
+from . import anonimizar, assinatura, campos, campos_pdf, fixos, pintura, previa, tema
 from .idioma import tr
 from .modelo import DE_TEXTO
 from .pecas import sem_formato
 from .pdfio import Acervo
+from .previa import PreviaDeLinks
 from .tardio import np
 from .vista_base import ajustar_altura
 from .vista_campos import CamposNaPagina
@@ -82,6 +85,14 @@ class Desenhista(QThread):
                     return
                 chave = min(self._fila, key=lambda k: self._fila[k][0])
                 _, pag, escala, recorte, escuro = self._fila.pop(chave)
+            if chave[0] == "previa":  # aqui, `escala` leva o que a prévia precisa saber do link
+                try:
+                    img, *resto = previa.desenhar(self.acervo, pag, *escala)
+                    feito = (escurecer(img) if escuro else img, *resto)
+                except Exception:
+                    feito = None  # fica a dica com o número da página
+                self.pronto.emit(chave, feito)
+                continue
             try:
                 img = self.acervo.desenhar(pag, escala, recorte)
                 if escuro:
@@ -161,6 +172,8 @@ class PagItem(QGraphicsItem):
                 p.setPen(QPen(QColor(tema.CARAMELO if escuro else tema.ORELHA), 1.8))
                 p.setBrush(Qt.NoBrush)
                 p.drawRoundedRect(cam.boundingRect().adjusted(-2, -1.5, 2, 1.5), 2, 2)
+        if v.pintar_diferencas:
+            v.pintar_diferencas(p, self.pag.uid)
         v.pintar_traco(p, self)
         p.restore()
         if not v.montando:
@@ -262,7 +275,7 @@ class EditorTexto(QGraphicsTextItem):
         super().paint(p, op, w)
 
 
-class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
+class Vista(EdicaoObjetos, TextoELinks, PreviaDeLinks, CamposNaPagina, QGraphicsView):
     selecaoMudou = Signal()
     ferramentaMudou = Signal(str)
     paginaMudou = Signal(int)
@@ -276,6 +289,8 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
     pediuImprimir = Signal()
     saltou = Signal()  # seguiu um link ou voltou dele
     escapou = Signal()  # Esc sem nada para cancelar
+    rolou = Signal()  # a pessoa foi para outro ponto do PDF
+    deslocou = Signal(float)  # em páginas: o ponto mudou por outro motivo, como o zoom, a largura ou páginas novas
 
     def __init__(self, aba, config, pai=None):
         super().__init__(pai)
@@ -311,6 +326,7 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
         self._tsel = None  # ((página, letra), (página, letra))
         self.achados: dict = {}
         self.achado_atual = None
+        self.pintar_diferencas = None  # função (pintor, uid da página), durante uma comparação
         self._conflitos: dict = {}
         self._avisadas: set = set()
         self._np: OrderedDict = OrderedDict()
@@ -318,18 +334,21 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
         self._cache: OrderedDict = OrderedDict()
         self._bytes = 0
         self._espaco = False
+        self._quieta = False
         self._voltas: list[tuple] = []  # de onde se saiu por um link: (página, deslocamento)
         self.desenhista = Desenhista(aba.acervo, self)
         self.desenhista.pronto.connect(self._chegou)
         self.desenhista.start(QThread.LowPriority)
+        self._preparar_previa()
         self._parado = QTimer(self, singleShot=True, interval=130)
         self._parado.timeout.connect(self._assentar)
         aba.mudou.connect(self._mudou)
         self.verticalScrollBar().valueChanged.connect(self._rolou)
-        self.horizontalScrollBar().valueChanged.connect(lambda _: self._parado.start())
+        self.horizontalScrollBar().valueChanged.connect(self._rolou_de_lado)
         self.montar()
 
     def encerrar(self):
+        self.fechar_previa()
         self.terminar_texto()
         self.terminar_campo()
         self.desenhista.parar()
@@ -366,18 +385,20 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
         self._aplicar_ajuste()
 
     def _mudou(self, uids):
+        self.fechar_previa()
         if self._tsel and uids is None:
             self._tsel = None
         if uids is None:
-            pos = self.guardar_posicao()
-            antigos = {it.pag.uid: it.ultimo for it in self.itens}
-            uid = self.itens[self.atual].pag.uid if self.itens else ""
-            self.editor = None
-            self.montar()
-            for it in self.itens:
-                it.ultimo = antigos.get(it.pag.uid)
-            novo = next((it.i for it in self.itens if it.pag.uid == uid), min(pos["pag"], len(self.itens) - 1))
-            self.ir_para(novo, pos["dy"])
+            with self._sem_rolar():
+                pos = self.guardar_posicao()
+                antigos = {it.pag.uid: it.ultimo for it in self.itens}
+                uid = self.itens[self.atual].pag.uid if self.itens else ""
+                self.editor = None
+                self.montar()
+                for it in self.itens:
+                    it.ultimo = antigos.get(it.pag.uid)
+                novo = next((it.i for it in self.itens if it.pag.uid == uid), min(pos["pag"], len(self.itens) - 1))
+                self.ir_para(novo, pos["dy"])
         vivos = {o["id"] for o in self.aba.estado.da_pagina(self.sel_uid)}
         if self.sel and not set(self.sel) <= vivos:
             self.sel = [s for s in self.sel if s in vivos]
@@ -391,6 +412,45 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
     @property
     def escala(self):
         return self.zoom * PX
+
+    def posicao(self) -> float:
+        """O ponto no alto da tela, em páginas: 2.5 é o meio da terceira."""
+        if not self.itens:
+            return 0.0
+        y = self.mapToScene(0, 0).y()
+        if self.modo == "unica":
+            i, y = self.atual, max(0.0, y)
+        else:
+            i = max(0, bisect.bisect_right(self._topos, y + VAO / 2) - 1)
+            y -= self._topos[i] - VAO / 2
+        return i + min(.999, y / (self.itens[i].pag.tam[1] + VAO))
+
+    def rolar_ate(self, t: float):
+        """O contrário de `posicao`. Fora do PDF, para na ponta mais próxima."""
+        if not self.itens:
+            return
+        i = max(0, min(len(self.itens) - 1, math.floor(t + 1e-6)))
+        dy = min(1.0, t - i) * (self.itens[i].pag.tam[1] + VAO)
+        self.ir_para(i, dy - (VAO if self.modo == "unica" else VAO / 2))
+
+    @contextmanager
+    def _sem_rolar(self):
+        """O que muda aqui dentro não é a pessoa rolando: o outro lado, se rola junto, fica onde está."""
+        if self._quieta:
+            yield
+            return
+        antes, self._quieta = self.posicao(), True
+        try:
+            yield
+        finally:
+            self._quieta = False
+            d = self.posicao() - antes
+            if d:
+                self.deslocou.emit(d)
+
+    def _avisar_rolagem(self):
+        if not self._quieta:
+            self.rolou.emit()
 
     def _aplicar_ajuste(self):
         if self.ajuste in ("largura", "pagina") and self.itens:
@@ -406,40 +466,48 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
             self._zoom(self.zoom)
 
     def _zoom(self, z):
+        self.fechar_previa()
         self.zoom = max(.08, min(16.0, z))
+        # ajustada, a página cabe na largura; o arredondamento faria a barra aparecer sem ter o que rolar
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded if self.ajuste == "livre" else Qt.ScrollBarAlwaysOff)
         self.setTransform(QTransform.fromScale(self.escala, self.escala))
         self.zoomMudou.emit(self.zoom)
         self._parado.start()
 
     def ajustar(self, modo):
-        pos = self.guardar_posicao()
-        self.ajuste = modo
-        self._aplicar_ajuste()
-        self.ir_para(pos["pag"], 0 if modo == "pagina" else pos["dy"])
+        with self._sem_rolar():
+            pos = self.guardar_posicao()
+            self.ajuste = modo
+            self._aplicar_ajuste()
+            self.ir_para(pos["pag"], 0 if modo == "pagina" else pos["dy"])
 
     def definir_zoom(self, z, ancora=None):
         self.terminar_campo()
         ancora = QPointF(ancora) if ancora is not None else QPointF(self.viewport().rect().center())
         antes = self.viewportTransform().inverted()[0].map(ancora)
-        self.ajuste = "livre"
-        self._zoom(z)
-        d = self.viewportTransform().map(antes) - ancora
-        h, v = self.horizontalScrollBar(), self.verticalScrollBar()
-        h.setValue(h.value() + round(d.x()))
-        v.setValue(v.value() + round(d.y()))
+        with self._sem_rolar():
+            self.ajuste = "livre"
+            self._zoom(z)
+            d = self.viewportTransform().map(antes) - ancora
+            h, v = self.horizontalScrollBar(), self.verticalScrollBar()
+            h.setValue(h.value() + round(d.x()))
+            v.setValue(v.value() + round(d.y()))
 
     def definir_modo(self, modo):
-        i = self.atual
-        self.modo = modo
-        self._posicionar()
-        self.ir_para(i)
+        with self._sem_rolar():
+            i = self.atual
+            self.modo = modo
+            self._posicionar()
+            self.ir_para(i)
 
     def resizeEvent(self, e):
-        super().resizeEvent(e)
-        if self.itens and self.ajuste != "livre":
-            pos = self.guardar_posicao()
-            self._aplicar_ajuste()
-            self.ir_para(pos["pag"], pos["dy"])
+        with self._sem_rolar():
+            super().resizeEvent(e)
+            self.fechar_previa()
+            if self.itens and self.ajuste != "livre":
+                pos = self.guardar_posicao()
+                self._aplicar_ajuste()
+                self.ir_para(pos["pag"], pos["dy"])
         self._parado.start()
 
     def guardar_posicao(self) -> dict:
@@ -450,10 +518,11 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
 
     def restaurar_posicao(self, d: dict):
         if d:
-            self.ajuste, self.zoom = d.get("ajuste", "largura"), d.get("zoom", 1.0)
-            self._aplicar_ajuste()
-            self.ir_para(d.get("pag", 0), d.get("dy"))
-            self.horizontalScrollBar().setValue(d.get("x", 0))
+            with self._sem_rolar():
+                self.ajuste, self.zoom = d.get("ajuste", "largura"), d.get("zoom", 1.0)
+                self._aplicar_ajuste()
+                self.ir_para(d.get("pag", 0), d.get("dy"))
+                self.horizontalScrollBar().setValue(d.get("x", 0))
 
     def ir_para(self, i: int, dy=None):
         i = max(0, min(i, len(self.itens) - 1))
@@ -465,6 +534,7 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
         atual = self.mapToScene(0, 0).y()
         v.setValue(v.value() + round((y - atual) * self.escala))
         self._definir_atual(i if dy is None else None)
+        self._avisar_rolagem()
 
     def mostrar(self, i: int, r: QRectF):
         """Rola só se o trecho não estiver visível."""
@@ -476,6 +546,18 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
         if not vis.adjusted(0, 20, 0, -20).contains(alvo.center()):
             v = self.verticalScrollBar()
             v.setValue(v.value() + round((alvo.center().y() - vis.center().y()) * self.escala))
+            h = self.horizontalScrollBar()
+            h.setValue(h.value() + round((alvo.center().x() - vis.center().x()) * self.escala))
+        self._definir_atual(i)
+
+    def levar(self, i: int, r: QRectF):
+        """Põe o trecho na parte de cima da tela, na mesma altura em qualquer PDF."""
+        if self.modo == "unica":
+            self.ir_para(i)
+        alvo = self.itens[i].mapRectToScene(self.itens[i].transf.mapRect(r))
+        vis = self.mapToScene(self.viewport().rect()).boundingRect()
+        self.ir_para(i, alvo.top() - .3 * vis.height() - self._topos[i])
+        if alvo.left() < vis.left() or alvo.right() > vis.right():
             h = self.horizontalScrollBar()
             h.setValue(h.value() + round((alvo.center().x() - vis.center().x()) * self.escala))
         self._definir_atual(i)
@@ -492,8 +574,14 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
             self.paginaMudou.emit(i)
 
     def _rolou(self, _):
+        self.fechar_previa()
         self.terminar_campo()
         self._definir_atual()
+        self._avisar_rolagem()
+        self._parado.start()
+
+    def _rolou_de_lado(self, _):
+        self.fechar_previa()
         self._parado.start()
 
     def wheelEvent(self, e):
@@ -553,7 +641,7 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
             return
         viz = vis + self.itens[max(0, vis[0].i - 1): vis[0].i] + self.itens[vis[-1].i + 1: vis[-1].i + 3]
         chaves = {self._chave(it.pag, self._escala_px(it.pag)[0]): it for it in viz}
-        self.desenhista.descartar(lambda k: k[0] == "mini" or k in chaves)
+        self.desenhista.descartar(lambda k: k[0] in ("mini", "previa") or k in chaves)
         for ch, it in chaves.items():
             if ch not in self._cache:
                 self.desenhista.pedir(ch, 0 if it in vis else 5, it.pag, ch[5], None, self.pagina_escura)
@@ -568,6 +656,9 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
 
     def _chegou(self, ch, img):
         if ch[0] == "mini":  # miniatura: quem usa é o painel
+            return
+        if ch[0] == "previa":
+            self._chegou_previa(ch, img)
             return
         dpr = self.viewport().devicePixelRatioF()
         pm = QPixmap.fromImage(img)
@@ -586,6 +677,7 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
         self.viewport().update()
 
     def definir_pagina_escura(self, sim):
+        self.fechar_previa()
         self.pagina_escura = sim
         self._cache.clear()
         self._bytes = 0
@@ -701,7 +793,21 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
             self.aviso.emit(tr("O selo do gov.br não cabe mais no espaço de {0}. Desfaça ou libere a área.", novos[0]['nome']))
 
     # ================================================================ ferramentas
+    def favoritar(self, uids, sim) -> bool:
+        """Põe páginas nos favoritos ou tira. Falso se nada mudou, como em um PDF assinado que a pessoa preferiu não mexer."""
+        e = self.aba.estado
+        novo = {**e.favoritos, **{u: "" for u in uids if u not in e.favoritos}} if sim else {k: v for k, v in e.favoritos.items() if k not in uids}
+        if novo != e.favoritos:
+            self.aba.aplicar(replace(e, favoritos=novo), set())
+        return self.aba.estado is not e
+
+    def renomear_favorito(self, uid, nome):
+        e = self.aba.estado
+        if uid in e.favoritos:
+            self.aba.aplicar(replace(e, favoritos={**e.favoritos, uid: nome}), set())
+
     def definir_ferramenta(self, f, forma=None):
+        self.fechar_previa()
         self.terminar_texto()
         self.terminar_campo()
         if self.montando and f not in ("selecionar", "mao", "campo", "ordem"):
@@ -843,6 +949,7 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
 
     # ================================================================ mouse
     def mousePressEvent(self, e):
+        self.fechar_previa()
         self.setFocus()
         pos = e.position()
         if self.editor and self.editor.contains(self.editor.mapFromScene(self.mapToScene(pos.toPoint()))):
@@ -976,6 +1083,7 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
         if not a:
             if e.buttons() == Qt.NoButton:
                 self._cursor(pos)
+                self._espiar(pos)
             super().mouseMoveEvent(e)
             return
         t, reto = a["tipo"], bool(e.modifiers() & Qt.ShiftModifier)
@@ -1275,25 +1383,31 @@ class Vista(EdicaoObjetos, TextoELinks, CamposNaPagina, QGraphicsView):
     def viewportEvent(self, e):
         if e.type() == QEvent.ToolTip:
             it, p = self.pagina_em(e.pos())
-            texto = ""
-            if it:
-                o = self.sinal_em(it, p) or self.objeto_em(it, p)
-                if o:
-                    texto = o.get("nota") or (o["texto"] if o["t"] == "nota" else "")
-                if not texto:
-                    texto = next((a["nota"] for a in self.aba.acervo.anotacoes(it.pag) if a["ret"].contains(p)), "")
-                if not texto:
-                    c, o = self._campo_em(it, p), self._meu_campo_em(it, p)
-                    texto = c["rotulo"] if c else (campos.erro(o) or o["ajuda"]) if o else ""
-                k = self.link_em(it, p) if not texto else None
-                if k:
-                    texto = self._dica_link(it, k)
+            texto = self._dica_objeto(it, p) if it else ""
+            k = self.link_em(it, p) if it and not texto else None
+            if k and not (self._espia and self._espia["k"] is k and "chave" in self._espia):  # a prévia já diz a página
+                texto = self._dica_link(it, k)
             QToolTip.showText(e.globalPos(), sem_formato(texto), self) if texto else QToolTip.hideText()
             return True
+        if e.type() in (QEvent.Leave, QEvent.Hide, QEvent.WindowDeactivate, QEvent.WindowBlocked):
+            self.fechar_previa()
         return super().viewportEvent(e)
+
+    def _dica_objeto(self, it, p) -> str:
+        """O que dizem o comentário ou o campo sob o ponto. Vem antes do link."""
+        o = self.sinal_em(it, p) or self.objeto_em(it, p)
+        texto = (o.get("nota") or (o["texto"] if o["t"] == "nota" else "")) if o else ""
+        texto = texto or next((a["nota"] for a in self.aba.acervo.anotacoes(it.pag) if a["ret"].contains(p)), "")
+        if not texto:
+            c, o = self._campo_em(it, p), self._meu_campo_em(it, p)
+            texto = c["rotulo"] if c else (campos.erro(o) or o["ajuda"]) if o else ""
+        return texto
 
     # ================================================================ teclado
     def keyPressEvent(self, e):
+        if e.key() == Qt.Key_Escape and self.dispensar_previa():
+            return
+        self.fechar_previa()
         if self.editor:
             super().keyPressEvent(e)
             return

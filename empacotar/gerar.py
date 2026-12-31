@@ -72,6 +72,16 @@ def miniaturas(pasta: Path = MINIATURAS) -> Path:
     return feito.rename(pasta / f"Miniaturas-{hashlib.sha256(feito.read_bytes()).hexdigest()[:8]}.exe")
 
 
+def menu(pasta: Path = PROG / "_internal") -> Path:
+    """Compila, com o que já vem no Windows, o que reúne os arquivos escolhidos no Explorador (menu\\Menu.cs)."""
+    feito = pasta / "CarameloMenu.exe"
+    versao = BUILD / "versao-menu.cs"
+    versao.write_text(f'[assembly: System.Reflection.AssemblyVersion("{VERSAO}")]\n', encoding="utf-8")
+    rodar(Path(os.environ["SystemRoot"]) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe", "/nologo", "/target:winexe", "/platform:x64", "/optimize+", "/utf8output",
+          f"/out:{feito}", f"/win32icon:{RAIZ / 'editor' / 'icone.ico'}", RAIZ / "empacotar" / "menu" / "Menu.cs", versao)
+    return feito
+
+
 def cortar():
     dentro = PROG / "_internal"
     print(f"gerado: {tamanho(PROG):.0f} MB")
@@ -97,9 +107,38 @@ def cortar():
             if any(x in f.as_posix().upper() for x in ("LICENSE", "LICENCE", "COPYING", "NOTICE", "THIRDPARTY")) and f.suffix.lower() in ("", ".txt", ".md", ".rst"):
                 if (o := Path(d.locate_file(f))).is_file():
                     shutil.copyfile(o, lic / f"{nome} - {f.name}{'' if f.suffix else '.txt'}")
-    linhas += ["- Qt, PySide6 e shiboken6 são usados sob a LGPL 3; os arquivos deles estão em _internal\\PySide6 e podem ser trocados.", "- Fontes Boldonse e Bricolage Grotesque: SIL Open Font License, em _internal\\editor\\marca", "- Python: PSF License", "- Modelos ISNet e MobileSAM: Apache 2.0, baixados de https://github.com/danielgatis/rembg"]
+    linhas += ["- Qt, PySide6 e shiboken6 são usados sob a LGPL 3; os arquivos deles estão em _internal\\PySide6 e podem ser trocados.", "- Fontes Boldonse e Bricolage Grotesque: SIL Open Font License, em _internal\\editor\\marca", "- Python: PSF License", "- Modelos ISNet e MobileSAM: Apache 2.0, baixados de https://github.com/danielgatis/rembg", "- Ghostscript, para PDF/A e PDF/X: AGPL 3, da Artifex, baixado de https://github.com/ArtifexSoftware/ghostpdl-downloads"]
     (lic / "LEIA-ME.txt").write_text("\n".join(linhas) + "\n", encoding="utf-8-sig")
     print(f"depois dos cortes: {tamanho(PROG):.0f} MB em {PROG}")
+
+
+def lista_de_extras(destino: Path, arquivos=None, origem=None):
+    """Escreve para o instalador o que está em editor/extras.py e recorte.py: nomes nos quatro idiomas, endereços e SHA-256."""
+    os.environ["CARAMELO_IDIOMA"] = "pt"  # o texto em português é a chave das traduções
+    from editor import extras, idioma, recorte
+    arquivos = arquivos or recorte.ARQUIVOS
+    textos, casos, enderecos, depois, copias, n = [], [], [], [], [], 0
+    for k, e in enumerate(extras.EXTRAS):
+        mb = round(sum(arquivos[a][0] for a in e.arquivos) / 1e6)
+        textos += [f"{i}.Extra{k}={idioma.ler(i).get(e.nome, e.nome)} ({mb} {'Mo' if i == 'fr' else 'MB'})" for i in idioma.NOMES]
+        for a in e.arquivos:
+            tam, soma = arquivos[a]
+            casos.append(f"    {n}: begin Extra := {k}; Nome := '{a}'; Tamanho := {tam}; Soma := '{soma}'; end;")
+            enderecos.append(f"    {n}: Result := '{origem + a if origem else recorte.endereco(a)}';")
+            if a in recorte.DEPOIS:
+                depois.append("    {}: begin Nome := '{}'; Tamanho := {}; end;".format(n, *recorte.DEPOIS[a]))
+            copias.append(f'Source: "{{tmp}}\\{a}"; DestDir: "{{#PastaDosExtras}}"; Flags: external ignoreversion skipifsourcedoesntexist uninsneveruninstall')
+            n += 1
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text("\n".join([
+        "[CustomMessages]", "; Gerado por empacotar\\gerar.py a partir de editor\\extras.py e recorte.py. Não edite.", *textos, "[Files]", *copias, "[Code]", "const",
+        f"  EXTRAS = {len(extras.EXTRAS)};", f"  ARQUIVOS = {n};", "",
+        "function ChaveDoExtra(E: Integer): String;", "begin", "  case E of", *(f"    {k}: Result := '{e.chave}';" for k, e in enumerate(extras.EXTRAS)), "  end;", "end;", "",
+        "procedure ArquivoDoExtra(A: Integer; var Extra: Integer; var Nome: String; var Tamanho: Int64; var Soma: String);", "begin", "  case A of", *casos, "  end;", "end;", "",
+        "function EnderecoDoArquivo(A: Integer): String;", "begin", "  case A of", *enderecos, "  end;", "end;", "",
+        "// o que fica no lugar do arquivo baixado depois do primeiro uso; vazio se é ele mesmo",
+        "procedure DepoisDoArquivo(A: Integer; var Nome: String; var Tamanho: Int64);", "begin", "  Nome := '';", "  Tamanho := 0;", "  case A of", *depois, "  else", "  end;", "end;", ""]),
+        encoding="utf-8-sig")
 
 
 def instalador(completo: bool):
@@ -108,8 +147,9 @@ def instalador(completo: bool):
     if not iscc:
         sys.exit("Falta o Inno Setup 6: https://jrsoftware.org/isdl.php")
     SAIDA.mkdir(exist_ok=True)
+    lista_de_extras(BUILD / "extras-lista.iss")
     mini, = MINIATURAS.glob("Miniaturas-*.exe")
-    return subprocess.Popen([str(iscc), "/Qp", f"/DVersao={VERSAO}", f"/DMiniaturas={mini.name}", *(["/DCompleto"] if completo else []), str(RAIZ / "empacotar" / "caramelo.iss")], cwd=RAIZ)
+    return subprocess.Popen([str(iscc), "/Qp", f"/DVersao={VERSAO}", f"/DMiniaturas={mini.name}", f"/DListaDeExtras={BUILD / 'extras-lista.iss'}", *(["/DCompleto"] if completo else []), str(RAIZ / "empacotar" / "caramelo.iss")], cwd=RAIZ)
 
 
 if __name__ == "__main__":
@@ -117,6 +157,7 @@ if __name__ == "__main__":
     if "so-instalador" not in oque:
         programa()
         cortar()
+        menu()
         miniaturas()
     if "programa" not in oque:
         ps = [instalador(False)] + ([instalador(True)] if "completo" in oque else [])

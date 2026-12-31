@@ -243,7 +243,7 @@ def test_canal_de_outra_conta_nao_recebe_os_caminhos(app, monkeypatch):
         app.processEvents()
         time.sleep(.01)
     app.processEvents()
-    assert r == [False] and not any("segredo" in x for x in veio)
+    assert r == [None] and not any("segredo" in x for x in veio)
     s.close()
 
 

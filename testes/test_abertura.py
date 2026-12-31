@@ -18,7 +18,7 @@ def test_janela_pronta_sem_bibliotecas_pesadas(tmp_path):
                  "print([m for m in ('pymupdf','numpy','PIL','onnxruntime') if m in sys.modules])", EDITOR_PDF_DADOS=str(tmp_path)) == "[]"
 
 def test_segunda_abertura_nem_carrega_o_qt(tmp_path):
-    assert rodar("import sys\nfrom editor import __main__ as m\nm.entregar=lambda a: print(a) or True\nsys.argv=['x','C:/a b.pdf','n.txt']\nassert m.principal()==0\nprint('PySide6' in sys.modules)").splitlines() == [str(["C:\\a b.pdf"]), "False"]
+    assert rodar("import sys\nfrom editor import __main__ as m\nm.so_uma=lambda a: print(a) or True\nsys.argv=['x','C:/a b.pdf','n.txt']\nassert m.principal()==0\nprint('PySide6' in sys.modules)").splitlines() == [str(["C:\\a b.pdf"]), "False"]
 
 def test_entregar_a_janela_aberta(app, monkeypatch):
     monkeypatch.setattr(local, "CANAL", f"caramelo-teste-{os.getpid()}"); assert local.entregar(["x"]) is False

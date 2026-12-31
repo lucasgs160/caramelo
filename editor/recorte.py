@@ -14,10 +14,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter
 
 from .idioma import tr
-from .local import MODELOS
+from .local import MODELOS, RAIZ
+from .pacotes import DLL, DLL_TAMANHO, PACOTE, SOMA, TAMANHO
+from .pacotes import ORIGEM as ORIGEM_PACOTE
 from .tardio import np
 
-PASTA = MODELOS
+PASTAS = tuple(dict.fromkeys((MODELOS, RAIZ / "modelos")))  # onde procurar; o que é baixado vai para a primeira
 FUNDO = "isnet-general-use.onnx"
 OLHO, MAO = "mobile_sam.encoder.onnx", "sam_vit_h_4b8939.decoder.quant.onnx"
 _ALT, _LARG = 684, 1024  # tamanho de entrada fixo do modelo de elementos
@@ -30,7 +32,14 @@ ARQUIVOS = {
     FUNDO: (178648008, "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a"),
     OLHO: (28157098, "413d0cde1c77c02405cd82a8e12c15f22fbf8e844c0fb3ef927cf04df9f586e5"),
     MAO: (8755382, "c4781fd309ec4a9ca8613aa632e8886e3c6a80a9d1d1f2d9cccd85402423c6b9"),
+    PACOTE: (TAMANHO, SOMA),  # não é um modelo: é o Ghostscript, para PDF/A e PDF/X
 }
+OUTRAS_ORIGENS = {PACOTE: ORIGEM_PACOTE}
+DEPOIS = {PACOTE: (DLL, DLL_TAMANHO)}  # o que fica no lugar do arquivo baixado, depois do primeiro uso
+
+
+def endereco(nome) -> str:
+    return OUTRAS_ORIGENS.get(nome, ORIGEM) + nome
 
 
 class FaltaModelo(Exception):
@@ -44,13 +53,16 @@ class FaltaModelo(Exception):
 def ler_modelo(nome) -> bytes | None:
     """O arquivo inteiro, só se for igual ao original. Ele pode ter vindo de outra pasta ou ter sido trocado depois de baixado."""
     tam, soma = ARQUIVOS[nome]
-    try:
-        if (PASTA / nome).stat().st_size != tam:
-            return None
-        b = (PASTA / nome).read_bytes()
-    except OSError:
-        return None
-    return b if hashlib.sha256(b).hexdigest() == soma else None
+    for p in PASTAS:
+        try:
+            if (p / nome).stat().st_size != tam:
+                continue
+            b = (p / nome).read_bytes()
+        except OSError:
+            continue
+        if hashlib.sha256(b).hexdigest() == soma:
+            return b
+    return None
 
 
 def exigir(*nomes):

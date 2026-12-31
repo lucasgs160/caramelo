@@ -1,19 +1,21 @@
-"""Painel lateral: miniaturas, sumário e busca."""
+"""Painel lateral: miniaturas, sumário com os favoritos, marcações e busca."""
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 from PySide6.QtCore import (QAbstractListModel, QMimeData, QModelIndex, QPoint, QPointF, QRectF, QSize, Qt, QThread,
                             QTimer, Signal)
-from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap, QPolygonF, QTextCharFormat, QTextLayout
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget,
                                QListWidgetItem, QPushButton, QStackedWidget, QStyle, QStyledItemDelegate, QToolButton,
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from . import fixos, campos, pintura, tema
+from . import favoritos, fixos, campos, pintura, tema
 from .anonimizar import por_cima
 from .idioma import tr, trn
-from .pecas import sem_formato
+from .marcacoes import AbaMarcacoes
+from .pecas import em_linhas, sem_formato
 
 MIME = "application/x-editor-pdf-paginas"
 ALT = 176
@@ -33,6 +35,9 @@ class ModeloPaginas(QAbstractListModel):
         if papel == Qt.SizeHintRole:
             return QSize(150, ALT)
         if papel in (Qt.ToolTipRole, Qt.AccessibleTextRole):
+            e = self.vista.aba.estado
+            if e.pags[i.row()].uid in e.favoritos:
+                return tr("Página {0}, nos favoritos", i.row() + 1)
             return tr("Página {0}", i.row() + 1)
         return None
 
@@ -110,6 +115,8 @@ class PintorMiniatura(QStyledItemDelegate):
             p.fillPath(dobra, QColor(tema.ORELHA))
             p.setPen(QPen(QColor(tema.C["foco"]), 2))
             p.drawLine(QPointF(alvo.right() - 20, alvo.top()), QPointF(alvo.right(), alvo.top() + 20))
+        if pag.uid in v.aba.estado.favoritos:
+            favoritos.fita(p, QRectF(alvo.left() + 7, alvo.top() - 3, 12, 22), tema.C["painel"])
         p.setPen(QColor(tema.C["texto"] if atual else tema.C["fraco"]))
         p.drawText(QRectF(r.left(), r.bottom() - 24, r.width(), 18), Qt.AlignCenter, str(idx.row() + 1))
         p.restore()
@@ -143,33 +150,8 @@ class PintorAchado(QStyledItemDelegate):
             p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 4, 4)
         antes, achado, depois = idx.data(Qt.UserRole + 1) or ("", tr("Resultado {0}", k + 1), "")
         p.setPen(QColor(tema.C["texto"]))
-        self._texto(p, op.font, antes, achado, depois, r.adjusted(6, 4, -6, 0), alt)
+        em_linhas(p, op.font, antes + achado + depois, r.adjusted(6, 4, -6, 0), alt, self.LINHAS, (len(antes), len(achado)))
         p.restore()
-
-    def _texto(self, p, fonte, antes, achado, depois, r, alt):
-        t = antes + achado + depois
-        for _ in range(2):  # na segunda vez, já com as reticências
-            lay = QTextLayout(t, fonte)
-            forte = QTextLayout.FormatRange()
-            forte.start, forte.length = len(antes), len(achado)
-            fmt = QTextCharFormat()
-            fmt.setFontWeight(QFont.Bold)
-            forte.format = fmt
-            lay.setFormats([forte])
-            lay.beginLayout()
-            fim = 0
-            for n in range(self.LINHAS):
-                ln = lay.createLine()
-                if not ln.isValid():
-                    break
-                ln.setLineWidth(max(20, r.width()))
-                ln.setPosition(QPointF(0, n * alt))
-                fim = ln.textStart() + ln.textLength()
-            lay.endLayout()
-            if fim >= len(t):
-                break
-            t = t[:max(1, fim - 2)].rstrip() + "…"
-        lay.draw(p, r.topLeft())
 
 
 class Buscador(QThread):
@@ -224,6 +206,9 @@ class Buscador(QThread):
             self.msleep(1)  # a tela também usa o motor de PDF
 
 
+PAGINAS, SUMARIO, MARCACOES, BUSCA = range(4)
+
+
 class Painel(QWidget):
     menuPaginas = Signal(QPoint)
     moverPaginas = Signal(list, int)
@@ -235,7 +220,6 @@ class Painel(QWidget):
         self.vista = vista
         self.setObjectName("lateral")
         self.setAttribute(Qt.WA_StyledBackground)
-        # sem largura mínima fixa: ela passa a ser a dos nomes das abas, que muda com o idioma
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 6, 0, 0)
         v.setSpacing(4)
@@ -244,9 +228,15 @@ class Painel(QWidget):
         topo.setSpacing(2)
         self.grupo = QButtonGroup(self)
         self.pilha = QStackedWidget()
-        for k, t in enumerate((tr("Páginas"), tr("Sumário"), tr("Busca"))):
+        self.abas = []
+        for k, (ic, t) in enumerate((("paginas", tr("Páginas")), ("sumario", tr("Sumário")), ("grifo", tr("Marcações")), ("buscar", tr("Busca")))):
             b = QToolButton()
             b.setText(t)
+            b.setToolTip(t)
+            b.setAccessibleName(t)
+            b.setIcon(tema.icone(ic))
+            b.setIconSize(QSize(20, 20))
+            self.abas.append((b, ic))
             b.setProperty("quieto", True)
             b.setCheckable(True)
             b.setChecked(k == 0)
@@ -259,20 +249,40 @@ class Painel(QWidget):
         self._minis: dict = {}
         self._paginas()
         self._sumario()
+        self.marcas = AbaMarcacoes(vista)
+        self.pilha.addWidget(self.marcas)
         self._busca()
+        self._nomear(PAGINAS)
         vista.desenhista.pronto.connect(self._chegou)
         vista.aba.mudou.connect(self._mudou)
         vista.paginaMudou.connect(self._pagina)
 
     def mostrar(self, k):
         self.grupo.button(k).setChecked(True)
+        self._nomear(k)
         self.pilha.setCurrentIndex(k)
-        if k == 2:
+        if k == BUSCA:
             self.campo.setFocus()
             self.campo.selectAll()
 
+    def _nomear(self, k):
+        """Só a aba aberta mostra o nome: os quatro não cabem na largura do painel."""
+        for n, (b, _) in enumerate(self.abas):
+            b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon if n == k else Qt.ToolButtonIconOnly)
+
+    def showEvent(self, e):
+        """A menor largura é a da aba de nome mais comprido, para o painel não mudar de tamanho ao trocar de aba."""
+        super().showEvent(e)
+        maior = 0
+        for k in range(len(self.abas)):
+            self._nomear(k)
+            maior = max(maior, sum(b.sizeHint().width() + 2 for b, _ in self.abas))
+        self._nomear(self.grupo.checkedId())
+        self.setMinimumWidth(maior + 16)
+
     def encerrar(self):
         self.buscador.parar()
+        self.marcas.encerrar()
 
     # ------------------------------------------------------------ miniaturas
     def _paginas(self):
@@ -316,6 +326,9 @@ class Painel(QWidget):
                 self._pagina(self.vista.atual)
             self._encher_sumario()
             self._limpar_busca()
+        if uids is None or self.vista.aba.estado.favoritos is not self._favoritos:
+            self._encher_favoritos()
+        self.marcas.mudou()
         self.lista.viewport().update()
 
     def _pagina(self, i):
@@ -336,20 +349,60 @@ class Painel(QWidget):
 
     # ------------------------------------------------------------ sumário
     def _sumario(self):
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(4, 2, 4, 0)
+        v.setSpacing(2)
+
+        def rotulo(t, topo):
+            r = QLabel(t)
+            r.setObjectName("rotulo")
+            r.setContentsMargins(6, topo, 6, 3)
+            v.addWidget(r)
+        rotulo(tr("Favoritos"), 6)
+        self.sem_fav = QLabel(tr("Ctrl+B adiciona a página atual."))
+        self.sem_fav.setObjectName("dica")
+        self.sem_fav.setWordWrap(True)
+        self.sem_fav.setContentsMargins(6, 0, 6, 0)
+        v.addWidget(self.sem_fav)
+        f = self.favoritas = favoritos.ListaFavoritos()
+        f.escolheu.connect(self.vista.ir_para)
+        f.renomeou.connect(self._renomear)
+        f.retirou.connect(lambda uid: self.vista.favoritar([uid], False))
+        v.addWidget(f)
+        rotulo(tr("Sumário do PDF"), 14)
         self.arvore = QTreeWidget()
         self.arvore.setHeaderHidden(True)
         self.arvore.itemClicked.connect(lambda it, _: self._ir_base(it.data(0, Qt.UserRole)))
         self.sem = QLabel(tr("Este PDF não tem sumário."))
         self.sem.setObjectName("dica")
-        self.sem.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
-        self.sem.setContentsMargins(10, 24, 10, 10)
+        self.sem.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        self.sem.setContentsMargins(6, 0, 6, 0)
         self.sem.setWordWrap(True)
         self.toc = QStackedWidget()
         self.toc.addWidget(self.arvore)
         self.toc.addWidget(self.sem)
-        self.pilha.addWidget(self.toc)
+        v.addWidget(self.toc, 1)
+        self.pilha.addWidget(w)
         self._itens = self.vista.aba.acervo.sumario()
         self._encher_sumario()
+        self._encher_favoritos()
+
+    def _encher_favoritos(self):
+        e = self.vista.aba.estado
+        self._favoritos = e.favoritos
+        self.favoritas.encher(e)
+        self.favoritas.setVisible(bool(e.favoritos))
+        self.sem_fav.setVisible(not e.favoritos)
+
+    def _renomear(self, uid, nome):
+        e = self.vista.aba.estado
+        i = next((i for i, p in enumerate(e.pags) if p.uid == uid), None)
+        nome = favoritos.limpo(nome)
+        if nome == tr("Página {0}", (i or 0) + 1):
+            nome = ""  # continua acompanhando a posição da página
+        if uid in e.favoritos and e.favoritos[uid] != nome:  # depois que a lista fecha o campo de edição
+            QTimer.singleShot(0, lambda: self.vista.renomear_favorito(uid, nome))
 
     def _encher_sumario(self):
         self.arvore.clear()
@@ -426,6 +479,9 @@ class Painel(QWidget):
         self._feita = None
 
     def tema_mudou(self):
+        self.marcas.tema_mudou()
+        for b, ic in self.abas:
+            b.setIcon(tema.icone(ic))
         for b, ic, *_ in self.nav:
             b.setIcon(tema.icone(ic))
 

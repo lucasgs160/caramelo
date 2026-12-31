@@ -150,7 +150,7 @@ SHA-256 da versão {1.1.0}: `{código}`
 Sim. Não há versão paga, conta nem anúncio. O código é aberto, e qualquer pessoa pode ver como o app funciona.
 
 **Qual versão devo baixar?**
-A comum serve para quase todo mundo. A completa já traz os modelos que tiram o fundo de fotos e isolam um elemento. Na comum, eles são baixados só se você usar essas funções, e somam 215 MB.
+A comum serve para quase todo mundo. A completa já traz os modelos que tiram o fundo de fotos e isolam um elemento. Na comum, eles são baixados só se você escolher, na instalação ou ao usar essas funções, e somam 215 MB.
 
 **Funciona sem internet?**
 Sim, para ler, marcar, editar e salvar. A internet só é usada para ver se há versão nova e para baixar os modelos de imagem.

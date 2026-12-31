@@ -24,6 +24,16 @@ class Guia:
         self.campos: PainelCampos | None = None
         self.widget: QSplitter | None = None
         self.leitor: ocr.Leitor | None = None
+        self.par = None  # janela_lados.Par, quando está lado a lado com outra
+        self.visao: dict | None = None  # posição a restaurar, se não for a guardada no PDF: com ele nos dois lados, cada um tem a sua
+        self.posicionada = False  # a página só vai para o lugar depois que a janela aparece
+        self.abrindo = False
+
+    def guardar_posicao(self) -> dict:
+        """Onde a leitura está. Se ainda não chegou lá, onde deveria estar: fechar o app logo ao abrir não perde a página."""
+        if self.vista and self.posicionada:
+            return self.vista.guardar_posicao()
+        return self.visao or (self.aba.visao if self.aba else {})
 
     @property
     def nome(self):

@@ -684,11 +684,16 @@ def simples(t: str) -> str:
     return " ".join("".join(c for c in t if unicodedata.category(c) != "Mn").lower().split())
 
 
-def _trocar_texto(t: str, alvos) -> str:
+def sem_textos(t: str, alvos) -> str:
     """Troca os trechos apagados, sem diferenciar maiúsculas nem acentos."""
     if not any(simples(a) in simples(t) for a in alvos):
         return t
     return SUBSTITUTO
+
+
+def linhas_sem_textos(t: str, alvos) -> str:
+    """O mesmo, linha a linha: em um texto longo, só as que citam o trecho se perdem."""
+    return sem_textos("\n".join(sem_textos(x, alvos) for x in t.split("\n")), alvos)  # de novo: o trecho pode ocupar duas linhas
 
 
 def documento(d, textos: set, trocadas: dict, dados=True):
@@ -702,7 +707,7 @@ def documento(d, textos: set, trocadas: dict, dados=True):
         _por(d, cat, "AcroForm/XFA", "null")
     if textos:
         for n, linha in enumerate(d.get_toc(simple=False)):
-            novo = _trocar_texto(linha[1], textos)
+            novo = sem_textos(linha[1], textos)
             if novo != linha[1]:
                 d.set_toc_item(n, title=novo)
     if dados:
@@ -710,7 +715,7 @@ def documento(d, textos: set, trocadas: dict, dados=True):
         d.del_xml_metadata()
     elif textos:
         md = d.metadata or {}
-        novo = {k: _trocar_texto(v, textos) if isinstance(v, str) else v for k, v in md.items()}
+        novo = {k: sem_textos(v, textos) if isinstance(v, str) else v for k, v in md.items()}
         if novo != md:
             d.set_metadata({k: v for k, v in novo.items() if k not in ("format", "encryption")})
         d.del_xml_metadata()
@@ -749,9 +754,25 @@ def _ditos(p, src, idx, rs, ocultos) -> tuple[str, str]:
     return simples(" ".join(campos)), simples(" ".join(notas))
 
 
+def _na_parte_cortada(p) -> str:
+    """O texto fora do corte da página: o leitor não o mostra, mas ele continua no arquivo."""
+    linhas = []
+    with pymupdf.open() as d:
+        d.insert_pdf(p.parent, from_page=p.number, to_page=p.number, links=False, annots=False, widgets=False)
+        d.xref_set_key(d.page_xref(0), "CropBox", "null")
+        q = d[0]
+        visto = (p.rect * ~p.transformation_matrix * q.transformation_matrix).normalize()
+        for b in q.get_text("rawdict", flags=_TEXTO)["blocks"]:
+            for ln in b.get("lines", ()):
+                linhas.append("".join(c["c"] for s in ln["spans"] for c in s["chars"]
+                                      if not visto.contains(pymupdf.Point((c["bbox"][0] + c["bbox"][2]) / 2, (c["bbox"][1] + c["bbox"][3]) / 2))))
+        q = None
+    return simples(" ".join(linhas))
+
+
 def repeticoes(acervo, e, segundos=4.0) -> tuple[dict, bool]:
     """{texto: [páginas onde ainda aparece]}, e se deu tempo de olhar todas.
-    A página vem por extenso, "3 (comentário)", quando o texto só está em um comentário de outro programa."""
+    A página vem por extenso quando o texto só está em um comentário de outro programa, "3 (comentário)", ou fora do corte, "3 (parte cortada)"."""
     from .pdfio import LOCK
     alvos = {t: simples(t) for t in textos_marcados(acervo, e)}
     onde, fim = {}, time.monotonic() + segundos
@@ -770,6 +791,7 @@ def repeticoes(acervo, e, segundos=4.0) -> tuple[dict, bool]:
             else:
                 t = p.get_text()
             respostas, notas = _ditos(p, pag.src, pag.idx, rs, e.ocultos)
+            fora = _na_parte_cortada(p) if acervo.cortada(pag) else ""
         t = simples(t) + " " + respostas
         if not rs:
             t += " " + simples(" ".join(w[0] for ln in acervo.texto_lido(pag) for w in ln["p"]))
@@ -779,4 +801,6 @@ def repeticoes(acervo, e, segundos=4.0) -> tuple[dict, bool]:
                 onde.setdefault(a, []).append(i + 1)
             elif s in notas:
                 onde.setdefault(a, []).append(tr("{0} (comentário)", i + 1))
+            elif s in fora:
+                onde.setdefault(a, []).append(tr("{0} (parte cortada)", i + 1))
     return onde, True

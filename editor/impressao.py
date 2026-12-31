@@ -5,7 +5,7 @@ import math
 from collections import OrderedDict
 from pathlib import Path
 
-from PySide6.QtCore import QMarginsF, QProcess, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QMarginsF, QPointF, QProcess, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QImage, QPageLayout, QPageSize, QPainter, QPen
 from PySide6.QtPrintSupport import QPrinter, QPrinterInfo
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout,
@@ -13,9 +13,9 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFil
                                QVBoxLayout, QWidget)
 
 from . import tema
-from .idioma import tr
+from .idioma import tr, trn
 from .local import do_windows
-from .modelo import ler_intervalo, ordem_livreto
+from .modelo import MM, ler_intervalo, ordem_livreto
 from .pdfio import compor
 from .pecas import Dialogo, Dica
 
@@ -46,6 +46,58 @@ def montar_folhas(paginas: list[int], tams: list[tuple], por_folha=1, livreto=Fa
     return folhas
 
 
+MARCA = 11.0  # pontos: o risco que mostra onde a folha seguinte encosta
+
+
+def montar_poster(paginas: list[int], tams: list[tuple], colunas=2, cola=28.35, orient="auto", papel=(595.0, 842.0), util=None) -> list[dict]:
+    """Cada página ampliada até ocupar `colunas` folhas de largura e quantas forem precisas de altura.
+
+    `cola`: a faixa, em pontos, que se repete entre duas folhas vizinhas. `util`: a parte do papel em pé em que a impressora alcança.
+    Cada face leva "poster": (escala, x e y do canto dela no pôster, em pontos, coluna, linha, colunas, linhas, cola).
+    """
+    util = util or QRectF(0, 0, *papel)
+    folhas = []
+    for i in paginas:
+        w, h = tams[i]
+        opcoes = []
+        for deitada in (False, True):
+            if orient != "auto" and deitada != (orient == "paisagem"):
+                continue
+            uw, uh = (util.height(), util.width()) if deitada else (util.width(), util.height())
+            s = min(cola, uw / 3, uh / 3)
+            k = (colunas * uw - (colunas - 1) * s) / w
+            linhas = max(1, math.ceil((h * k - s) / (uh - s) - 1e-6))
+            opcoes.append((w * k * h * k / (colunas * linhas * uw * uh), not deitada, deitada, uw, uh, s, k, linhas))
+        _, _, deitada, uw, uh, s, k, linhas = max(opcoes)
+        folhas += [{"deitada": deitada, "celulas": [(i, QRectF(0, 0, 1, 1))], "poster": (k, c * (uw - s), l * (uh - s), c, l, colunas, linhas, s)}
+                   for l in range(linhas) for c in range(colunas)]
+    return folhas
+
+
+def _pintar_poster(p, folha, area: QRectF, px: float, imagem, cinza):
+    i, (k, x, y, c, l, colunas, linhas, s) = folha["celulas"][0][0], folha["poster"]
+    w, h = imagem.tam(i)
+    parte = QRectF(x / k, y / k, area.width() / px / k, area.height() / px / k).intersected(QRectF(0, 0, w, h))
+    if not parte.isEmpty():
+        parte, img = imagem.parte(i, k * px, parte)
+        if cinza:
+            img = img.convertToFormat(QImage.Format_Grayscale8)
+        p.save()
+        p.setClipRect(area, Qt.IntersectClip)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        p.drawImage(QRectF(area.x() + (parte.x() * k - x) * px, area.y() + (parte.y() * k - y) * px, parte.width() * k * px, parte.height() * k * px), img)
+        p.restore()
+    if s:  # riscos curtos nas pontas: até ali vai a cola, e ali encosta a borda da folha vizinha
+        p.setPen(QPen(QColor(120, 120, 120), max(1.0, .4 * px)))
+        m, g = min(MARCA, s) * px, s * px
+        for bx in ([area.left() + g] if c else []) + ([area.right() - g] if c + 1 < colunas else []):
+            for a, b in ((area.top(), m), (area.bottom(), -m)):
+                p.drawLine(QPointF(bx, a), QPointF(bx, a + b))
+        for by in ([area.top() + g] if l else []) + ([area.bottom() - g] if l + 1 < linhas else []):
+            for a, b in ((area.left(), m), (area.right(), -m)):
+                p.drawLine(QPointF(a, by), QPointF(a + b, by))
+
+
 def pintar_folha(p: QPainter, folha: dict, papel_px: tuple, util_px: QRectF, px_ponto: float, imagem, escala="ajustar",
                  pct=100, cinza=False):
     """Pinta uma face no papel em pé; faces deitadas são giradas. `imagem(i, escala)` devolve a página."""
@@ -57,6 +109,10 @@ def pintar_folha(p: QPainter, folha: dict, papel_px: tuple, util_px: QRectF, px_
         p.rotate(90)
         area = QRectF(util_px.top(), larg - util_px.right(), util_px.height(), util_px.width())
         larg, alt = alt, larg
+    if "poster" in folha:
+        _pintar_poster(p, folha, area, px_ponto, imagem, cinza)
+        p.restore()
+        return
     varias = len(folha["celulas"]) > 1
     for i, c in folha["celulas"]:
         if i is None:
@@ -92,16 +148,25 @@ class Paginas:
     def tam(self, i):
         return self.aba.estado.pags[i].tam
 
-    def __call__(self, i, k):
+    def parte(self, i, k, r: QRectF) -> tuple[QRectF, QImage]:
+        """Um pedaço da página. Volta com ele o retângulo certo: os lados caem em pontos inteiros da imagem."""
+        k = min(k, self.limite or k)
+        w, h = self.tam(i)
+        x0, y0, x1, y1 = math.floor(r.left() * k) / k, math.floor(r.top() * k) / k, min(w, math.ceil(r.right() * k) / k), min(h, math.ceil(r.bottom() * k) / k)
+        r = QRectF(x0, y0, x1 - x0, y1 - y0)
+        img = self(i, k, r)
+        return QRectF(x0, y0, img.width() / k, img.height() / k), img
+
+    def __call__(self, i, k, parte=None):
         if self.limite:
             k = min(k, self.limite)
-        ch = (i, round(k, 3))
+        ch = (i, round(k, 3), parte and parte.getRect())
         if ch not in self._cache:
-            w, h = self.tam(i)
+            w, h = (parte.width(), parte.height()) if parte else self.tam(i)
             nova = w * k * h * k * 4  # abre espaço antes de compor, para as duas não ocuparem memória juntas
             while self._cache and nova + sum(x.sizeInBytes() for x in self._cache.values()) > self.MEMORIA:
                 self._cache.popitem(last=False)
-            self._cache[ch] = compor(self.aba.acervo, self.aba.estado, i, k, self.aba.imagens, "impressao", self.marcas)
+            self._cache[ch] = compor(self.aba.acervo, self.aba.estado, i, k, self.aba.imagens, "impressao", self.marcas, parte)
         self._cache.move_to_end(ch)
         return self._cache[ch]
 
@@ -149,7 +214,7 @@ class DialogoImpressao(Dialogo):
         raiz.setSpacing(0)
         lado = QWidget()
         lado.setObjectName("lateral")
-        lado.setFixedWidth(396)
+        lado.setFixedWidth(412)
         v = QVBoxLayout(lado)
         v.setContentsMargins(18, 18, 18, 18)
         f = QFormLayout()
@@ -187,8 +252,21 @@ class DialogoImpressao(Dialogo):
         self.orient = self._combo([tr("Automática"), tr("Retrato"), tr("Paisagem")])
         f.addRow(tr("Orientação"), self.orient)
         self.layout_ = self._combo([tr("1 página por folha"), tr("2 páginas por folha"), tr("4 páginas por folha"), tr("6 páginas por folha"),
-                                    tr("9 páginas por folha"), tr("16 páginas por folha"), tr("Livreto")])
+                                    tr("9 páginas por folha"), tr("16 páginas por folha"), tr("Livreto"), tr("Pôster: 1 página em várias folhas")])
         f.addRow(tr("Disposição"), self.layout_)
+        self.colunas = QSpinBox()
+        self.colunas.setRange(1, 10)
+        self.colunas.setValue(2)
+        self.cola = self._combo([tr("Sem faixa para colar"), tr("{0} mm para colar", 5), tr("{0} mm para colar", 10), tr("{0} mm para colar", 15)])
+        self.cola.setCurrentIndex(2)
+        self.cola.setToolTip(tr("Faixa que se repete nas folhas vizinhas. Os riscos nas pontas mostram onde cada folha encosta."))
+        f.addRow(tr("Largura"), self.colunas)
+        f.addRow("", self.cola)
+        self.medida_poster = QLabel()
+        self.medida_poster.setObjectName("dica")
+        self.medida_poster.setWordWrap(True)
+        f.addRow("", self.medida_poster)
+        self._form = f
         self.escala = self._combo([tr("Ajustar ao papel"), tr("Reduzir só se não couber"), tr("Tamanho real"), tr("Personalizada")])
         self.pct = QSpinBox()
         self.pct.setRange(10, 400)
@@ -247,9 +325,10 @@ class DialogoImpressao(Dialogo):
         self._espera = QTimer(self, singleShot=True, interval=150)
         self._espera.timeout.connect(self._atualizar)
         self.impressora.currentIndexChanged.connect(self._trocou)
-        for w in (self.quais, self.lados, self.papel, self.orient, self.layout_, self.escala, self.duplex):
+        for w in (self.quais, self.lados, self.papel, self.orient, self.layout_, self.escala, self.duplex, self.cola):
             w.currentIndexChanged.connect(lambda _: self._espera.start())
-        self.pct.valueChanged.connect(lambda _: self._espera.start())
+        for w in (self.pct, self.colunas):
+            w.valueChanged.connect(lambda _: self._espera.start())
         self.intervalo.textChanged.connect(lambda _: self._espera.start())
         self.cinza.toggled.connect(lambda _: self._espera.start())
         self.marcas.toggled.connect(lambda _: self._espera.start())
@@ -272,7 +351,7 @@ class DialogoImpressao(Dialogo):
         self.papel.setCurrentIndex(i if i >= 0 else max(0, self.papel.findText("A4")))
         self.papel.blockSignals(False)
         tem = any(m in info.supportedDuplexModes() for m in (QPrinter.DuplexLongSide, QPrinter.DuplexShortSide, QPrinter.DuplexAuto))
-        self.duplex.setEnabled(tem)
+        self._tem_duplex = tem
         if not tem:
             self.duplex.setCurrentIndex(0)
         self.duplex.setToolTip("" if tem else tr("Esta impressora não informa frente e verso automático. "
@@ -303,7 +382,12 @@ class DialogoImpressao(Dialogo):
     def _atualizar(self):
         self.intervalo.setVisible(self.quais.currentIndex() == 2)
         self.pct.setVisible(self.escala.currentIndex() == 3)
-        livreto = self.layout_.currentIndex() == 6
+        livreto, poster = self.layout_.currentIndex() == 6, self.layout_.currentIndex() == 7
+        self.colunas.setSuffix(" " + trn(self.colunas.value(), "folha", "folhas"))
+        for w in (self.colunas, self.cola, self.medida_poster):
+            self._form.setRowVisible(w, poster)
+        self.lados.setEnabled(not poster)  # o pôster se cola: não tem verso
+        self.duplex.setEnabled(self._tem_duplex and not poster)
         self.escala.setEnabled(self.layout_.currentIndex() == 0)
         self.orient.setEnabled(not livreto)
         msg = ""
@@ -321,11 +405,19 @@ class DialogoImpressao(Dialogo):
             self.previa.papel = (r.width(), r.height())
             m = lay.minimumMargins()
             self.previa.util = r.marginsRemoved(QMarginsF(m))
-            por = [1, 2, 4, 6, 9, 16, 2][self.layout_.currentIndex()]
+            por = [1, 2, 4, 6, 9, 16, 2, 1][self.layout_.currentIndex()]
+            orient = ["auto", "retrato", "paisagem"][self.orient.currentIndex()]
             tams = [p.tam for p in self.aba.estado.pags]
-            self.folhas = montar_folhas(pags, tams, por, livreto, ["auto", "retrato", "paisagem"][self.orient.currentIndex()],
-                                        self.previa.papel)
-            passo = self.lados.currentIndex()
+            if poster:
+                self.folhas = montar_poster(pags, tams, self.colunas.value(), self.cola.currentIndex() * 5 * MM, orient, self.previa.papel, self.previa.util)
+                k, *_, c, l, _ = self.folhas[0]["poster"]
+                w, h = tams[pags[0]]
+                self.medida_poster.setText(
+                    trn(c * l, "Página {1}: {2} × {3} cm, em {0} folha.", "Página {1}: {2} × {3} cm, em {0} folhas.", pags[0] + 1, round(w * k / MM / 10), round(h * k / MM / 10)) +
+                    (" " + tr("Ao todo, {0} folhas.", len(self.folhas)) if len(pags) > 1 else ""))
+            else:
+                self.folhas = montar_folhas(pags, tams, por, livreto, orient, self.previa.papel)
+            passo = 0 if poster else self.lados.currentIndex()
             if passo:
                 self.folhas = self.folhas[passo - 1::2]
             if not self.folhas:
@@ -352,7 +444,7 @@ class DialogoImpressao(Dialogo):
         pr = self._criar_impressora()
         pr.setDocName(self.aba.nome)
         pr.setResolution((150, 300, 600)[self.qualidade.currentIndex()])
-        pr.setDuplex((QPrinter.DuplexNone, QPrinter.DuplexLongSide, QPrinter.DuplexShortSide)[self.duplex.currentIndex()])
+        pr.setDuplex((QPrinter.DuplexNone, QPrinter.DuplexLongSide, QPrinter.DuplexShortSide)[self.duplex.currentIndex() if self.layout_.currentIndex() != 7 else 0])
         pr.setColorMode(QPrinter.GrayScale if self.cinza.isChecked() else QPrinter.Color)
         try:
             if imprimir(pr, self.folhas, Paginas(self.aba, self.marcas.isChecked()), self.opcoes(),

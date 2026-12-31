@@ -14,14 +14,14 @@ Leitor e editor de PDF para Windows, gratuito e de código aberto, em português
 
 - **Ler e estudar:** abas que voltam onde você parou, busca que ignora acentos, sumário, tela cheia e modo escuro.
 - **Marcar:** usar o marca-texto, sublinhar, riscar, desenhar e comentar.
-- **Editar:** textos, imagens e formas sobre a página; inserir, girar, reordenar, juntar e dividir páginas.
+- **Editar:** textos, imagens e formas sobre a página; inserir, girar, reordenar, juntar, dividir, cortar e redimensionar páginas.
 - **Formulários:** preencher, e também criar os campos.
 - **Páginas escaneadas:** reconhece o texto com o OCR do Windows, para buscar, copiar e marcar.
 - **Anonimizar:** apaga o conteúdo do arquivo salvo, em vez de só cobrir.
 - **Imagens:** recortar, tirar o fundo e isolar um elemento.
 - **Idiomas:** português, inglês, espanhol e francês. Segue o do Windows, e dá para trocar no menu do Caramelo.
-- **Converter:** imagens para PDF e PDF para imagens.
-- **E mais:** senha, compactação, numeração, marca-d'água e impressão com prévia.
+- **Converter:** imagens para PDF, PDF para imagens, extrair as imagens de um PDF e salvar em PDF/A ou PDF/X.
+- **E mais:** senha, compactação, numeração, marca-d'água, dados do arquivo, cópia achatada, reparo de PDF danificado, comparação de dois PDFs, digitalização por scanner, fotos do celular ou câmera, itens no botão direito do Explorador e impressão com prévia, em livreto ou em pôster.
 
 O Caramelo não altera o texto que já existe no PDF nem faz assinatura digital: ele reserva o espaço para você assinar no gov.br.
 
@@ -32,8 +32,8 @@ O Caramelo não altera o texto que já existe no PDF nem faz assinatura digital:
 Precisa do Windows 10 (versão 1809 ou mais nova) ou 11, de 64 bits. Não pede administrador.
 
 1. Na [página de versões](https://github.com/lucasgs160/caramelo/releases/latest), em *Assets*, baixe um dos instaladores:
-   - **Caramelo-(versão).exe**: menor, indicado para a maioria. Os modelos de recorte de imagem (cerca de 215 MB) são baixados só se você usar essa função.
-   - **Caramelo-(versão)-completo.exe**: já traz os modelos, para usar sem internet.
+   - **Caramelo-(versão).exe**: menor, indicado para a maioria. As funções extras, que retiram o fundo de fotos (179 MB), isolam um elemento da imagem (37 MB) e salvam em PDF/A e PDF/X (65 MB), são baixadas só se você marcar na instalação ou aceitar no app.
+   - **Caramelo-(versão)-completo.exe**: já traz as duas funções extras de imagem, para usar sem internet. A de PDF/A e PDF/X é baixada no primeiro uso.
 2. Abra o arquivo e siga as telas.
 
 **O Windows mostrou um alerta?** O instalador ainda não tem assinatura digital, então pode aparecer "O Windows protegeu o computador". Continue só se você baixou o arquivo da página oficial do projeto: clique em **Mais informações** e em **Executar assim mesmo**.
@@ -43,7 +43,7 @@ Precisa do Windows 10 (versão 1809 ou mais nova) ou 11, de 64 bits. Não pede a
 ## Privacidade
 
 - Seus documentos ficam no seu computador. Não há conta, anúncio nem coleta de dados de uso.
-- O app só acessa a internet para duas coisas: ver, uma vez por dia, se há versão nova, e baixar os modelos de recorte, depois que você aceita. A consulta não envia nada seu e pode ser desligada em **Sobre o Caramelo**. Clicar em um link do PDF abre o seu navegador.
+- O app só acessa a internet para duas coisas: ver, uma vez por dia, se há versão nova, e baixar as funções extras, depois que você aceita. O instalador só as baixa se você marcar. A consulta não envia nada seu e pode ser desligada em **Sobre o Caramelo**. Clicar em um link do PDF abre o seu navegador.
 - As abas abertas ficam guardadas em `%LOCALAPPDATA%\Caramelo`, com as edições, até você fechá-las. Ao desinstalar, o app pergunta se deve apagar esses dados.
 - Quando o Caramelo é o leitor padrão, o Windows mostra a primeira página dos PDFs e guarda essa imagem no seu computador. PDF com senha não ganha miniatura.
 
@@ -88,4 +88,4 @@ Falhas de segurança têm [um caminho próprio](SECURITY.md).
 
 O nome Caramelo e o desenho do cachorro são [reservados](MARCA.md).
 
-O app usa, entre outros, [PyMuPDF](https://github.com/pymupdf/PyMuPDF) (AGPL 3), [Qt e PySide6](https://www.qt.io/) (LGPL 3), [ONNX Runtime](https://onnxruntime.ai/) (MIT) e os modelos ISNet e MobileSAM (Apache 2.0), obtidos do projeto [rembg](https://github.com/danielgatis/rembg).
+O app usa, entre outros, [PyMuPDF](https://github.com/pymupdf/PyMuPDF) (AGPL 3), [Qt e PySide6](https://www.qt.io/) (LGPL 3), [ONNX Runtime](https://onnxruntime.ai/) (MIT) e os modelos ISNet e MobileSAM (Apache 2.0), obtidos do projeto [rembg](https://github.com/danielgatis/rembg). Para PDF/A e PDF/X, baixa o [Ghostscript](https://www.ghostscript.com/) (AGPL 3).

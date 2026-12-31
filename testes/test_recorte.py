@@ -14,7 +14,7 @@ from editor import recorte  # noqa: E402
 from editor.imagem import EditorImagem, _alfa  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
-com_modelos = pytest.mark.skipif(not all((recorte.PASTA / n).exists() for n in recorte.ARQUIVOS), reason="sem modelos")
+com_modelos = pytest.mark.skipif(not all((recorte.PASTAS[0] / n).exists() for n in (recorte.FUNDO, recorte.OLHO, recorte.MAO)), reason="sem modelos")
 
 
 def ate(cond, seg=40):
@@ -95,7 +95,7 @@ def test_janela_cabe_em_tela_baixa():
 
 
 def test_sem_o_modelo_a_janela_avisa_e_continua_usavel(monkeypatch, tmp_path):
-    monkeypatch.setattr(recorte, "PASTA", tmp_path)
+    monkeypatch.setattr(recorte, "PASTAS", (tmp_path,))
     pediu = []
     monkeypatch.setattr(EditorImagem, "_baixar", lambda s, nomes: pediu.append(nomes))
     recorte.soltar()

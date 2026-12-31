@@ -7,7 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QByteArray, QEvent, QRectF, QSize, QTimer, QUrl, Qt
 from PySide6.QtGui import QActionGroup, QColor, QDesktopServices, QGuiApplication, QIcon, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
-                               QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QSplitter, QStackedWidget, QTabBar,
+                               QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QSplitter, QStackedWidget,
                                QToolButton, QVBoxLayout, QWidget)
 
 from . import VERSAO, dialogos, idioma, ocr, pintura, tema
@@ -15,10 +15,13 @@ from .idioma import tr, trn
 from .local import INSTALADO, LEITOR_PADRAO
 from .janela_arquivos import Arquivos
 from .janela_base import Guia
+from .faixa_abas import Abas
+from .janela_comparar import Comparacoes
+from .janela_lados import Lados
 from .janela_objetos import Objetos
 from .janela_opcoes import BarraOpcoes
 from .janela_paginas import Paginas
-from .paineis import Painel
+from .paineis import BUSCA, Painel
 from .painel_campos import PainelCampos
 from .pdfio import SenhaNecessaria
 from .pecas import Barra, Dica, FaixaOpcoes, janela_atalhos
@@ -28,8 +31,9 @@ from .vista import Vista
 CAPA = (124, 166)  # tamanho das capas na tela inicial
 
 
-class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
+class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainWindow):
     lendo = False  # tela cheia
+    apresentacao = None  # enquanto dura, a janela não recebe mouse nem teclado
 
     def __init__(self, sessao: Sessao):
         super().__init__()
@@ -102,7 +106,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         mc.aboutToShow.connect(lambda: self._menu_casa(mc))
         casa.setMenu(mc)
         th.addWidget(casa)
-        self.abas = QTabBar()
+        self.abas = Abas(self)
         self.abas.setTabsClosable(True)
         self.abas.setMovable(True)
         self.abas.setExpanding(False)
@@ -120,6 +124,10 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self._espera = QTimer(self, interval=3000, singleShot=True)
         self._espera.timeout.connect(self._oferecer)
         self._ofereceu = False  # a janela da versão nova só abre sozinha uma vez
+        self.ao_fechar = lambda: None
+        self._pedidos, self._atendendo = [], False  # do botão direito do Explorador
+        self._espera_pedidos = QTimer(self, singleShot=True)
+        self._espera_pedidos.timeout.connect(self._atender)
         self._atualizador, self.instalar, self.reabrir = None, None, False  # `instalar`: a versão a instalar depois de fechar
         th.addWidget(self._botao("mais", tr("Abrir outro PDF (Ctrl+O)"), self.abrir))
         v.addWidget(topo)
@@ -141,8 +149,14 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         m.addSeparator()
         a = m.addAction(tema.icone("cadeado"), tr("Proteger com senha…"), self.proteger)
         self._icones.append((a, "cadeado"))
+        m.addAction(tr("Dados do arquivo…"), self.dados_do_arquivo)
         m.addAction(tr("Compactar em uma cópia…"), self.compactar)
+        m.addAction(tr("Achatar em uma cópia…"), self.achatar)
         m.addAction(tr("PDF para imagens…"), self.exportar)
+        m.addAction(tr("Extrair imagens…"), self.extrair_imagens)
+        m.addAction(tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)
+        sem = m.addAction(tr("Cópia sem as anotações da apresentação…"), self.copia_sem_falas)
+        m.aboutToShow.connect(lambda: sem.setVisible(bool(self.aba and self.aba.estado.falas)))
         self.b_salvar.setMenu(m)
         self.b_imprimir = self._botao("imprimir", tr("Imprimir (Ctrl+P)"), self.imprimir)
         self.b_desf = self._botao("desfazer", tr("Desfazer (Ctrl+Z)"), self.desfazer)
@@ -249,6 +263,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self._contexto, self._sinc = None, []
         v.addWidget(self.opcoes)
         v.addWidget(self._faixa_ocr())
+        v.addWidget(self._faixa_comparar())
         # conteúdo
         self.pilha = QStackedWidget()
         self.inicio = self._tela_inicial()
@@ -256,7 +271,12 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self.abrindo = QLabel(alignment=Qt.AlignCenter)
         self.abrindo.setObjectName("abrindo")
         self.pilha.addWidget(self.abrindo)
-        v.addWidget(self.pilha, 1)
+        self._montar_lados()
+        meio = QHBoxLayout()
+        meio.setSpacing(0)
+        meio.addWidget(self.pilha, 1)
+        meio.addWidget(self._painel_diferencas())
+        v.addLayout(meio, 1)
         # rodapé
         r = self.rodape = QWidget()
         r.setObjectName("rodape")
@@ -308,7 +328,17 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         rh.addWidget(self.zoom)
         rh.addWidget(self._botao("mais", tr("Aumentar zoom (Ctrl++)"), lambda: self._zoom(1.15)))
         rh.addWidget(self._sep())
-        rh.addWidget(self._botao("tela_cheia", tr("Tela cheia para ler (F11)"), self._tela_cheia))
+        b = self._botao("tela_cheia", tr("Tela cheia para ler (F11)"), self._tela_cheia)
+        b.setPopupMode(QToolButton.MenuButtonPopup)
+        ms = QMenu(b)
+        for icone, nome, fn in (("tela_cheia", tr("Tela cheia para ler") + "\tF11", self._tela_cheia), ("apresentar", tr("Apresentar") + "\tShift+F5", self.apresentar),
+                                ("nota", tr("Tela do apresentador"), lambda: self.apresentar(True))):
+            a = ms.addAction(tema.icone(icone), nome, lambda fn=fn: fn())
+            self._icones.append((a, icone))
+        a.setToolTip(tr("Para escrever as anotações e ensaiar, com uma tela só"))
+        ms.setToolTipsVisible(True)
+        b.setMenu(ms)
+        rh.addWidget(b)
         v.addWidget(r)
 
     def _tela_inicial(self):
@@ -352,7 +382,8 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self._icones.append((c, "seta_baixo"))
         m = QMenu(c)
         m.setLayoutDirection(Qt.LeftToRight)
-        for ic, t, fn in (("imagem", tr("Imagens para PDF…"), lambda: self.imagens_para_pdf()), ("paginas", tr("PDF para imagens…"), self.exportar)):
+        for ic, t, fn in (("digitalizar", tr("Digitalizar…"), self.digitalizar), ("imagem", tr("Imagens para PDF…"), lambda: self.imagens_para_pdf()), ("paginas", tr("PDF para imagens…"), self.exportar),
+                          ("imagem", tr("Extrair imagens…"), self.extrair_imagens), ("salvar", tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)):
             self._icones.append((m.addAction(tema.icone(ic), t, fn), ic))
         c.setMenu(m)
         h.addWidget(a)
@@ -440,16 +471,25 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         m.clear()
         m.addAction(tr("Abrir PDF…"), self.abrir)
         m.addAction(tr("Criar PDF em branco"), lambda: self.abrir_arquivo(None))
+        m.addAction(tr("Digitalizar…"), self.digitalizar)
         m.addAction(tr("Imagens para PDF…"), lambda: self.imagens_para_pdf())
         if not self.vista:
             m.addAction(tr("PDF para imagens…"), self.exportar)
-        else:
+            m.addAction(tr("Extrair imagens…"), self.extrair_imagens)
+            m.addAction(tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)
+        m.addAction(tr("Comparar dois PDFs…"), self.comparar_dois)
+        m.addAction(tr("Reparar um PDF…"), lambda: self.reparar())
+        if self.vista:
             m.addSeparator()
             m.addAction(tr("Neste PDF")).setEnabled(False)
             m.addAction(tr("Salvar como…"), self.salvar_como)
             m.addAction(tr("Proteger com senha…"), self.proteger)
+            m.addAction(tr("Dados do arquivo…"), self.dados_do_arquivo)
             m.addAction(tr("Compactar em uma cópia…"), self.compactar)
+            m.addAction(tr("Achatar em uma cópia…"), self.achatar)
             m.addAction(tr("PDF para imagens…"), self.exportar)
+            m.addAction(tr("Extrair imagens…"), self.extrair_imagens)
+            m.addAction(tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)
         abertos = {g.caminho for g in self.guias}  # esses já têm aba
         rec = [c for c in self.cfg["recentes"] if Path(c) not in abertos and Path(c).exists()][:10]
         if rec:
@@ -468,7 +508,12 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         if INSTALADO:  # o Windows só aceita que a própria pessoa escolha, na tela dele
             m.addAction(tr("Usar como leitor padrão de PDF…"), lambda: QDesktopServices.openUrl(QUrl(LEITOR_PADRAO)))
         m.addSeparator()
+        m.addAction(tr("Funções extras…"), self._extras)
         m.addAction(tr("Sobre o {0} {1}…", tema.NOME, VERSAO), self._sobre)
+
+    def _extras(self):
+        from .extras import DialogoExtras
+        DialogoExtras(self).exec()
 
     def _menu_idioma(self, m):
         grupo = QActionGroup(m)
@@ -511,7 +556,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
     def _ocupada(self):
         """A pessoa está no meio de algo que uma janela aberta sozinha atrapalharia."""
         escrevendo = isinstance(self.focusWidget(), (QLineEdit, QPlainTextEdit)) and self.focusWidget().isVisible() or self.vista and self.vista.scene().focusItem()
-        return bool(QApplication.activeModalWidget() or QApplication.activePopupWidget() or QApplication.mouseButtons() or self.lendo or self.isMinimized() or escrevendo)
+        return bool(QApplication.activeModalWidget() or QApplication.activePopupWidget() or QApplication.mouseButtons() or self.lendo or self.apresentacao or self.isMinimized() or escrevendo)
 
     def _oferecer(self):
         """Mostra a versão nova sem a pessoa pedir: uma vez por abertura, e não para a versão que ela dispensou."""
@@ -559,13 +604,13 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
     def _atalhos(self):
         for seq, fn in (("Ctrl+O", self.abrir), ("Ctrl+S", self.salvar), ("Ctrl+Shift+S", self.salvar_como), ("Ctrl+P", self.imprimir),
                         ("Ctrl+Z", self.desfazer), ("Ctrl+Y", self.refazer), ("Ctrl+Shift+Z", self.refazer), ("Ctrl+F", self.buscar),
-                        ("F3", lambda: self._achar(1)), ("Shift+F3", lambda: self._achar(-1)), ("Ctrl+W", lambda: self.fechar_guia(self.abas.currentIndex())),
+                        ("F3", lambda: self._achar(1)), ("Shift+F3", lambda: self._achar(-1)), ("F7", lambda: self._andar_diferenca(1)), ("Shift+F7", lambda: self._andar_diferenca(-1)), ("Ctrl+W", lambda: self.fechar_guia(self.abas.currentIndex())),
                         ("Ctrl+Tab", lambda: self._proxima(1)), ("Ctrl+Shift+Tab", lambda: self._proxima(-1)),
                         ("Ctrl++", lambda: self._zoom(1.15)), ("Ctrl+=", lambda: self._zoom(1.15)), ("Ctrl+-", lambda: self._zoom(1 / 1.15)),
                         ("Ctrl+0", lambda: self.vista and self.vista.ajustar("largura")), ("Ctrl+9", lambda: self.vista and self.vista.ajustar("pagina")),
                         ("Ctrl+C", lambda: self._na_vista("copiar")), ("Ctrl+X", lambda: self._na_vista("recortar")),
                         ("Ctrl+V", lambda: self._na_vista("colar")), ("Ctrl+D", lambda: self._na_vista("duplicar")),
-                        ("Alt+Left", self._voltar), ("Ctrl+G", lambda: self._na_vista("agrupar")), ("F4", self._painel), ("F11", self._tela_cheia), ("F1", self._mostrar_atalhos)):
+                        ("Alt+Left", self._voltar), ("Ctrl+G", lambda: self._na_vista("agrupar")), ("F4", self._painel), ("Ctrl+B", lambda: self.vista and not self.vista.editor and self._favoritar([self.vista.atual])), ("F11", self._tela_cheia), ("Shift+F5", self.apresentar), ("F1", self._mostrar_atalhos)):
             tema.atalho(self, seq, fn)
 
     # ================================================================ guias
@@ -597,6 +642,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         if infos:
             self.abas.setCurrentIndex(max(0, min(ativa, len(infos) - 1)))
         self.abas.blockSignals(False)
+        self._refazer_pares()
         for i in range(len(self.guias)):
             self._rotular(i)
         self._preparada = True
@@ -620,6 +666,8 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         if g.widget:
             return True
         if not g.aba:
+            g.aba = next((x.aba for x in self.irmas(g) if x.aba), None)
+        if not g.aba:
             senhas = {}
             while True:
                 try:
@@ -639,6 +687,8 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
                     tr("Recuperei a versão anterior. Confira se a última edição está lá.") if g.aba.recuperada == "anterior" else
                     tr("Recuperei o PDF, mas não as edições feitas nele. Salve com um novo nome.")))
         a = g.aba
+        for x in self.irmas(g):
+            x.aba = a
         a.pedir_copia = lambda: self._pedir_copia(a)
         g.vista = vi = Vista(a, self.cfg)
         vi.pagina_escura = self.cfg["pagina_escura"]
@@ -652,13 +702,13 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         s.addWidget(pc)
         s.setStretchFactor(1, 1)
         s.setSizes([220, 1000, 290])
-        pa.setVisible(self._painel_visivel())
+        pa.setVisible(self._painel_visivel() and g is self.guia)
         pc.hide()
         self.pilha.addWidget(s)
         a.situacao.connect(lambda: self._situar())
         a.situacao.connect(lambda: self._rotular(self.guias.index(g)) if g in self.guias else None)
         vi.selecaoMudou.connect(self._atualizar_opcoes)
-        vi.ferramentaMudou.connect(self._marcar_ferramenta)
+        vi.ferramentaMudou.connect(lambda f: g is self.guia and self._marcar_ferramenta(f))
         vi.paginaMudou.connect(lambda _: self._situar_pagina())
         vi.saltou.connect(self._situar_pagina)
         vi.escapou.connect(lambda: self._tela_cheia(False))
@@ -674,27 +724,38 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         vi.teclouCor.connect(self._cor_rapida)
         vi.montagemMudou.connect(lambda sim: self._montagem_mudou(g, sim))
         vi.pediuImprimir.connect(self.imprimir)
-        g.leitor = le = ocr.Leitor(a.acervo)
-        le.leu.connect(lambda pag, n, t: self._ocr_leu(g, pag))
-        le.acabou.connect(lambda n, erro: self._ocr_acabou(g, n, erro))
+        vi.rolou.connect(lambda: self._rolar_junto(g))
+        vi.deslocou.connect(lambda d: self._deslocou(g, d))
+        g.leitor = next((x.leitor for x in self.irmas(g) if x.leitor), None)
+        if not g.leitor:
+            g.leitor = le = ocr.Leitor(a.acervo)
+            le.leu.connect(lambda pag, n, t: self._ocr_leu(a, pag))
+            le.acabou.connect(lambda n, erro: self._ocr_acabou(a, n, erro))
         pa.pediuOcr.connect(self._ocr_documento)
         pa.pediuAnon.connect(self._anon_achados)
         self._guardar_capa(a)
+        self._vigiar(g)
         vi.montar()
+        if g.par and g.par.comparacao:
+            g.par.comparacao.religar()
         QTimer.singleShot(0, lambda: self._posicionar(g))
         return True
 
     def _posicionar(self, g):
         if g.vista and g.aba:
-            g.vista.restaurar_posicao(g.aba.visao)
+            g.vista.restaurar_posicao(g.visao or g.aba.visao)
+            g.visao, g.posicionada = None, True
             g.painel._pagina(g.vista.atual)
             self._situar_pagina()
 
     def _trocou(self, _=None):
         self._mostrou = True
+        self._trocar_uso()
         g = self.guia
         if g and self._carregar(g):
-            self.pilha.setCurrentWidget(g.widget)
+            self._mostrar()
+            if not self._assenta.isActive():
+                self._situar_painel()
             g.vista.setFocus()
             self._marcar_ferramenta(g.vista.ferramenta)
         else:
@@ -712,24 +773,39 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         if n:
             self.abas.setCurrentIndex((self.abas.currentIndex() + d) % n)
 
-    def _rotular(self, i):
+    def _rotular(self, i, par=True):
         g = self.guias[i]
         self.abas.setTabText(i, ("● " if g.sujo else "") + g.nome.replace("&", "&&"))
         dica = str(g.caminho) if g.caminho else tr("Ainda não salvo no computador")
-        self.abas.setTabToolTip(i, dica + (tr("\nHá edições que não estão no arquivo original.") if g.sujo else ""))
+        editada = tr("\nHá edições que não estão no arquivo original.") if g.sujo else ""
+        dica += editada
+        junto = "" if not g.par else tr("Este PDF nos dois lados") if g.par.mesmo else tr("Lado a lado com {0}", g.par.outra(g).nome)
+        self.abas.setTabToolTip(i, dica + ("\n" + junto if junto else ""))
+        self.abas.setAccessibleTabName(i, ". ".join(x for x in (g.nome, junto, editada.strip()) if x))
+        if g.vista:
+            g.vista.setAccessibleName(g.nome)
+        if par and g.par:  # a dica da outra cita o nome desta
+            self._rotular(self.guias.index(g.par.outra(g)), False)
+        self.abas.setTabIcon(i, tema.icone("empilhar" if g.par.empilhado else "lado_a_lado", tema.C["foco"]) if g.par and g.par.guias[1] is g else QIcon())
 
     def _gravar_sessao(self):
-        self.sessao.salvar_abas([Path(g.pasta).name for g in self.guias], self.abas.currentIndex())
+        ids = list(dict.fromkeys(Path(g.pasta).name for g in self.guias))  # um PDF nos dois lados é uma aba só no registro
+        self.sessao.salvar_abas(ids, ids.index(Path(self.guia.pasta).name) if self.guia else -1, self._pares_a_guardar())
 
     def closeEvent(self, e):
         """Fechar o app não pergunta nada: tudo volta na próxima abertura."""
+        if self.apresentacao:
+            self.apresentacao.sair(perguntar=False)
+        self.ao_fechar()
+        self._espera_pedidos.stop()
         self._gravar_sessao()
+        self._guarda_divisoria.stop()  # gravaria de novo, já sem nenhuma aba
+        self._assenta.stop()
         self.cfg["geometria"] = bytes((self._antes_de_ler if self.lendo else self.saveGeometry()).toBase64()).decode()
         self.sessao.salvar_config()
         self.hide()  # terminar a página que está no OCR pode levar alguns segundos
-        for g in self.guias:
-            self._desmontar(g, False)
-        self.guias = []
+        while self.guias:
+            self._desmontar(self.guias.pop(), False)
         e.accept()
 
     # ================================================================ estado da interface
@@ -754,6 +830,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self.leitura.setVisible(self.lendo)
         self.opcoes.setVisible(tem)
         self._situar_ocr()
+        self._situar_comparacao()
         self.b_form.setChecked(tem and self.vista.montando)
         self.b_painel.setChecked(self._painel_visivel())
         self.a_escuro.setChecked(self.cfg["escuro"])
@@ -812,9 +889,19 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         self._situar_painel()
 
     def _situar_painel(self):
-        for g in self.guias:
+        self._assenta.stop()
+        self.faixa_ocr.setEnabled(True)
+        foco = self.focusWidget()
+        for g in self.guias:  # com dois lados na tela, só o que está em uso mostra os painéis
             if g.painel:
-                g.painel.setVisible(self._painel_visivel())
+                usa = g is self.guia
+                for w, sim in ((g.painel, usa and self._painel_visivel()), (g.campos, usa and g.vista.montando)):
+                    if not sim and foco and w.isAncestorOf(foco) and self.vista:
+                        self.vista.setFocus()  # ao esconder, o Qt passaria o foco ao próximo, que pode ser o outro lado
+                    w.setAttribute(Qt.WA_TransparentForMouseEvents, False)
+                    w.setVisible(sim)
+        if self._dividida():
+            self._dividir_tela(self.guia.par)
         self.b_painel.setChecked(self._painel_visivel())
 
     def _tela_cheia(self, sim=None):
@@ -832,6 +919,15 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
         if self.vista:
             self.vista.setFocus()
 
+    def apresentar(self, preparar=False):
+        """Uma página inteira por vez, a partir da atual. Com duas telas, a outra é de quem apresenta."""
+        if not self.vista or self.apresentacao:
+            return
+        from .apresentar import Apresentacao
+        self._preparar()
+        self.apresentacao = Apresentacao(self, self.guia, preparar)
+        self.setEnabled(False)
+
     def changeEvent(self, e):
         super().changeEvent(e)
         if e.type() == QEvent.WindowStateChange and self.lendo and not self.isFullScreen() and not self.isMinimized():
@@ -839,12 +935,13 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
 
     def buscar(self):
         if self.vista:
+            self._situar_painel()
             if not self._painel_visivel():
                 self._painel()
             t = self.vista.texto_selecionado()
             if t and "\n" not in t and len(t) < 80:
                 self.guia.painel.campo.setText(t)
-            self.guia.painel.mostrar(2)
+            self.guia.painel.mostrar(BUSCA)
 
     def _achar(self, d):
         if self.guia and self.guia.painel:
@@ -876,6 +973,8 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
                 g.vista.setBackgroundBrush(QColor(tema.C["fundo"]))
                 g.painel.tema_mudou()
                 g.campos.tema_mudou()
+        for i in range(len(self.guias)):
+            self._rotular(i)
         self._contexto = None
         self.barra.medir()
         self._situar()
@@ -936,7 +1035,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
             v.setFocus()
 
     def _montagem_mudou(self, g, sim):
-        g.campos.setVisible(sim)
+        self._situar_painel()
         if sim:
             g.campos.atualizar()
         self._situar()
@@ -1000,6 +1099,9 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, QMainWindow):
             e.acceptProposedAction()
 
     def dropEvent(self, e):
+        lado = self._lado_em(e.position().toPoint())
+        if lado:
+            self._usar(lado)  # a imagem vai para o PDF em que foi solta
         fila, outros = [], []
         for u in e.mimeData().urls():
             c = u.toLocalFile()

@@ -29,7 +29,7 @@ def site(monkeypatch, tmp_path):
                 self.wfile.write(b[5000:])
             except OSError: pass
     srv = ThreadingHTTPServer(("127.0.0.1", 0), H); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start()
-    monkeypatch.setattr(recorte, "ORIGEM", f"http://127.0.0.1:{srv.server_port}/ir/"); monkeypatch.setattr(recorte, "PASTA", s.pasta); monkeypatch.setattr(recorte, "ARQUIVOS", {n: (len(b), hashlib.sha256(b).hexdigest()) for n, b in dados.items()}); yield s; srv.shutdown()
+    monkeypatch.setattr(recorte, "ORIGEM", f"http://127.0.0.1:{srv.server_port}/ir/"); monkeypatch.setattr(recorte, "PASTAS", (s.pasta,)); monkeypatch.setattr(recorte, "ARQUIVOS", {n: (len(b), hashlib.sha256(b).hexdigest()) for n, b in dados.items()}); yield s; srv.shutdown()
 
 def aberto(*nomes): d = DialogoModelo(nomes); d.show(); return d
 
@@ -64,5 +64,5 @@ def test_depois_de_baixar_o_recorte_continua_sozinho(monkeypatch):
 
 def test_os_modelos_daqui_sao_os_oficiais():
     for n, (tam, soma) in recorte.ARQUIVOS.items():
-        f = recorte.PASTA / n
+        f = recorte.PASTAS[0] / n
         if f.exists(): assert f.stat().st_size == tam and hashlib.sha256(f.read_bytes()).hexdigest() == soma

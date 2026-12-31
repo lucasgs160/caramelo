@@ -21,17 +21,18 @@ CARAMELO, ORELHA, FOCINHO, NARIZ = "#DB9A50", "#A9652A", "#FBEBD0", "#2B1A0F"
 # O caramelo fica em áreas pequenas; o que é grande (mesa, faixa, painel) é claro, para a página dominar.
 CLARO = {"fundo": "#F1EBE3", "barra": "#FFFEFC", "painel": "#FAF6F0", "campo": "#FFFFFF", "borda": "#E8DDCE",
          "texto": NARIZ, "fraco": "#76563A", "realce": CARAMELO, "sobre": NARIZ, "passa": "#F8F0E4",
-         "marcado": "#F7E8D3", "alerta": "#B3261E", "foco": ORELHA, "faixa": "#F5DDBB", "na_faixa": NARIZ,
+         "marcado": "#F7E8D3", "alerta": "#B3261E", "novo": "#1B6E3C", "foco": ORELHA, "faixa": "#F5DDBB", "na_faixa": NARIZ,
          "ativo": "#F0C48C", "estudo": "#FAF3E8", "rolagem": "#BFA88F", "pegador": "#FFFFFF", "contorno": "#9C866C", "apagado": "#BFAF9B"}
 # No escuro, tudo é cinza bem escuro com um leve azul; caramelo só no símbolo, no botão principal e em linhas finas.
 ESCURO = {"fundo": "#0F1115", "barra": "#1B1E24", "painel": "#15181D", "campo": "#262A32", "borda": "#343A45",
           "texto": "#E8EAED", "fraco": "#A3AAB6", "realce": CARAMELO, "sobre": NARIZ, "passa": "#282D36",
-          "marcado": "#2E3440", "alerta": "#FF9C8C", "foco": "#E8AE68", "faixa": "#121419", "na_faixa": "#C9CED6",
+          "marcado": "#2E3440", "alerta": "#FF9C8C", "novo": "#7FD3A0", "foco": "#E8AE68", "faixa": "#121419", "na_faixa": "#C9CED6",
           "ativo": "#3D4A60", "estudo": "#22262E", "rolagem": "#59616F", "pegador": "#E8EAED", "contorno": "#757D8B", "apagado": "#565E6B"}
 C = dict(CLARO)
 # Sobre a página, que tem as cores dela, estas não mudam com o tema.
 PAGINA_ESCURA, SEM_IMAGEM, NEUTRO = "#1c1c1c", "#f3d9d9", "#7d8590"
 TEXTO_MARCADO, ACHADO, CAMPO_PDF = (60, 130, 230, 75), (60, 130, 230, 60), (70, 130, 220, 38)
+SAIU, ENTROU, MUDOU = (205, 45, 35), (20, 140, 75), (165, 45, 165)  # comparação de dois PDFs
 
 _I = {
     "abrir": "M3 19V6a1 1 0 0 1 1-1h5l2 2.5h8a1 1 0 0 1 1 1V11M3 19l2.6-7.2a1 1 0 0 1 .9-.8H21a.8.8 0 0 1 .8 1L19.6 19z",
@@ -59,8 +60,15 @@ _I = {
     "escuro": "M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z",
     "claro": "M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400",
     "paginas": "M8 3.500h8l4 4v9a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1zM16 3.500v4h4M4 8v11.500a1 1 0 0 0 1 1h10",
+    "sumario": "M4 5.500h16M8 10h12M8 14.500h12M4 19h16", "favorito": "M7 3.500h10v17l-5-4-5 4z",
     "painel": "M4.500 4.500h15a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1zM9.500 4.500v15",
+    "camera": "M4 7.500h3l1.500-2.500h7l1.500 2.500h3a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.500a1 1 0 0 1 1-1zM12 9.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z",
+    "recarregar": "M20 4.500v5h-5M4 19.500v-5h5M19.300 9.500A7.500 7.500 0 0 0 5.600 8.200M4.700 14.500A7.500 7.500 0 0 0 18.400 15.800",
+    "digitalizar": "M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15M3 12h18",
     "mais": "M12 5v14M5 12h14", "menos": "M5 12h14", "fechar": "M6 6l12 12M18 6 6 18",
+    "lado_a_lado": "M4.500 4.500h15a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1zM12 4.500v15",
+    "empilhar": "M4.500 4.500h15a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1zM3.500 12h17",
+    "separar": "M4.500 4.500h6v15h-6zM13.500 4.500h6v15h-6z", "trocar_lados": "M4 9h15M15 5l4 4-4 4M20 16H5M9 12l-4 4 4 4",
     "largura": "M4 4v16M20 4v16M7.500 12h9M10 9l-3 3 3 3M14 9l3 3-3 3", "pagina": "M6 3.500h12v17H6zM9 8h6M9 12h6M9 16h4",
     "continuo": "M6 2.500v6h12v-6M6 21.500v-8h12v8", "unica": "M7 4h10v16H7zM3.500 9v6M20.500 9v6",
     "girar_e": "M4 4.500v5h5M4.500 9.500A8 8 0 1 1 4 13", "girar_d": "M20 4.500v5h-5M19.500 9.500A8 8 0 1 0 20 13",
@@ -93,7 +101,10 @@ _I = {
     "campo_botao": "M6 7.500h12a2.500 2.500 0 0 1 2.500 2.500v4a2.500 2.500 0 0 1-2.500 2.500H6A2.500 2.500 0 0 1 3.500 14v-4A2.500 2.500 0 0 1 6 7.500zM8.500 12h7",
     "campo_assina": "M3 19.500h18M4 15.500c3-1 6.500-10 9-10s-3 10-.5 10 3-3.500 4.500-3.500.5 3 3.500 2.500",
     "reticencias": "M5 12h.01M12 12h.01M19 12h.01", "tela_cheia": "M4 9V4.500h5M20 9V4.500h-5M4 15v4.500h5M20 15v4.500h-5",
-    "anterior": "M6 14.500l6-6 6 6", "proximo": "M6 9.500l6 6 6-6", "antes": "M14.500 6l-6 6 6 6", "depois": "M9.500 6l6 6-6 6", "copiar": "M9 8.500h10.500V20H9zM15 8.500V4.500H4.500V16H9",
+    "anterior": "M6 14.500l6-6 6 6", "proximo": "M6 9.500l6 6 6-6", "apresentar": "M3 4.500h18M4.500 4.500v11h15v-11M12 15.500v2.500M8 21l4-3 4 3M10.300 7.500l4 2.500-4 2.500z",
+    "ponteiro": "M12 9.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100",
+    "pausa": "M8.500 5.500v13M15.500 5.500v13", "seguir": "M8 5l11 7-11 7z", "zerar": "M4.500 5v5h5M4.500 10a8 8 0 1 1-.4 4.500",
+    "antes": "M14.500 6l-6 6 6 6", "depois": "M9.500 6l6 6-6 6", "copiar": "M9 8.500h10.500V20H9zM15 8.500V4.500H4.500V16H9",
 }
 
 
@@ -110,11 +121,11 @@ def _pixmap(nome: str, cor: str, dpr: float) -> QPixmap:
     return pm
 
 
-def icone(nome: str, cor: str | None = None) -> QIcon:
+def icone(nome: str, cor: str | None = None, apagado: str | None = None) -> QIcon:
     ic = QIcon()
     for dpr in (1.0, 1.25, 1.5, 2.0):
         ic.addPixmap(_pixmap(nome, cor or C["texto"], dpr), QIcon.Normal)
-        ic.addPixmap(_pixmap(nome, C["apagado"], dpr),
+        ic.addPixmap(_pixmap(nome, apagado or C["apagado"], dpr),
                      QIcon.Disabled)
     return ic
 
@@ -228,7 +239,13 @@ QListWidget::indicator:checked {{ background: {realce}; border-color: {realce}; 
 #faixaOcr QPushButton {{ padding: 4px 12px; }}
 #sep {{ background: {borda}; }}
 #titulo {{ font-weight: 700; }}
+#apresentador {{ background: {fundo}; }}
+#apresentador QPlainTextEdit {{ font-size: 16px; }}
+#apresentador QListWidget {{ font-size: 14px; background: {painel}; border: 1px solid {borda}; border-radius: 6px; }}
+#cronometro {{ font-size: 28px; font-weight: 700; }}
+#tira {{ background: transparent; border: none; }}
 #dica, #fraco {{ color: {fraco}; }}
+#rotulo {{ color: {fraco}; font-weight: 700; }}
 #aviso {{ color: {alerta}; min-height: 18px; }}
 #inicio, #abrindo {{ background: {painel}; }}
 #marcaInicio {{ font-family: "Boldonse"; font-size: 40px; }}
@@ -261,6 +278,12 @@ QPushButton:focus {{ border-color: {foco}; }}
 QPushButton:disabled {{ color: {apagado}; background: {painel}; }}
 QPushButton::menu-indicator {{ image: none; width: 0; }}
 QPushButton:checked {{ background: {ativo}; border-color: {ativo}; }}
+QPushButton#origem {{ border-radius: 12px; }}
+QPushButton#origem:hover {{ border-color: {foco}; }}
+QToolButton#fonte {{ border: 1px solid {borda}; border-radius: 8px; background: {campo}; padding: 5px 2px; }}
+QToolButton#fonte:hover {{ background: {passa}; }}
+QToolButton#fonte:checked {{ background: {ativo}; border-color: {ativo}; }}
+QToolButton#fonte:focus {{ border-color: {foco}; }}
 QPushButton#principal, QDialogButtonBox QPushButton:default {{ background: {realce}; color: {sobre}; border-color: {realce}; }}
 QPushButton#principal {{ font-weight: 700; }}
 QPushButton#principal:focus {{ border-color: {foco}; }}
@@ -269,6 +292,7 @@ QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QComboBox, QFont
   background: {campo}; border: 1px solid {contorno}; border-radius: 6px; padding: 4px 6px; color: {texto};
   selection-background-color: {realce}; selection-color: {sobre}; }}
 QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{ border-color: {foco}; }}
+QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled, QFontComboBox:disabled {{ color: {apagado}; background: {painel}; border-color: {borda}; }}
 QLineEdit#campoPdf, QPlainTextEdit#campoPdf {{ background: #ffffff; color: #111111; border: 2px solid {foco}; border-radius: 0; padding: 0 2px; }}
 QMenu {{ background: {campo}; border: 1px solid {borda}; padding: 5px; }}
 QMenu::item {{ padding: 6px 26px 6px 12px; border-radius: 4px; }}
@@ -286,6 +310,8 @@ QScrollBar::handle:hover {{ background: {fraco}; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 QSplitter::handle {{ background: {borda}; }}
+#linhaLado {{ background: {borda}; }}
+#linhaLado[uso="true"] {{ background: {foco}; }}
 QCheckBox, QRadioButton {{ spacing: 7px; }}
 QListWidget#capas {{ background: transparent; }}
 QListWidget#capas::item {{ border-radius: 9px; padding: 8px 4px; color: {texto}; }}

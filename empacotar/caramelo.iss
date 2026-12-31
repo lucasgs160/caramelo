@@ -77,6 +77,8 @@ Root: HKA; Subkey: "Software\Classes\CLSID\{#Miniatura}\InprocServer32"; ValueTy
 Root: HKA; Subkey: "Software\Classes\CLSID\{#Miniatura}\InprocServer32"; ValueType: string; ValueName: "CodeBase"; ValueData: "{code:EnderecoMiniaturas}"
 Root: HKA; Subkey: "Software\Classes\Caramelo.PDF\ShellEx\{#TipoMiniatura}"; ValueType: string; ValueData: "{#Miniatura}"
 Root: HKA; Subkey: "Software\Classes\Caramelo.PDF\shell\open\command"; ValueType: string; ValueData: """{app}\Caramelo.exe"" ""%1"""
+; o botão direito no Explorador
+#include "menu.iss"
 ; "Abrir com"
 Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "Caramelo.PDF"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\Applications\Caramelo.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Caramelo"; Flags: uninsdeletekey
@@ -96,6 +98,10 @@ Filename: "{app}\Caramelo.exe"; Flags: nowait; Check: Atualizando
 Filename: "ms-settings:defaultapps?registeredAppUser=Caramelo"; Description: "{cm:Padrao}"; Flags: shellexec nowait postinstall skipifsilent unchecked
 
 #include "troca.iss"
+#ifndef Completo
+  #define PastaDosExtras Dados + "\modelos"
+  #include "extras.iss"
+#endif
 
 [Code]
 // o próprio Caramelo chama com /ATUALIZAR=1, depois de baixar e conferir este instalador

@@ -29,6 +29,14 @@ class EdicaoObjetos:
         self.selecaoMudou.emit()
         self.viewport().update()
 
+    def selecionar_externa(self, it, xref):
+        """Uma marcação feita em outro programa."""
+        self.limpar_selecao()
+        a = next((a for a in self.aba.acervo.anotacoes(it.pag) if a["xref"] == xref), None)
+        if a:
+            self.sel_ext = (it, a)
+            self.selecaoMudou.emit()
+
     def limpar_selecao(self):
         self.sel, self.sel_ext, self._tsel = [], None, None
         self.selecaoMudou.emit()

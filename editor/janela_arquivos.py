@@ -5,6 +5,7 @@ import os
 import shutil
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 from PySide6.QtCore import QStandardPaths, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
@@ -19,11 +20,15 @@ from .modelo import novo_id
 from .pecas import sem_formato
 from .pdfio import PdfInvalido, SenhaNecessaria
 from .sessao import Aba
+from .tardio import pymupdf
 
 
 def documentos() -> Path:
     """A pasta Documentos de verdade, que pode estar no OneDrive ou em outro disco."""
     return Path(QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation) or Path.home())
+
+
+ESPERA = 700  # milissegundos sem chegar outro arquivo do Explorador
 
 
 class Arquivos:
@@ -39,7 +44,8 @@ class Arquivos:
             caminho = Path(caminho).resolve()
             for i, g in enumerate(self.guias):
                 if g.caminho and g.caminho == caminho:
-                    self.abas.setCurrentIndex(i)
+                    if g.pasta != self.guia.pasta:  # senão, já está na tela, talvez pelo outro lado
+                        self.abas.setCurrentIndex(i)
                     return
         a = self._ler_pdf(caminho)
         if a:
@@ -59,16 +65,78 @@ class Arquivos:
                 a = None
             except (PdfInvalido, OSError) as e:
                 erro = str(e) if isinstance(e, PdfInvalido) else tr("Não foi possível ler o arquivo.\n{0}", e.strerror or e)
+            except (RuntimeError, ValueError, KeyError, pymupdf.mupdf.FzErrorBase):  # abre, mas alguma parte de que o app precisa se perdeu
+                erro = tr("O arquivo não é um PDF válido ou está danificado.")
             finally:
                 QApplication.restoreOverrideCursor()
             if erro:
-                QMessageBox.warning(self, tr("Abrir PDF"), f"{caminho.name}\n{erro}")
+                self._nao_abriu(caminho, erro)
                 return None
             if a:
                 return a
             senha = self._pedir_senha(caminho.name, senha is not None)
             if senha is None:
                 return None
+
+    def _nao_abriu(self, caminho: Path, erro: str):
+        from .reparar import tem_partes
+        texto = sem_formato(f"{caminho.name}\n{erro}")
+        if not tem_partes(caminho):
+            QMessageBox.warning(self, tr("Abrir PDF"), texto)
+            return
+        m = QMessageBox(QMessageBox.Warning, tr("Abrir PDF"), texto, parent=self)
+        reparar = m.addButton(tr("Tentar reparar…"), QMessageBox.ActionRole)
+        m.setDefaultButton(m.addButton(tr("Fechar"), QMessageBox.RejectRole))
+        m.exec()
+        if m.clickedButton() is reparar:
+            self.reparar(caminho)
+
+    def reparar(self, caminho=None):
+        """Recupera um PDF estragado em uma cópia, que abre em uma aba."""
+        from .copias import DialogoReparar
+        titulo = tr("Reparar PDF")
+        if not caminho:
+            caminho, _ = QFileDialog.getOpenFileName(self, titulo, "", "PDF (*.pdf)")
+        if not caminho:
+            return
+        caminho = Path(caminho)
+        de = SimpleNamespace(caminho=caminho, nome=caminho.name)
+        d = DialogoReparar(caminho, lambda d: self._guardar_copia(de, d.feito, titulo, tr("Salvar a cópia"), tr("reparado"), d),
+                           lambda errou: self._pedir_senha(caminho.name, errou), self)
+        d.exec()
+        d.deleteLater()
+        if d.salvo:
+            self.abrir_arquivo(d.salvo)
+
+    def dados_do_arquivo(self):
+        from .dados import DialogoDados
+        if not self.aba:
+            return
+        self._preparar()
+        d = DialogoDados(self.aba, self)
+        d.exec()
+        d.deleteLater()
+        if d.novo:
+            self.aba.aplicar(d.novo)
+            if self.aba.estado is d.novo:
+                self.avisar(tr("Dados do arquivo mudados. Eles vão para o PDF quando você salvar."))
+
+    def achatar(self):
+        from .copias import DialogoAchatar
+        a, titulo = self.aba, tr("Achatar em uma cópia")
+        if not a:
+            return
+        self._preparar()
+        if anonimizar.ha(a.estado):
+            QMessageBox.information(self, titulo, tr("Há conteúdo marcado para anonimizar. Salve o documento primeiro e depois faça a cópia."))
+            return
+        if not self._conferir_assinaturas():
+            return
+        d = DialogoAchatar(a, lambda d: self._guardar_copia(a, d.feito, titulo, tr("Salvar a cópia"), tr("achatado"), d), self)
+        d.exec()
+        d.deleteLater()
+        if d.salvo:
+            self.avisar(tr("Cópia salva em {0}", d.salvo))
 
     def _nova_guia(self, a: Aba):
         g = Guia(aba=a)
@@ -116,7 +184,7 @@ class Arquivos:
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             onde, tudo = anonimizar.repeticoes(a.acervo, a.estado)
-            anexos = a.acervo.anexos()
+            anexos, cortadas = a.acervo.anexos(), sum(map(a.acervo.cortada, a.estado.pags))
         finally:
             QApplication.restoreOverrideCursor()
         m = QMessageBox(QMessageBox.Warning, tr("Anonimizar"), tr("O conteúdo marcado será apagado do arquivo para sempre.")
@@ -138,8 +206,15 @@ class Arquivos:
             t.append(tr("O documento é grande e não deu tempo de procurar repetições em todas as páginas. Use a busca para conferir."))
         if anexos:
             t.append(trn(anexos, "O PDF tem {0} anexo, que não será alterado.", "O PDF tem {0} anexos, que não serão alterados."))
+        if cortadas:
+            t.append(trn(cortadas, "Em {0} página, uma parte foi cortada: ela não aparece, mas continua no arquivo. Para vê-la, abra Cortar margens, no menu Páginas.",
+                         "Em {0} páginas, uma parte foi cortada: ela não aparece, mas continua no arquivo. Para vê-la, abra Cortar margens, no menu Páginas."))
         m.setInformativeText("\n\n".join(t))
-        dados = QCheckBox(tr("Apagar também autor, título e outros dados do arquivo"), m)  # com dono, vive tanto quanto o aviso
+        e = a.estado
+        dados = QCheckBox(tr("Apagar também autor, título, favoritos, anotações da apresentação e outros dados do arquivo") if e.favoritos and e.falas else
+                          tr("Apagar também autor, título, anotações da apresentação e outros dados do arquivo") if e.falas else
+                          tr("Apagar também autor, título, favoritos e outros dados do arquivo") if e.favoritos else
+                          tr("Apagar também autor, título e outros dados do arquivo"), m)  # com dono, vive tanto quanto o aviso
         dados.setChecked(True)
         m.setCheckBox(dados)
         if escolher:
@@ -200,7 +275,7 @@ class Arquivos:
         if not a:
             return False
         self._preparar()
-        ini = a.caminho or documentos() / a.nome
+        ini = a.caminho or (a.lugar or documentos()) / a.nome
         anon = anonimizar.ha(a.estado)
         if anon or senha:
             ini = ini.with_name(f"{ini.stem} ({tr('anonimizado') if anon else tr('protegido')}).pdf")
@@ -208,7 +283,7 @@ class Arquivos:
         if not n:
             return False
         p = Path(n if n.lower().endswith(".pdf") else n + ".pdf")
-        if any(g is not self.guia and g.caminho == p for g in self.guias):
+        if any(g.pasta != self.guia.pasta and g.caminho == p for g in self.guias):
             QMessageBox.warning(self, tr("Salvar como"), tr("Esse arquivo está aberto em outra aba. Escolha outro nome."))
             return False
         if anon and not confirmado and self._confirmar_anon(a, False) is None:
@@ -221,16 +296,21 @@ class Arquivos:
     def _reabrir(self, g: Guia, p: Path, senha) -> bool:
         """Troca a cópia de trabalho pelo arquivo salvo: nada do conteúdo antigo fica no app, nem no desfazer."""
         nova = Aba.nova(self.sessao.abas_dir, p, senha)
-        nova.visao, nova.sem_oferta = g.vista.guardar_posicao(), g.aba.sem_oferta
+        nova.sem_oferta = g.aba.sem_oferta
         self._arq_capa(p).unlink(missing_ok=True)
-        atual = self.pilha.currentWidget() is g.widget
-        self._desmontar(g, True)
-        g.aba, g.widget = nova, None
+        atual, antiga, todas = g is self.guia, g.aba, [g, *self.irmas(g)]
+        for x in todas:
+            self._tirar_vista(x)
+        antiga.fechar(True)
+        for x in todas:
+            x.aba, x.leitor = nova, None
         self._carregar(g)
         if atual:
-            self.pilha.setCurrentWidget(g.widget)
+            self._mostrar()
+            self._situar_painel()
             g.vista.setFocus()
-        self._rotular(self.guias.index(g))
+        for x in todas:
+            self._rotular(self.guias.index(x))
         self._situar()
         self._gravar_sessao()
         self._marcar_ferramenta(g.vista.ferramenta)
@@ -244,7 +324,9 @@ class Arquivos:
         erro = ""
         try:
             a.salvar(p)
-            self.vista.conferir_texto()
+            for g in self.guias:
+                if g.aba is a and g.vista:
+                    g.vista.conferir_texto()
         except PermissionError:
             erro = tr("O arquivo está aberto em outro programa ou a pasta não permite gravação. Feche o outro programa ou salve com outro nome.")
         except Exception as e:
@@ -305,6 +387,37 @@ class Arquivos:
             return
         self._gravar(a, a.caminho, d.senha)
 
+    def copia_sem_falas(self):
+        """Uma cópia para enviar: as anotações da apresentação ficam só no original."""
+        a = self.aba
+        if not a:
+            return
+        self._preparar()
+        titulo, ini = tr("Cópia sem as anotações da apresentação"), a.caminho or documentos() / a.nome
+        if anonimizar.ha(a.estado) and self._confirmar_anon(a, False) is None or not self._conferir_assinaturas():
+            return
+        n, _ = QFileDialog.getSaveFileName(self, titulo, str(ini.with_name(f"{ini.stem} ({tr('sem anotações')}).pdf")), "PDF (*.pdf)")
+        if not n:
+            return
+        p = Path(n if n.lower().endswith(".pdf") else n + ".pdf")
+        if self._aberto(p):
+            QMessageBox.warning(self, titulo, tr("Esse arquivo está aberto no app. Escolha outro nome."))
+            return
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        erro = ""
+        try:
+            a.acervo.gravar(replace(a.estado, falas={}), p, a.imagens, dados=self._anon_dados)
+        except PermissionError:
+            erro = tr("O arquivo está aberto em outro programa ou a pasta não permite gravação. Feche o outro programa ou salve com outro nome.")
+        except Exception as x:
+            erro = str(x)
+        finally:
+            QApplication.restoreOverrideCursor()
+        if erro:
+            QMessageBox.warning(self, titulo, erro)
+        else:
+            self.avisar(tr("Cópia salva em {0}", p) + (". " + tr("Nela, a assinatura digital perde a validade.") if a.assinado else ""))
+
     def compactar(self):
         a = self.aba
         if not a:
@@ -315,28 +428,40 @@ class Arquivos:
             return
         if not self._conferir_assinaturas():
             return
+        if p := self._compactar(a):
+            self.avisar(tr("Cópia compacta salva em {0}", p))
+
+    def _compactar(self, a: Aba) -> Path | None:
         d = DialogoCompactar(a, self)
         if d.exec() != QDialog.Accepted:
-            return
-        ini = a.caminho or documentos() / a.nome
-        n, _ = QFileDialog.getSaveFileName(self, tr("Salvar a cópia compacta"), str(ini.with_name(f"{ini.stem} ({tr('compacto')}).pdf")), "PDF (*.pdf)")
+            return None
         try:
-            if n:
-                p = Path(n if n.lower().endswith(".pdf") else n + ".pdf")
-                if self._aberto(p):
-                    QMessageBox.warning(self, tr("Compactar"), tr("Esse arquivo está aberto no app. Escolha outro nome."))
-                    return
-                tmp = p.with_name(f".~{novo_id()}.pdf")
-                try:
-                    shutil.copyfile(d.feito, tmp)
-                    os.replace(tmp, p)
-                finally:
-                    tmp.unlink(missing_ok=True)
-                self.avisar(tr("Cópia compacta salva em {0}", p))
-        except OSError as e:
-            QMessageBox.warning(self, tr("Compactar"), tr("Não foi possível salvar.\n{0}", e.strerror or e))
+            return self._guardar_copia(a, d.feito, tr("Compactar"), tr("Salvar a cópia compacta"), tr("compacto"))
         finally:
             d.feito.unlink(missing_ok=True)
+
+    def _guardar_copia(self, a: Aba, feito: Path, titulo, pergunta, sufixo, pai=None) -> Path | None:
+        """Pergunta onde salvar o arquivo já pronto em `feito`."""
+        pai = pai or self
+        ini = a.caminho or documentos() / a.nome
+        n, _ = QFileDialog.getSaveFileName(pai, pergunta, str(ini.with_name(f"{ini.stem} ({sufixo}).pdf")), "PDF (*.pdf)")
+        try:
+            if not n:
+                return None
+            p = Path(n if n.lower().endswith(".pdf") else n + ".pdf")
+            if self._aberto(p):
+                QMessageBox.warning(pai, titulo, tr("Esse arquivo está aberto no app. Escolha outro nome."))
+                return None
+            tmp = p.with_name(f".~{novo_id()}.pdf")
+            try:
+                shutil.copyfile(feito, tmp)
+                os.replace(tmp, p)
+            finally:
+                tmp.unlink(missing_ok=True)
+            return p
+        except OSError as e:
+            QMessageBox.warning(pai, titulo, tr("Não foi possível salvar.\n{0}", e.strerror or e))
+            return None
 
     def _fixo(self, Dialogo):
         a = self.aba
@@ -353,7 +478,7 @@ class Arquivos:
         if g.vista:
             g.vista.terminar_texto()
             g.vista.terminar_campo()
-        if g.sujo:
+        if g.sujo and not self.irmas(g):  # com o PDF também no outro lado, nada se perde
             self.abas.setCurrentIndex(i)
             m = QMessageBox(QMessageBox.Question, tr("Fechar PDF"), tr("Salvar as alterações em “{0}”?", g.nome), parent=self)
             m.setInformativeText(tr("Se não salvar, as edições feitas aqui serão descartadas."))
@@ -367,22 +492,42 @@ class Arquivos:
             b = m.clickedButton()
             if b is s and not self.salvar() or b is c and not self.salvar_como() or b not in (s, c, n):
                 return
-        self.guias.pop(i)
+        outra = g.par.outra(g) if g.par else None
         self.abas.blockSignals(True)
+        if outra:
+            g.par.desfazer()
+            if g is self.guia:
+                self.abas.setCurrentIndex(self.guias.index(outra))  # o outro lado ocupa a janela
+        i = self.guias.index(g)
+        self.guias.pop(i)
         self.abas.removeTab(i)
         self.abas.blockSignals(False)
+        if outra:
+            self._rotular(self.guias.index(outra))
         self._desmontar(g, True)
         self._trocou()
 
-    def _desmontar(self, g: Guia, apagar):
+    def _tirar_vista(self, g: Guia):
+        if g.par and g.par.comparacao:
+            g.par.comparacao.pausar()
         if g.widget:
-            g.leitor.parar()
+            if not self.irmas(g):
+                g.leitor.parar()
             g.painel.encerrar()
             g.vista.encerrar()
-            if not apagar:
-                g.aba.visao = g.vista.guardar_posicao()
+            g.visao = g.aba.visao = g.guardar_posicao()
+            g.posicionada = False
             self.pilha.removeWidget(g.widget)
+            g.widget.hide()
+            g.widget.setParent(None)  # pode estar em um dos lados, e não na pilha
             g.widget.deleteLater()
+            g.widget = g.vista = g.painel = g.campos = None
+
+    def _desmontar(self, g: Guia, apagar):
+        """`g` já saiu de `guias`. O PDF só fecha com a última aba dele."""
+        self._tirar_vista(g)
+        if self.irmas(g):
+            return
         if g.aba:
             g.aba.fechar(apagar)
         elif apagar:
@@ -396,29 +541,37 @@ class Arquivos:
                 self.avisar(tr("Documento enviado para a impressora."))
 
     # ================================================================ converter
-    def exportar(self):
+    def exportar(self, caminho=None):
         """PDF para imagens: o que está na tela ou, sem nenhum, um que a pessoa escolhe e que não fica aberto."""
-        if self.aba:
+        if self.aba and not caminho:
             self._preparar()
             feitos = self._exportar(self.aba, self.vista.atual)
             if feitos:
                 self.avisar(trn(len(feitos), "{0} imagem em {1}", "{0} imagens em {1}", feitos[0].parent))
             return
-        n, _ = QFileDialog.getOpenFileName(self, tr("PDF para imagens"), "", "PDF (*.pdf)")
+        feitos = self._de_um_pdf(tr("PDF para imagens"), lambda a: self._exportar(a, None), caminho)
+        if feitos:
+            self._feitas(tr("PDF para imagens"), trn(len(feitos), "{0} imagem em {1}", "{0} imagens em {1}", feitos[0].parent), feitos[0].parent)
+
+    def _de_um_pdf(self, titulo, fn, caminho=None):
+        """`caminho`, ou o PDF que a pessoa escolher, não fica aberto depois de fn(aba)."""
+        n = caminho or QFileDialog.getOpenFileName(self, titulo, "", "PDF (*.pdf)")[0]
         a = self._ler_pdf(Path(n)) if n else None
         if not a:
-            return
+            return None
         try:
-            feitos = self._exportar(a, None)
+            return fn(a)
         finally:
             a.fechar(True)
-        if feitos:  # na tela inicial não há rodapé para o recado
-            m = QMessageBox(QMessageBox.Information, tr("PDF para imagens"), sem_formato(trn(len(feitos), "{0} imagem em {1}", "{0} imagens em {1}", feitos[0].parent)), parent=self)
-            pasta = m.addButton(tr("Abrir a pasta"), QMessageBox.ActionRole)
-            m.setDefaultButton(m.addButton(tr("Fechar"), QMessageBox.RejectRole))
-            m.exec()
-            if m.clickedButton() is pasta:
-                QDesktopServices.openUrl(QUrl.fromLocalFile(str(feitos[0].parent)))
+
+    def _feitas(self, titulo, texto, pasta: Path):
+        """Para um PDF que não está aberto: o recado no rodapé seria do que está."""
+        m = QMessageBox(QMessageBox.Information, titulo, sem_formato(texto), parent=self)
+        abrir = m.addButton(tr("Abrir a pasta"), QMessageBox.ActionRole)
+        m.setDefaultButton(m.addButton(tr("Fechar"), QMessageBox.RejectRole))
+        m.exec()
+        if m.clickedButton() is abrir:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(pasta)))
 
     def _exportar(self, a: Aba, atual) -> list[Path]:
         d = DialogoExportar(a, atual, self)
@@ -437,3 +590,109 @@ class Arquivos:
         if d.exec() == QDialog.Accepted:
             self._nova_guia(Aba.montada(d.pasta, d.nome))
         d.deleteLater()
+
+    def digitalizar(self):
+        """O PDF criado abre em uma aba nova, ainda sem salvar, e o texto é reconhecido ali."""
+        from .digitalizar import DialogoDigitalizar
+        d = DialogoDigitalizar(self.sessao.abas_dir, self)
+        if d.exec() == QDialog.Accepted:
+            self._nova_guia(Aba.montada(d.pasta, d.nome))
+            if d.reconhecer:
+                self._ocr_documento()
+        d.deleteLater()
+
+    def extrair_imagens(self, caminho=None):
+        titulo = tr("Extrair imagens")
+        if self.aba and not caminho:
+            self._preparar()
+            if anonimizar.ha(self.aba.estado):
+                QMessageBox.information(self, titulo, tr("Há conteúdo marcado para anonimizar. Salve o documento primeiro e depois extraia as imagens."))
+                return
+            if t := self._extrair_imagens(self.aba):
+                self.avisar(t[0])
+        elif t := self._de_um_pdf(titulo, self._extrair_imagens, caminho):
+            self._feitas(titulo, *t)
+
+    def _extrair_imagens(self, a: Aba) -> tuple[str, Path] | None:
+        """(recado, pasta) do que foi salvo."""
+        from .extrair import DialogoExtrair
+        d = DialogoExtrair(a, self)
+        d.exec()
+        d.deleteLater()
+        if d.result() != QDialog.Accepted:
+            return None
+        pasta = d.feitos[0].parent
+        t = trn(len(d.feitos), "{0} imagem em {1}", "{0} imagens em {1}", pasta)
+        if d.falhas:
+            t += ". " + trn(d.falhas, "{0} não pôde ser lida.", "{0} não puderam ser lidas.")
+        return t, pasta
+
+    def salvar_formato(self, caminho=None):
+        """Cópia em PDF/A ou PDF/X: do que está na tela ou, sem nenhum, de um PDF que a pessoa escolhe."""
+        titulo = tr("Salvar em PDF/A ou PDF/X")
+        if self.aba and not caminho:
+            self._preparar()
+            if anonimizar.ha(self.aba.estado):
+                QMessageBox.information(self, titulo, tr("Há conteúdo marcado para anonimizar. Salve o documento primeiro e depois converta."))
+                return
+            if self._conferir_assinaturas() and (p := self._converter(self.aba, titulo)):
+                self.avisar(tr("Cópia salva em {0}", p))
+        elif p := self._de_um_pdf(titulo, lambda a: self._converter(a, titulo), caminho):
+            self._feitas(titulo, tr("Cópia salva em {0}", p), p.parent)
+
+    # ================================================================ pedidos do Explorador
+    def pedir(self, acao, caminho):
+        """Do botão direito do Windows. Os arquivos a juntar chegam um a um: espera os outros antes de começar."""
+        self._pedidos.append((acao, Path(caminho)))
+        self._espera_pedidos.start(ESPERA if acao == "juntar" else 0)
+
+    def _atender(self):
+        if not self._pedidos:
+            return
+        from .imagens_pdf import DialogoImagens
+        from .juntar import DialogoJuntar
+        aberta = QApplication.activeModalWidget() or QApplication.activePopupWidget()
+        juntar = [c for acao, c in self._pedidos if acao == "juntar"]
+        if juntar and (isinstance(aberta, DialogoJuntar) and aberta.recebe() or
+                       isinstance(aberta, DialogoImagens) and not aberta.criacao and not any(c.suffix.lower() == ".pdf" for c in juntar)):
+            aberta.adicionar(aberta.faltam(juntar))  # chegaram depois de a janela abrir
+            self._pedidos = [p for p in self._pedidos if p[0] != "juntar"]
+        if aberta or self._atendendo:  # outra janela espera uma resposta: os pedidos ficam para depois dela
+            if self._pedidos:
+                self._espera_pedidos.start(ESPERA)
+            return
+        self._atendendo = True
+        try:
+            acao, caminho = self._pedidos[0]
+            if acao == "juntar":
+                self._pedidos = [p for p in self._pedidos if p[0] != "juntar"]
+                self._juntar_arquivos(list(dict.fromkeys(juntar)))
+            else:
+                self._pedidos.pop(0)
+                {"compactar": self._compactar_arquivo, "imagens": self.exportar, "extrair": self.extrair_imagens, "formato": self.salvar_formato}[acao](caminho)
+        finally:
+            self._atendendo = False
+            if self._pedidos:
+                self._espera_pedidos.start(ESPERA)
+
+    def _juntar_arquivos(self, caminhos):
+        from .juntar import DialogoJuntar
+        if not any(c.suffix.lower() == ".pdf" for c in caminhos):
+            self.imagens_para_pdf(caminhos)
+            return
+        d = DialogoJuntar(caminhos, self.sessao.abas_dir, self._pedir_senha, self)
+        if d.exec() == QDialog.Accepted:
+            self._nova_guia(d.aba)
+        d.deleteLater()
+
+    def _compactar_arquivo(self, caminho):
+        titulo = tr("Compactar")
+        if p := self._de_um_pdf(titulo, self._compactar, caminho):
+            self._feitas(titulo, tr("Cópia compacta salva em {0}", p), p.parent)
+
+    def _converter(self, a: Aba, titulo) -> Path | None:
+        from .formatos import NOMES, DialogoFormato
+        d = DialogoFormato(a, lambda d: self._guardar_copia(a, d.feito, titulo, tr("Salvar a cópia"), NOMES[d.formato()], d), self)
+        d.exec()
+        d.deleteLater()
+        return d.salvo

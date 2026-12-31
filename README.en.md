@@ -14,14 +14,14 @@ A free, open-source PDF reader and editor for Windows. It is a desktop app, made
 
 - **Read and study:** tabs that reopen where you left off, search that ignores accents, table of contents, full screen and dark mode.
 - **Mark up:** highlight, underline, strike through, draw and comment.
-- **Edit:** add text, images and shapes to the page; insert, rotate, reorder, merge and split pages.
+- **Edit:** add text, images and shapes to the page; insert, rotate, reorder, merge, split, crop and resize pages.
 - **Forms:** fill them in, and create the fields too.
 - **Scanned pages:** recognizes the text with Windows OCR, so you can search, copy and highlight.
 - **Redact:** removes the content from the saved file instead of just covering it.
 - **Images:** crop, remove the background and isolate an object.
 - **Languages:** English, Spanish, French and Portuguese. It follows your Windows language, and you can change it in the Caramelo menu.
-- **Convert:** images to PDF and PDF to images.
-- **And more:** passwords, compression, page numbers, watermarks and printing with a preview.
+- **Convert:** images to PDF, PDF to images, extract the images from a PDF, and save as PDF/A or PDF/X.
+- **And more:** passwords, compression, page numbers, watermarks, file properties, flattened copies, repair of damaged PDFs, comparison of two PDFs, scanning from a scanner, phone photos or a camera, right-click items in File Explorer, and printing with a preview, as a booklet or a poster.
 
 Caramelo does not change text that already exists in a PDF, and it does not create digital signatures: it adds a space for signing. The ready-made formats for form fields, such as dates and currency, follow Brazilian conventions for now.
 
@@ -32,8 +32,8 @@ Caramelo does not change text that already exists in a PDF, and it does not crea
 You need 64-bit Windows 10 (version 1809 or later) or Windows 11. No administrator rights are required.
 
 1. On the [releases page](https://github.com/lucasgs160/caramelo/releases/latest), under *Assets*, download one of the installers:
-   - **Caramelo-(version).exe**: smaller, recommended for most people. The image cutout models (about 215 MB) are downloaded only if you use that feature.
-   - **Caramelo-(version)-completo.exe**: already includes the models, for use without internet.
+   - **Caramelo-(version).exe**: smaller, recommended for most people. The extra features, which remove the background from photos (179 MB), isolate an object in an image (37 MB) and save as PDF/A and PDF/X (65 MB), are downloaded only if you select them during installation or accept in the app.
+   - **Caramelo-(version)-completo.exe**: already includes the two extra image features, for use without internet. The PDF/A and PDF/X one is downloaded on first use.
 2. Open the file and follow the steps.
 
 **Did Windows show a warning?** The installer is not code signed yet, so you may see "Windows protected your PC". Continue only if you downloaded the file from the project's official page: click **More info** and then **Run anyway**.
@@ -43,7 +43,7 @@ You need 64-bit Windows 10 (version 1809 or later) or Windows 11. No administrat
 ## Privacy
 
 - Your documents stay on your computer. There is no account, no advertising and no usage data collection.
-- The app uses the internet for only two things: checking once a day for a new version, and downloading the cutout models after you accept. The check sends nothing of yours and can be turned off in **About Caramelo**. Clicking a link in a PDF opens your browser.
+- The app uses the internet for only two things: checking once a day for a new version, and downloading the extra features after you accept. The installer downloads them only if you select them. The check sends nothing of yours and can be turned off in **About Caramelo**. Clicking a link in a PDF opens your browser.
 - Open tabs are kept in `%LOCALAPPDATA%\Caramelo`, with your edits, until you close them. When you uninstall, the app asks whether to delete this data.
 - When Caramelo is the default reader, Windows shows the first page of your PDFs in folders and keeps that image on your computer. Password-protected PDFs get no thumbnail.
 
@@ -88,4 +88,4 @@ For security issues, see the [security policy](SECURITY.md) (in Portuguese).
 
 The Caramelo name and the dog drawing are [reserved](MARCA.md) (in Portuguese).
 
-The app uses, among others, [PyMuPDF](https://github.com/pymupdf/PyMuPDF) (AGPL 3), [Qt and PySide6](https://www.qt.io/) (LGPL 3), [ONNX Runtime](https://onnxruntime.ai/) (MIT) and the ISNet and MobileSAM models (Apache 2.0), obtained from the [rembg](https://github.com/danielgatis/rembg) project.
+The app uses, among others, [PyMuPDF](https://github.com/pymupdf/PyMuPDF) (AGPL 3), [Qt and PySide6](https://www.qt.io/) (LGPL 3), [ONNX Runtime](https://onnxruntime.ai/) (MIT) and the ISNet and MobileSAM models (Apache 2.0), obtained from the [rembg](https://github.com/danielgatis/rembg) project. For PDF/A and PDF/X, it downloads [Ghostscript](https://www.ghostscript.com/) (AGPL 3).

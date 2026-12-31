@@ -199,6 +199,11 @@ def cores(tmp, n=4): return [gravar(tmp / f"foto{k + 1}.png", Image.new("RGB", (
 
 def aceitar(d): d.b_ir.click(); assert ate(lambda: d.result() == QDialog.Accepted, 20); return pymupdf.open(d.pasta / "base.pdf")
 
+def test_so_libera_depois_que_a_ultima_entrou_na_lista(casa, tmp_path):
+    """A leitura acaba um instante antes de a última imagem chegar à janela. Criar nesse instante a deixaria de fora."""
+    d = ip.DialogoImagens([str(c) for c in cores(tmp_path)], casa.sessao.abas_dir, casa); d.setAttribute(Qt.WA_DontShowOnScreen); d.show(); assert d.leitura.wait(20000) and not d.leitura.fila
+    d.lista.por(ip.ler_foto(tmp_path / "foto1.png", 0, 1)); d._situar(); assert not d.b_ir.isEnabled() and d.barra.isVisibleTo(d); pronta(d); assert d.b_ir.isEnabled() and len(nomes(d)) == 5; d.reject()
+
 def test_ordem_giro_e_retirada(casa, tmp_path):
     d = abrir(casa, *reversed(cores(tmp_path))); assert nomes(d) == ["foto1.png", "foto2.png", "foto3.png", "foto4.png"]
     marcar(d, 0); QTest.keyClick(d.lista, Qt.Key_Right, Qt.AltModifier); assert nomes(d)[:2] == ["foto2.png", "foto1.png"] and d.lista.linhas() == [1]
@@ -296,9 +301,9 @@ def escolher(monkeypatch, *cs): monkeypatch.setattr(QFileDialog, "getOpenFileNam
 def acao(m, t): return next(a for a in m.actions() if a.text() == t)
 
 def test_botao_converter_e_resultado_por_salvar(casa, tmp_path, monkeypatch, aceita):
-    m = casa.b_converter.menu(); assert casa.b_converter.isVisibleTo(casa) and [a.text() for a in m.actions()] == ["Imagens para PDF…", "PDF para imagens…"]
-    escolher(monkeypatch); m.actions()[0].trigger(); assert not casa.guias and not aceita  # desistiu na escolha dos arquivos
-    escolher(monkeypatch, *cores(tmp_path, 2)); m.actions()[0].trigger(); assert len(casa.guias) == 1 and len(casa.vista.itens) == 2 and casa.guia.sujo and casa.abas.tabText(0) == "● Imagens.pdf" and not casa.guia.caminho
+    m = casa.b_converter.menu(); assert casa.b_converter.isVisibleTo(casa) and [a.text() for a in m.actions()] == ["Digitalizar…", "Imagens para PDF…", "PDF para imagens…", "Extrair imagens…", "Salvar em PDF/A ou PDF/X…"]
+    escolher(monkeypatch); acao(m, "Imagens para PDF…").trigger(); assert not casa.guias and not aceita  # desistiu na escolha dos arquivos
+    escolher(monkeypatch, *cores(tmp_path, 2)); acao(m, "Imagens para PDF…").trigger(); assert len(casa.guias) == 1 and len(casa.vista.itens) == 2 and casa.guia.sujo and casa.abas.tabText(0) == "● Imagens.pdf" and not casa.guia.caminho
     foi = []; monkeypatch.setattr(QMessageBox, "exec", lambda m: (foi.append(m.text()), next(b for b in m.buttons() if b.text() == "Cancelar").click())); casa.fechar_guia(0); assert len(foi) == 1 and "Imagens.pdf" in foi[0] and len(casa.guias) == 1
     casa.close(); w = jan.Janela(Sessao(casa.sessao.dados)); w.setAttribute(Qt.WA_DontShowOnScreen); w.restaurar_sessao(); w.show(); assert w.guia.sujo and len(w.vista.itens) == 2  # volta na próxima abertura, ainda por salvar
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a: (str(tmp_path / "junto.pdf"), "")); assert w.salvar() and not w.guia.sujo and len(pymupdf.open(tmp_path / "junto.pdf")) == 2; w.close()
@@ -306,7 +311,7 @@ def test_botao_converter_e_resultado_por_salvar(casa, tmp_path, monkeypatch, ace
 def test_uma_imagem_da_nome_a_aba(casa, tmp_path, aceita): casa.imagens_para_pdf([str(gravar(tmp_path / "Recibo & nota.png"))]); assert casa.aba.nome == "Recibo & nota.pdf" and casa.guia.sujo
 
 def test_menu_do_cachorro(casa, pdf):
-    t = lambda: [a.text() for a in m.actions()]; m = QMenu(); casa._menu_casa(m); assert t()[:4] == ["Abrir PDF…", "Criar PDF em branco", "Imagens para PDF…", "PDF para imagens…"]
+    t = lambda: [a.text() for a in m.actions()]; m = QMenu(); casa._menu_casa(m); assert t()[:5] == ["Abrir PDF…", "Criar PDF em branco", "Digitalizar…", "Imagens para PDF…", "PDF para imagens…"]
     casa.abrir_arquivo(str(pdf)); casa._menu_casa(m); assert t().count("PDF para imagens…") == t().count("Imagens para PDF…") == 1 and t().index("PDF para imagens…") > t().index("Neste PDF"); assert not any("Exportar" in x.text() for x in casa.findChildren(QAction)) and "PDF para imagens…" in [a.text() for a in casa.b_salvar.menu().actions()]
 
 def test_soltar_imagens_na_tela_inicial(casa, tmp_path, aceita, pdf):
@@ -330,7 +335,7 @@ def exportando(monkeypatch, pasta, fazer=lambda d: None):
 
 def test_pdf_para_imagens_sem_pdf_aberto(casa, tmp_path, pdf, monkeypatch):
     saida = tmp_path / "saida"; saida.mkdir(); visto = exportando(monkeypatch, saida, lambda d: d.dpi.setCurrentIndex(0)); escolher(monkeypatch, pdf); recado = []; monkeypatch.setattr(QMessageBox, "exec", lambda m: recado.append(m.text()))
-    casa.b_converter.menu().actions()[1].trigger(); assert visto == [("PDF para imagens", ["Todas", "Intervalo"], "Todas")] and len(list(saida.glob("*.png"))) == 3 and "3 imagens" in recado[0]
+    acao(casa.b_converter.menu(), "PDF para imagens…").trigger(); assert visto == [("PDF para imagens", ["Todas", "Intervalo"], "Todas")] and len(list(saida.glob("*.png"))) == 3 and "3 imagens" in recado[0]
     assert not casa.guias and not casa.cfg["recentes"] and not list(casa.sessao.abas_dir.iterdir())
     escolher(monkeypatch); casa.exportar(); assert len(visto) == 1
 

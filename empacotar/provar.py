@@ -3,6 +3,7 @@
 Cada parte roda com dados próprios e temporários. As funções internas são exercidas por --provar, que
 só existe para isto e só age sobre a pasta indicada.
 """
+import ctypes
 import json
 import os
 import shutil
@@ -32,7 +33,7 @@ def funcoes():
     modelos = Path(__file__).resolve().parent.parent / "modelos"
     if modelos.exists():
         (d / "Caramelo" / "modelos").mkdir(parents=True)
-        for m in modelos.glob("*.onnx"):
+        for m in (*modelos.glob("*.onnx"), *modelos.glob("gsdll64-*.dll")):
             shutil.copyfile(m, d / "Caramelo" / "modelos" / m.name)
     r = subprocess.run([str(exe), "--provar", str(d)], env=e, cwd=d, timeout=100)
     f = d / "resultado.json"
@@ -87,11 +88,75 @@ def segunda_abertura():
         p.wait()
 
 
+def janelas(pid) -> list[str]:
+    """Os títulos das janelas que o processo está mostrando."""
+    u, achados = ctypes.windll.user32, []
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def ver(h, _):
+        n, t = ctypes.c_ulong(), ctypes.create_unicode_buffer(200)
+        u.GetWindowThreadProcessId(ctypes.c_void_p(h), ctypes.byref(n))
+        u.GetWindowTextW(ctypes.c_void_p(h), t, 200)
+        if n.value == pid and u.IsWindowVisible(ctypes.c_void_p(h)):
+            achados.append(t.value)
+        return True
+    u.EnumWindows(ver, None)
+    return achados
+
+
+def programas() -> list[int]:
+    """Os processos deste Caramelo que está sendo provado, pelo caminho: a pessoa pode estar usando o dela."""
+    k, ids, n, achados = ctypes.windll.kernel32, (ctypes.c_ulong * 4096)(), ctypes.c_ulong(), []
+    k.OpenProcess.restype = ctypes.c_void_p
+    ctypes.windll.psapi.EnumProcesses(ids, ctypes.sizeof(ids), ctypes.byref(n))
+    for pid in ids[:n.value // 4]:
+        if h := k.OpenProcess(0x1000, False, pid):  # só consulta
+            b, tam = ctypes.create_unicode_buffer(1024), ctypes.c_ulong(1024)
+            if k.QueryFullProcessImageNameW(ctypes.c_void_p(h), 0, b, ctypes.byref(tam)) and b.value.lower() == str(exe).lower():
+                achados.append(pid)
+            k.CloseHandle(ctypes.c_void_p(h))
+    return achados
+
+
+def botao_direito():
+    """Juntar oito PDFs pelo Explorador com o Caramelo fechado: o Windows chama o ajudante oito vezes, e o Caramelo abre uma vez."""
+    d, e = ambiente("direito")
+    pdfs = []
+    for n in range(8):
+        p = d / f"parte {n} & ação.pdf"
+        p.write_bytes(b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj "
+                      b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 300]>>endobj trailer<</Root 1 0 R>>")
+        pdfs.append(p)
+    e |= {"TEMP": str(d), "TMP": str(d)}
+    antes = programas()
+    t = time.time()
+    ps = [subprocess.Popen([str(exe.parent / "_internal" / "CarameloMenu.exe"), "--fazer", "juntar", str(p)], env=e, cwd=d) for p in pdfs]
+    nossos = []
+    try:
+        abertas = []
+        while time.time() - t < 40 and not abertas:
+            time.sleep(.2)
+            nossos = [p for p in programas() if p not in antes]
+            abertas = [p for p in nossos if "Juntar em um PDF" in janelas(p)]
+        t = time.time() - t
+        certo = len(abertas) == 1 and all(p.wait(10) == 0 for p in ps) and not list((d / "CarameloMenu").iterdir())
+        return {"botão direito: oito arquivos, uma janela": f"ok ({t:.1f} s)" if certo else f"janelas de juntar: {len(abertas)}",
+                "botão direito: erros.log": "ok" if not (d / "dados" / "erros.log").exists() else (d / "dados" / "erros.log").read_text("utf-8")}
+    finally:
+        for p in ps:
+            p.kill()
+            p.wait()
+        for p in nossos:
+            if p in programas():
+                os.kill(p, 9)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     with ThreadPoolExecutor() as ex:
         partes = [ex.submit(f) for f in (funcoes, segunda_abertura)]
         tudo = {k: v for p in partes for k, v in p.result().items()}
+    tudo |= botao_direito()  # sozinha: ela conta os programas abertos
     for k, v in tudo.items():
         print(f"{'  ' if v.startswith('ok') else '!!'} {k}: {v}")
     ruins = [k for k, v in tudo.items() if not v.startswith("ok")]

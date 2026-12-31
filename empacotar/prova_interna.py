@@ -48,10 +48,15 @@ def provar(pasta) -> int:
         j.show()
         j.abrir_arquivo(str(arq))
         ate(lambda: j.vista and j.vista.isVisible() and j.aba.acervo.letras(j.aba.estado.pags[0]))
-        fim = time.time() + 1
-        ate(lambda: time.time() > fim)
-        im = j.vista.viewport().grab().toImage()
-        assert any(im.pixelColor(x, y).lightness() < 60 for x in range(0, im.width(), 2) for y in range(0, im.height(), 2)), "a página não foi desenhada"
+
+        def desenhada():
+            im = j.vista.viewport().grab().toImage()
+            return any(im.pixelColor(x, y).lightness() < 60 for x in range(0, im.width(), 2) for y in range(0, im.height(), 2))
+        fim = time.time() + 10  # com o computador ocupado, passa de 1 s
+        while not desenhada():
+            assert time.time() < fim, "a página não foi desenhada"
+            app.processEvents()
+            time.sleep(.05)
         pa = j.guia.painel
         pa.campo.setText("memoria")
         pa.procurar()
@@ -89,11 +94,24 @@ def provar(pasta) -> int:
         assert pymupdf.open(dl.saida).page_count == 3
         dl.reject()
 
+    @item("reparar em outro processo")
+    def _():
+        from editor.copias import DialogoReparar
+        b = (pasta / "salvo.pdf").read_bytes()
+        (pasta / "estragado.pdf").write_bytes(b[:b.rfind(b"startxref")])
+        dl = DialogoReparar(pasta / "estragado.pdf", None, None)
+        dl.show()
+        ate(lambda: dl.b_ir.isEnabled(), 40)
+        assert pymupdf.open(dl.saida).page_count == 3
+        dl.reject()
+
     @item("imprimir")
     def _():
         dl = impressao.DialogoImpressao(j.aba, 0, j)
         dl.show()
-        app.processEvents()
+        dl.layout_.setCurrentIndex(7)
+        dl._atualizar()
+        assert not dl.impressora.count() or len(dl.folhas) > 3 and not dl.previa.grab().isNull()
         dl.reject()
 
     @item("imagens para PDF")
@@ -118,11 +136,44 @@ def provar(pasta) -> int:
 
     @item("recorte por modelo")
     def _():
-        if not (recorte.PASTA / recorte.FUNDO).exists():
+        if recorte.ler_modelo(recorte.FUNDO) is None:
             return "ok (sem os modelos aqui: o Caramelo oferece baixar)"
         rgb = np.random.default_rng(1).integers(0, 255, (300, 300, 3), np.uint8)
         assert recorte.sem_fundo(rgb, False)[0].shape == (300, 300)
         recorte.Elementos(rgb).em([(150, 150, True)])
+
+    @item("extrair imagens")
+    def _():
+        from editor.extrair import DialogoExtrair
+        from editor.sessao import Aba
+        a = Aba.nova(pasta / "abas-extrair", pasta / "fotos.pdf", None)
+        dl = DialogoExtrair(a, j)
+        dl.show()
+        fim = time.time() + 10
+        while dl._relogio.isActive() and time.time() < fim:
+            app.processEvents()
+        (pasta / "extraidas").mkdir()
+        dl._marcar(True)
+        feitos, falhas = dl.gravar(pasta / "extraidas")
+        dl.reject()
+        a.fechar(True)
+        assert len(feitos) == 6 and not falhas, (feitos, falhas)
+
+    @item("PDF/A e PDF/X")
+    def _():
+        from editor import extras, formatos
+        if extras.faltam(extras.FORMATOS):
+            return "ok (sem o Ghostscript aqui: o Caramelo oferece baixar)"
+        dl = formatos.DialogoFormato(j.aba, j)
+        dl.show()
+        for k in ("a2", "x1"):
+            dl.formatos[k].setChecked(True)
+            dl._ir()
+            fim = time.time() + 30
+            while not dl.b_ir.isEnabled() and time.time() < fim:
+                app.processEvents()
+            assert dl.feito, dl.recado.text()
+        dl.reject()
 
     # ---------------------------------------------------------------- ataques
     vermelha = QImage(3000, 20, QImage.Format_RGB32)
@@ -195,16 +246,17 @@ def provar(pasta) -> int:
 
     @item("ataque: modelo de recorte trocado")
     def _():
-        antes, recorte.PASTA = recorte.PASTA, pasta / "modelos-trocados"
+        antes, trocados = recorte.PASTAS, pasta / "modelos-trocados"
         recorte.soltar()
         try:
-            recorte.PASTA.mkdir()
-            (recorte.PASTA / recorte.MAO).write_bytes(bytes(recorte.ARQUIVOS[recorte.MAO][0]))
+            recorte.PASTAS = (trocados,)
+            trocados.mkdir()
+            (trocados / recorte.MAO).write_bytes(bytes(recorte.ARQUIVOS[recorte.MAO][0]))
             recorte.exigir(recorte.MAO)
         except recorte.FaltaModelo:
             return
         finally:
-            recorte.PASTA = antes
+            recorte.PASTAS = antes
         raise AssertionError("o modelo trocado foi aceito")
 
     @item("ataque: atualização falsa")
@@ -225,6 +277,66 @@ def provar(pasta) -> int:
             assert not aceita(aviso.replace(b"9.0.0", b"9.0.1")), "aceitou um aviso alterado"
         finally:
             atualizar.CHAVES = antes
+
+    @item("digitalizar: aparelhos e folha na foto")
+    def _():
+        """Não liga câmera nem scanner: carrega o que falaria com eles e pergunta os nomes ao Windows."""
+        from PySide6.QtCore import QPointF
+        from PySide6.QtGui import QPolygonF
+        from editor import aparelhos, folha
+        from winrt.windows.devices.scanners import ImageScannerFormat, ImageScannerResolution
+        from winrt.windows.media.capture import MediaCapture
+        from winrt.windows.media.capture.frames import MediaFrameSourceKind
+        from winrt.windows.storage import StorageFolder
+        with ThreadPoolExecutor(1) as e:  # como no app: o Windows recusa essas perguntas na linha principal
+            for c in ("IMAGE_SCANNER", "VIDEO_CAPTURE"):
+                e.submit(aparelhos._do_windows, c).result(30)
+            e.submit(aparelhos.listar).result(30)
+            e.submit(lambda: MediaCapture().close()).result(30)
+        assert ImageScannerResolution(300.0, 300.0).dpi_x == 300 and ImageScannerFormat.PNG and MediaFrameSourceKind.COLOR is not None and StorageFolder
+        foto = QImage(900, 1200, QImage.Format_RGB32)
+        foto.fill(QColor(60, 50, 45))
+        p = QPainter(foto)
+        p.setBrush(QColor(235, 230, 215))
+        p.drawPolygon(QPolygonF([QPointF(150, 160), QPointF(740, 190), QPointF(760, 1010), QPointF(120, 990)]))
+        p.end()
+        c = folha.achar(foto)
+        assert c and abs(c[0][0] - 150 / 900) < .03 and abs(c[2][1] - 1010 / 1200) < .03, c
+        pagina, _tam = folha.endireitar(foto, c)
+        assert folha.tratar(pagina, "clarear").pixelColor(pagina.width() // 2, pagina.height() // 2).lightness() > 240
+
+    @item("juntar PDF e imagem")
+    def _():
+        from editor.juntar import Montagem, ler
+        foto = pasta / "juntar.png"
+        QImage(40, 30, QImage.Format_RGB888).save(str(foto))
+        m = Montagem(pasta / "juntar")
+        for c in (arq, foto):
+            m.por(ler(c))
+        a = m.pronta()
+        a.salvar(pasta / "juntado.pdf")
+        a.fechar(True)
+        with pymupdf.open(arq) as x, pymupdf.open(pasta / "juntado.pdf") as y:
+            assert y.page_count == x.page_count + 1, y.page_count
+
+    @item("comparar dois PDFs")
+    def _():
+        outro = pasta / "artigo-2.pdf"
+        d = pymupdf.open(arq)
+        d[1].insert_text((60, 200), "sonho", fontsize=24)
+        d.save(outro)
+        a = next(g for g in j.guias if g.vista)
+        j.abrir_arquivo(str(outro))
+        b = j.guia
+        j._comparar_com(a, b)
+        c = j._comparacao()
+        ate(lambda: c.pronta and not c.trabalhando)
+        assert any("sonho" in x.texto_a + x.texto_b for x in c.itens), c.itens
+        c.mostrar("visual")
+        ate(lambda: c.pronta and not c.trabalhando)
+        assert any(x.tipo == "area" and x.pag_a == 1 for x in c.itens), c.itens
+        j._comparar(b.par, False)
+        j._separar(b.par)
 
     @item("versão no menu")
     def _():

@@ -15,7 +15,7 @@ RAIZ = Path(sys.executable).parent if INSTALADO else Path(__file__).resolve().pa
 # Instalado, o que é da pessoa fica na pasta dela: a do programa é trocada a cada atualização.
 PESSOAL = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Caramelo" if INSTALADO else RAIZ
 DADOS = Path(os.environ.get("EDITOR_PDF_DADOS") or PESSOAL / "dados")
-MODELOS = RAIZ / "modelos" if (RAIZ / "modelos").exists() else PESSOAL / "modelos"
+MODELOS = PESSOAL / "modelos"  # os baixados; os do instalador completo ficam na pasta do programa
 LEITOR_PADRAO = "ms-settings:defaultapps?registeredAppUser=Caramelo"  # o nome registrado pelo instalador
 CANAL = f"editor-pdf-{getpass.getuser()}-{zlib.crc32(str(DADOS).lower().encode()):08x}"
 SINAL = "CarameloAberto"  # o mesmo nome está em empacotar/caramelo.iss
@@ -93,7 +93,7 @@ def receber(servidor, fn):
     def ligou():
         while c := servidor.nextPendingConnection():
             def fim(c=c):
-                recado = bytes(c.readAll()).decode()
+                recado = bytes(c.readAll()).decode("utf-8", "surrogatepass")  # o Windows aceita nomes que não são texto válido
                 c.deleteLater()
                 fn(recado)
             if c.state() == c.LocalSocketState.UnconnectedState:
@@ -103,8 +103,44 @@ def receber(servidor, fn):
     servidor.newConnection.connect(ligou)
 
 
-def entregar(arquivos: list[str], espera=5.0) -> bool:
-    """Passa os arquivos à janela que já existe. False se não há nenhuma.
+def _pode_vir_a_frente(canal):
+    """Quem recebeu o clique foi esta abertura: sem passar a vez, a janela só piscaria na barra de tarefas."""
+    import ctypes
+    import msvcrt
+    try:
+        n, k = ctypes.c_ulong(), ctypes.WinDLL("kernel32")
+        k.GetNamedPipeServerProcessId.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        if k.GetNamedPipeServerProcessId(msvcrt.get_osfhandle(canal.fileno()), ctypes.byref(n)):
+            ctypes.WinDLL("user32").AllowSetForegroundWindow(n)
+    except (OSError, AttributeError):
+        pass
+
+
+def so_uma(arquivos: list[str], espera=30.0) -> bool:
+    """True se outra abertura ficou com os arquivos. False: esta vai ser a janela.
+
+    Com vários arquivos escolhidos, o Windows abre o programa várias vezes quase juntas. A primeira ainda está carregando
+    quando as outras chegam: elas esperam o canal dela, em vez de abrir uma janela cada."""
+    import ctypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateMutexW.restype, k.CloseHandle.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+    fim = time.monotonic() + espera
+    while True:
+        r = entregar(arquivos)
+        if r is not False:
+            return bool(r)
+        ctypes.set_last_error(0)
+        h = k.CreateMutexW(None, False, f"Local\\{CANAL}")  # o Windows desfaz quando o programa termina
+        if not h or ctypes.get_last_error() != 183:  # não havia: a vez é desta
+            return False
+        k.CloseHandle(h)
+        if time.monotonic() > fim:
+            return False
+        time.sleep(.1)
+
+
+def entregar(arquivos: list[str], espera=30.0) -> bool | None:
+    """Passa os arquivos à janela que já existe. False se não há nenhuma; None se o canal é de outra conta.
 
     O canal do Qt no Windows é um "named pipe", que se abre como um arquivo: assim não é preciso
     carregar o Qt só para isso.
@@ -121,12 +157,13 @@ def entregar(arquivos: list[str], espera=5.0) -> bool:
         return False
     if not _e_meu(canal):
         canal.close()
-        return False
+        return None
+    _pode_vir_a_frente(canal)
 
     def mandar():
         try:
             with canal:
-                canal.write("\n".join(arquivos or ["mostrar"]).encode())
+                canal.write("\n".join(arquivos or ["mostrar"]).encode("utf-8", "surrogatepass"))
         except OSError:
             pass  # a janela fechou neste instante
     # a escrita só termina quando a janela lê; se ela estiver travada, esta abertura não fica presa
