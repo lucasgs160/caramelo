@@ -127,7 +127,10 @@ def botao_direito():
         p.write_bytes(b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj "
                       b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 300]>>endobj trailer<</Root 1 0 R>>")
         pdfs.append(p)
-    e |= {"TEMP": str(d), "TMP": str(d)}
+    # com o nome abreviado, como o Windows dá a quem tem nome de usuário comprido (C:\\Users\\NOMECO~1)
+    curta = ctypes.create_unicode_buffer(1024)
+    temp = curta.value if ctypes.windll.kernel32.GetShortPathNameW(str(d), curta, 1024) else str(d)
+    e |= {"TEMP": temp, "TMP": temp}
     antes = programas()
     t = time.time()
     ps = [subprocess.Popen([str(exe.parent / "_internal" / "CarameloMenu.exe"), "--fazer", "juntar", str(p)], env=e, cwd=d) for p in pdfs]

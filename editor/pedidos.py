@@ -22,9 +22,12 @@ def serve(acao: str, caminho: str) -> bool:
 def _da_lista(lista: str) -> list[str]:
     """Os arquivos que o CarameloMenu.exe anotou, na forma em que o Windows guarda os nomes. A lista é lida uma vez só."""
     lista = Path(lista)
-    if lista.parent != Path(tempfile.gettempdir()) / "CarameloMenu" or not re.fullmatch(r"lista-[0-9a-f]{32}\.txt", lista.name):
+    if not re.fullmatch(r"lista-[0-9a-f]{32}\.txt", lista.name):
         return []  # o que é lido aqui é apagado depois: só vale o que ele mesmo escreve
     try:
+        # a mesma pasta pode vir com dois nomes: o Windows abrevia a temporária (C:\Users\NOMECO~1) e o ajudante a escreve inteira
+        if not os.path.samefile(lista.parent, Path(tempfile.gettempdir()) / "CarameloMenu"):
+            return []
         nomes = lista.read_bytes().decode("utf-16-le", "surrogatepass").split("\n")
         lista.unlink()
         return nomes

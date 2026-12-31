@@ -1,5 +1,5 @@
 """O botão direito no Explorador: os itens que o instalador registra, a chegada dos arquivos e a janela de juntar."""
-import json, os, re, subprocess, sys, time
+import ctypes, json, os, re, subprocess, sys, time
 from pathlib import Path
 
 import pymupdf, pytest
@@ -138,6 +138,15 @@ def test_lista_so_vale_a_do_ajudante(tmp_path, monkeypatch):
     for f in (tmp_path / certo, d / "outra.txt", d / "lista-1.txt"): f.write_bytes("C:\\a.pdf".encode("utf-16-le")); assert pedidos.dos_argumentos(["--fazer", "juntar", "--lista", str(f)]) == [] and f.exists()
     (d / certo).write_bytes("C:\\a.pdf\nC:\\b.exe\n".encode("utf-16-le")); assert pedidos.dos_argumentos(["--fazer", "juntar", "--lista", str(d / certo)]) == ["fazer\tjuntar\tC:\\a.pdf"]
     assert pedidos.dos_argumentos(["--fazer", "juntar", "--lista", str(d / certo)]) == []
+
+
+def test_lista_com_a_pasta_temporaria_abreviada(tmp_path, monkeypatch):
+    """Com nome de usuário comprido, o Windows abrevia a pasta temporária (NOMECO~1), e o ajudante a escreve inteira."""
+    d = tmp_path / "nome comprido de pessoa"; (d / "CarameloMenu").mkdir(parents=True); curta = ctypes.create_unicode_buffer(500); ctypes.windll.kernel32.GetShortPathNameW(str(d), curta, 500)
+    if "~" not in Path(curta.value).name: pytest.skip("este disco não abrevia nomes")
+    for temp, outra in ((curta.value, d), (d, curta.value)):
+        monkeypatch.setattr(pedidos.tempfile, "gettempdir", lambda: str(temp)); f = Path(outra) / "CarameloMenu" / ("lista-" + "b" * 32 + ".txt"); f.write_bytes("C:\\a.pdf".encode("utf-16-le"))
+        assert pedidos.dos_argumentos(["--fazer", "juntar", "--lista", str(f)]) == ["fazer\tjuntar\tC:\\a.pdf"] and not f.exists()
 
 
 # ---------------------------------------------------------------- várias aberturas ao mesmo tempo
