@@ -10,7 +10,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QMenu, QMessageBox
 from editor import aparelhos as ap, digitalizar as dg, folha, ocr
 from fotos_falsas import foto, pagina, q
-from test_tela import ate, j  # noqa: F401
+from test_tela import ate, esperar, j  # noqa: F401
 
 PAG = pagina(0, 900, 1273)
 A = ap.Aparelho
@@ -40,7 +40,7 @@ def tirar(pasta, nome, s=1, mesa="escura", w=900, h=1200, **k): im, c = foto(mes
 def ligar(d, k=0): d.webcams.itemAt(k).widget().click()
 
 
-def paradas(d): return ate(lambda: not d.preparo.fila and not d.preparo.isRunning(), 20)
+def paradas(d): ok = ate(lambda: not d.preparo.fila and not d.preparo.isRunning(), 20); esperar(20); return ok  # o resultado chega à janela logo depois de a conta acabar
 
 
 # ---------------------------------------------------------------- celular

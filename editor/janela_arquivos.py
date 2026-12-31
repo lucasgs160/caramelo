@@ -670,13 +670,32 @@ class Arquivos:
             if acao == "juntar":
                 self._pedidos = [p for p in self._pedidos if p[0] != "juntar"]
                 self._juntar_arquivos(list(dict.fromkeys(juntar)))
-            else:
+            elif self._um_por_vez(acao, caminho):
                 self._pedidos.pop(0)
                 {"compactar": self._compactar_arquivo, "imagens": self.exportar, "extrair": self.extrair_imagens, "formato": self.salvar_formato}[acao](caminho)
         finally:
             self._atendendo = False
             if self._pedidos:
                 self._espera_pedidos.start(ESPERA)
+            else:
+                self._aceitos = []
+
+    def _um_por_vez(self, acao, caminho) -> bool:
+        """Com vários PDFs em uma função que age sobre um, a pessoa confirma antes de vir uma janela para cada um."""
+        if (acao, caminho) in self._aceitos:
+            return True
+        mesmos = [p for p in self._pedidos if p[0] == acao]
+        if len(mesmos) > 1:
+            m = QMessageBox(QMessageBox.Question, "Caramelo", tr("Você escolheu {0} PDFs. Esta função trata um de cada vez, e uma janela se abre para cada um.", len(mesmos)), parent=self)
+            b = m.addButton(tr("Continuar"), QMessageBox.AcceptRole)
+            m.setEscapeButton(m.addButton(tr("Cancelar"), QMessageBox.RejectRole))
+            m.setDefaultButton(b)
+            m.exec()
+            if m.clickedButton() is not b:
+                self._pedidos = [p for p in self._pedidos if p not in mesmos]
+                return False
+            self._aceitos = mesmos
+        return True
 
     def juntar_em_um(self):
         """Do menu. O PDF novo abre em uma aba, ainda sem salvar."""

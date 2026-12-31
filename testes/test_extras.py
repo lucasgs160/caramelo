@@ -15,7 +15,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "empacotar"))
 import gerar  # noqa: E402
 from editor import baixar, extras, idioma, recorte  # noqa: E402
-from test_instalador import ISCC, instalar, programa, ver  # noqa: E402
+from test_instalador import EXIGIR, ISCC, instalar, programa, ver  # noqa: E402
 from test_recorte import ate, cena  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
@@ -249,7 +249,7 @@ def test_a_lista_do_instalador_e_a_do_app(tmp_path):
 
 @pytest.fixture(scope="module")
 def brinquedo(tmp_path_factory, servidor):
-    if not ISCC:
+    if not ISCC and not EXIGIR:
         pytest.skip("sem o Inno Setup")
     d = tmp_path_factory.mktemp("extras")
     novo = programa(d / "novo", "nova")

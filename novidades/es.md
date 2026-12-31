@@ -6,7 +6,7 @@
 - Digitalizar: en el menú del perro, haz un PDF con el escáner, con fotos que ya tienes o con la cámara del móvil o del ordenador. Caramelo encuentra la hoja en la foto, la endereza y aclara el fondo. Después se puede reconocer el texto. Todo se hace en tu ordenador.
 - Lista de marcas: una pestaña nueva en el panel lateral reúne los resaltados, subrayados, tachados y comentarios del PDF, también los hechos en otros programas. Puedes filtrar por color o ver solo los que tienen comentario, y el clic lleva al fragmento.
 - Marcadores: Ctrl+B guarda la página actual en una lista encima del índice. Puedes cambiarles el nombre, y quedan guardados en el PDF. Solo Caramelo muestra esa lista.
-- Dos PDF en paralelo: haz clic derecho en una pestaña y elige «Abrir en paralelo». Las herramientas actúan en el lado en el que hiciste clic por última vez, que tiene una línea caramelo arriba.
+- Dos PDF en paralelo: haz clic derecho en una pestaña y elige «Abrir en paralelo». Las herramientas actúan en el lado en el que hiciste clic por última vez, que tiene una línea caramelo arriba. Con doble clic en la barra entre ellos, la división queda por la mitad, y un botón abajo vuelve a un solo PDF.
 - Este PDF en los dos lados: haz clic derecho en la pestaña para ver dos páginas del mismo PDF a la vez. Lo que marcas en un lado aparece en el otro.
 - Desplazar juntos: haz clic derecho en una de las pestañas en paralelo para desplazar los dos PDF a la vez.
 - Arrastrar para dividir: arrastra una pestaña hasta el borde de la página para poner los PDF en paralelo o uno encima del otro.
@@ -22,7 +22,7 @@
 - Reparar: si un PDF está dañado, Caramelo intenta recuperar las páginas en una copia y dice cuántas consiguió.
 - Datos del archivo: consulta y cambia el título, el autor, el asunto y las palabras clave grabados en el PDF.
 - Imprimir en póster: en Disposición, en la ventana de impresión, divide una página en varias hojas. Las marcas de los extremos muestran dónde pegarlas.
-- Clic derecho en el Explorador: selecciona varios PDF e imágenes y haz clic en «Unir con Caramelo» para hacer un solo PDF, en el orden que quieras. En un PDF, el elemento «Caramelo» lo comprime, lo convierte en imágenes, extrae sus imágenes y lo guarda en PDF/A o PDF/X. En Windows 11, los elementos están en «Mostrar más opciones». En el menú del perro, «Unir en un PDF» hace lo mismo sin salir de la aplicación.
+- Clic derecho en el Explorador: en un PDF, el elemento «Caramelo» une, comprime, convierte en imágenes, extrae las imágenes y guarda en PDF/A o PDF/X. Selecciona varios PDF e imágenes para hacer un solo PDF, en el orden que quieras. En Windows 11, el elemento está en «Mostrar más opciones». En el menú del perro, «Unir en un PDF» hace lo mismo sin salir de la aplicación.
 - Las pestañas del panel lateral ahora son iconos, y solo la abierta muestra su nombre.
 - Corrección: los enlaces de páginas giradas podían quedar fuera de lugar después de reconocer el texto.
 - Corrección: algunos PDF incompletos mostraban «Algo salió mal»; ahora la aplicación dice que el archivo está dañado y ofrece repararlo.

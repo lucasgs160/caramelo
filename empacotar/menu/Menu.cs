@@ -1,4 +1,4 @@
-// CarameloMenu.exe: o que o botão direito do Explorador chama para juntar arquivos.
+// CarameloMenu.exe: o que o botão direito do Explorador chama.
 // O Windows abre o programa do item uma vez para cada arquivo escolhido, e abrir o Caramelo leva segundos em alguns
 // computadores. Este abre na hora: cada um deixa o seu arquivo anotado em uma pasta da pessoa, e o primeiro espera pararem
 // de chegar outros e abre o Caramelo uma vez só, com a lista. Compilado por gerar.py, com o .NET que já vem no Windows.

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pymupdf, pytest
 from PIL import Image
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QTimer, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMenu, QMessageBox
 from editor import __main__ as entrada, imagem, janela as jan, janela_arquivos as ja, juntar, local, pedidos, tema
@@ -60,11 +60,12 @@ def test_itens_do_menu(registro):
     comandos = {x["Subkey"][len(tipo):].removesuffix("\\command"): x["ValueData"] for x in registro if x["Subkey"].endswith("\\command")}
     acoes = {}
     for chave, c in comandos.items():
-        exe, acao = re.fullmatch(r'"\{app\}\\([\w\\]+\.exe)" --fazer (\w+) "%1"', c).groups(); assert exe == ("_internal\\CarameloMenu.exe" if acao == "juntar" else "Caramelo.exe"); ext = chave.split("\\")[0]; assert pedidos.serve(acao, "C:\\x" + ext); acoes.setdefault(ext, []).append(acao)
+        exe, acao = re.fullmatch(r'"\{app\}\\([\w\\]+\.exe)" --fazer (\w+) "%1"', c).groups(); assert exe == "_internal\\CarameloMenu.exe"; ext = chave.split("\\")[0]; assert pedidos.serve(acao, "C:\\x" + ext); acoes.setdefault(ext, []).append(acao)
     assert acoes == {".pdf": list(pedidos.ACOES), **{x: ["juntar"] for x in pedidos.IMAGENS}}
     valor = lambda sub, nome: [x.get("ValueData") for x in registro if x["Subkey"] == tipo + sub and x.get("ValueName") == nome]
-    for ext in (".pdf", *pedidos.IMAGENS): assert valor(ext + "\\shell\\CarameloJuntar", "MultiSelectModel") == ["Player"] and valor(ext + "\\shell\\CarameloJuntar", "NeverDefault") == [""]
-    assert valor(".pdf\\shell\\Caramelo", "MultiSelectModel") == ["Single"] and valor(".pdf\\shell\\Caramelo", "SubCommands") == [""] and valor(".pdf\\shell\\Caramelo", "NeverDefault") == [""]
+    for sub in (".pdf\\shell\\Caramelo", *(x + "\\shell\\CarameloJuntar" for x in pedidos.IMAGENS)): assert valor(sub, "MultiSelectModel") == ["Player"] and valor(sub, "NeverDefault") == [""]
+    for ext in (".pdf", *pedidos.IMAGENS): assert len({x["Subkey"][len(tipo):].split("\\")[2] for x in registro if x["Subkey"].startswith(tipo + ext + "\\shell\\")}) == 1  # um item só por arquivo
+    assert valor(".pdf\\shell\\Caramelo", "SubCommands") == [""] and valor(".pdf\\shell\\Caramelo", "NeverDefault") == [""]
 
 
 def test_itens_do_menu_saem_com_o_programa(registro):
@@ -212,8 +213,17 @@ def test_espera_a_janela_que_esta_aberta(casa, feito):
 
 def test_dois_pedidos_um_depois_do_outro(casa, monkeypatch):
     foi, dentro = [], []
-    def lento(c): dentro.append(c); assert len(dentro) == 1; esperar(ja.ESPERA + 300); foi.append(c); dentro.clear()
-    monkeypatch.setattr(casa, "_compactar_arquivo", lento); casa.pedir("compactar", "C:\\a.pdf"); casa.pedir("compactar", "C:\\b.pdf"); assert ate(lambda: len(foi) == 2, 8) and [c.name for c in foi] == ["a.pdf", "b.pdf"]
+    def lento(c): dentro.append(c); assert len(dentro) == 1; c.stem == "a" and casa.pedir("compactar", "C:\\b.pdf"); esperar(ja.ESPERA + 300); foi.append(c); dentro.clear()
+    monkeypatch.setattr(casa, "_compactar_arquivo", lento); casa.pedir("compactar", "C:\\a.pdf"); assert ate(lambda: len(foi) == 2, 8) and [c.name for c in foi] == ["a.pdf", "b.pdf"]
+
+
+@pytest.mark.parametrize("sim", (True, False))
+def test_varios_em_uma_funcao_de_um_so_perguntam_uma_vez(casa, feito, monkeypatch, sim):
+    vistas = []; monkeypatch.setattr(QMessageBox, "exec", lambda m: vistas.append(m.text())); monkeypatch.setattr(QMessageBox, "clickedButton", lambda m: next(b for b in m.buttons() if b.text() == ("Continuar" if sim else "Cancelar")))
+    for vez in (1, 2):
+        for n in "abc": casa.pedir("compactar", f"C:\\{n}.pdf")
+        casa.pedir("juntar", "C:\\d.pdf"); assert ate(lambda: ("_juntar_arquivos", [Path("C:\\d.pdf")]) in feito, 8) and len(vistas) == vez and "3 PDFs" in vistas[0]
+        assert [c.stem for n, c in feito if n == "_compactar_arquivo"] == (list("abc") if sim else []) and not casa._pedidos and not casa._aceitos; feito.clear()
 
 
 def test_erro_em_um_pedido_nao_prende_os_seguintes(casa, monkeypatch):
@@ -314,7 +324,8 @@ def test_fechando_nao_recebe_mais(casa):
 
 
 def test_cancelar_no_meio(casa, tmp_path):
-    d = abrir(casa, *(pdf(tmp_path / f"{n}.pdf") for n in "abcd")); d.b_ir.click(); assert ate(lambda: d.barra.value() == 2, 5); assert not d.b_mais.isEnabled(); d.reject(); esperar(60); assert d.isVisible() and d.aba is None and d.b_ir.isEnabled() and not list(casa.sessao.abas_dir.glob("*")); d.reject(); assert not d.isVisible()
+    d = abrir(casa, *(pdf(tmp_path / f"{n}.pdf") for n in "abcd")); mais = []; d.barra.valueChanged.connect(lambda v: v == 2 and (mais.append(d.b_mais.isEnabled()), QTimer.singleShot(0, d.reject)))
+    d.b_ir.click(); assert ate(lambda: mais, 5); esperar(60); assert mais == [False] and d.isVisible() and d.aba is None and d.b_ir.isEnabled() and not list(casa.sessao.abas_dir.glob("*")); d.reject(); assert not d.isVisible()
 
 
 def test_favoritos_e_volta_na_proxima_abertura(casa, tmp_path):

@@ -6,7 +6,7 @@
 - Digitalizar: no menu do cachorro, faça um PDF com o scanner, com fotos que você já tem ou com a câmera do celular ou do computador. O Caramelo acha a folha na foto, endireita e clareia o fundo. Depois, o texto pode ser reconhecido. Tudo é feito no seu computador.
 - Lista de marcações: uma aba nova no painel lateral reúne os marca-textos, sublinhados, riscados e comentários do PDF, inclusive os feitos em outros programas. Dá para filtrar por cor ou ver só os que têm comentário, e clicar leva ao trecho.
 - Favoritos: Ctrl+B guarda a página atual em uma lista acima do sumário. Dá para mudar o nome, e eles ficam gravados no PDF. Só o Caramelo mostra essa lista.
-- Dois PDFs lado a lado: clique com o botão direito em uma aba e escolha "Abrir lado a lado". As ferramentas agem no lado em que você clicou por último, que tem uma linha caramelo no alto.
+- Dois PDFs lado a lado: clique com o botão direito em uma aba e escolha "Abrir lado a lado". As ferramentas agem no lado em que você clicou por último, que tem uma linha caramelo no alto. Dois cliques na barra entre eles dividem ao meio, e um botão no rodapé volta a um PDF só.
 - Este PDF nos dois lados: clique com o botão direito na aba para ver duas páginas do mesmo PDF ao mesmo tempo. O que você marca em um lado aparece no outro.
 - Rolar juntos: clique com o botão direito em uma das abas lado a lado para rolar os dois PDFs ao mesmo tempo.
 - Arrastar para dividir: arraste uma aba até a borda da página para deixar os PDFs lado a lado ou um em cima do outro.
@@ -22,7 +22,7 @@
 - Reparar: se um PDF estiver danificado, o Caramelo tenta recuperar as páginas em uma cópia e diz quantas conseguiu.
 - Dados do arquivo: veja e mude o título, o autor, o assunto e as palavras-chave gravados no PDF.
 - Imprimir em pôster: em Disposição, na janela de impressão, divida uma página em várias folhas. Riscos nas pontas mostram onde colar.
-- Botão direito no Explorador: escolha vários PDFs e imagens e clique em "Juntar com o Caramelo" para fazer um PDF só, na ordem que você quiser. Em um PDF, o item "Caramelo" compacta, converte em imagens, extrai as imagens e salva em PDF/A ou PDF/X. No Windows 11, os itens ficam em "Mostrar mais opções". No menu do cachorro, "Juntar em um PDF" faz o mesmo sem sair do app.
+- Botão direito no Explorador: em um PDF, o item "Caramelo" junta, compacta, converte em imagens, extrai as imagens e salva em PDF/A ou PDF/X. Escolha vários PDFs e imagens para fazer um PDF só, na ordem que você quiser. No Windows 11, o item fica em "Mostrar mais opções". No menu do cachorro, "Juntar em um PDF" faz o mesmo sem sair do app.
 - As abas do painel lateral agora são ícones, e só a aberta mostra o nome.
 - Correção: links em páginas giradas podiam ficar fora do lugar depois de reconhecer o texto.
 - Correção: alguns PDFs incompletos mostravam "Algo deu errado"; agora o app diz que o arquivo está danificado e oferece reparar.

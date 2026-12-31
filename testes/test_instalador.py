@@ -10,7 +10,8 @@ import pytest
 RAIZ = Path(__file__).resolve().parent.parent
 ISCC = next((p for v, s in (("LOCALAPPDATA", "Programs"), ("ProgramFiles(x86)", ""), ("ProgramFiles", ""))
              if (p := Path(os.environ.get(v, "")) / s / "Inno Setup 6" / "ISCC.exe").exists()), None)
-pytestmark = pytest.mark.skipif(not ISCC, reason="sem o Inno Setup")
+EXIGIR = os.environ.get("CARAMELO_EXIGIR_INSTALADOR") == "1"  # no GitHub: lá, um teste pulado conta como falha
+pytestmark = pytest.mark.skipif(not ISCC and not EXIGIR, reason="sem o Inno Setup")
 
 
 def programa(d, versao, *so_dela):
@@ -38,6 +39,8 @@ def instalar(troca, app, *args):
     try:
         return subprocess.run([str(troca), "/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/DIR={app}", *args], timeout=60).returncode
     except PermissionError:
+        if EXIGIR:
+            raise
         pytest.skip("o Windows ou o antivírus não deixou abrir o instalador de teste: a troca NÃO foi conferida")
 
 

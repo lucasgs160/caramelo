@@ -210,6 +210,25 @@ def test_separar_e_trocar(p):
     p._separar(a.par); assert a_mostra(p) == ["a"] and not a.par and not b.par and a.vista.width() > 1200; p.abas.setCurrentIndex(0); assert a_mostra(p) == ["b"]
 
 
+def test_dois_cliques_na_barra_dividem_ao_meio(p, tmp_path):
+    a, b = p.guias[:2]; barra = p.lados.handle(1)
+    for empilhado in (False, True):
+        p._empilhar(a.par, empilhado); esperar(30); p.lados.setSizes([800, 300]); p._moveu_divisoria(); assert a.par.fracao > .6
+        c = barra.rect().center(); QTest.mouseClick(barra, Qt.LeftButton, Qt.NoModifier, c); assert a.par.fracao > .6  # um clique só não mexe
+        QTest.mouseDClick(barra, Qt.LeftButton, Qt.NoModifier, c); esperar(30); x, y = p.lados.sizes(); assert a.par.fracao == .5 and abs(x - y) <= 2
+    QTest.mousePress(barra, Qt.LeftButton, Qt.NoModifier, c); QTest.mouseMove(barra, c + QPoint(0, 60)); QTest.mouseRelease(barra, Qt.LeftButton, Qt.NoModifier, c); assert barra._parada is False
+    p.lados.setSizes([500, 200]); p._moveu_divisoria(); QTest.mouseDClick(barra, Qt.LeftButton, Qt.NoModifier, c); p.close()
+    assert json.loads((tmp_path / "dados" / "sessao.json").read_text("utf-8"))["pares"][0][2] == .5
+
+
+def test_botao_do_rodape_volta_a_um_pdf(p):
+    a, b, c = p.guias; assert p.b_separar.isVisible() and "separar" in p.abas.tabToolTip(0)
+    p.abas.setCurrentIndex(2); assert not p.b_separar.isVisible(); p.abas.setCurrentIndex(1); assert p.b_separar.isVisible()
+    p.resize(880, 800); esperar(20); assert not p.b_separar.isVisible(); p.resize(1300, 800); esperar(20); assert p.b_separar.isVisible()
+    QTest.mouseClick(p.b_separar, Qt.LeftButton); esperar(20); assert a_mostra(p) == ["b"] and not a.par and not b.par and not p.b_separar.isVisible() and nomes(p) == ["a", "b", "c"] and "separar" not in p.abas.tabToolTip(1)
+    p._nos_dois_lados(b); esperar(30); v = p.vista; v.pagina_da_volta = lambda: 3; p._empilhar(b.par, True); v.ir_para(1); esperar(30); assert p.b_voltar.isVisible() and p.b_separar.isVisible(); p.resize(780, 700); esperar(30); assert p.b_voltar.isVisible() and not p.b_separar.isVisible(); del v.pagina_da_volta; v.ir_para(2); esperar(30); assert p.b_separar.isVisible(); p.resize(1300, 800); esperar(20); assert p.b_separar.isVisible(); p.b_separar.click(); esperar(20); assert nomes(p) == ["a", "b", "c"] and not p.b_separar.isVisible()
+
+
 DO_PAR, DE_FORA = ["Rolar juntos", "Comparar", "Separar", "Trocar os lados", "Pôr um em cima do outro", "Fechar"], ["Abrir lado a lado", "Comparar com a aba atual", "Este PDF nos dois lados", "Fechar"]
 
 

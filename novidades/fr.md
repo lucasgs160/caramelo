@@ -6,7 +6,7 @@
 - Numériser : dans le menu du chien, créez un PDF avec le scanner, avec des photos que vous avez déjà ou avec l’appareil photo du téléphone ou la caméra de l’ordinateur. Caramelo trouve la feuille sur la photo, la redresse et éclaircit le fond. Le texte peut ensuite être reconnu. Tout se fait sur votre ordinateur.
 - Liste des annotations : un nouvel onglet du panneau latéral réunit les surlignages, soulignements, textes barrés et commentaires du PDF, y compris ceux d’autres programmes. Vous pouvez filtrer par couleur ou ne voir que ceux avec commentaire, et un clic mène au passage.
 - Signets : Ctrl+B garde la page actuelle dans une liste au-dessus du sommaire. Vous pouvez les renommer, et ils sont enregistrés dans le PDF. Seul Caramelo affiche cette liste.
-- Deux PDF côte à côte : faites un clic droit sur un onglet et choisissez « Ouvrir côte à côte ». Les outils agissent sur le côté où vous avez cliqué en dernier, marqué d’une ligne caramel en haut.
+- Deux PDF côte à côte : faites un clic droit sur un onglet et choisissez « Ouvrir côte à côte ». Les outils agissent sur le côté où vous avez cliqué en dernier, marqué d’une ligne caramel en haut. Un double-clic sur la barre qui les sépare partage en deux moitiés, et un bouton en bas revient à un seul PDF.
 - Ce PDF des deux côtés : faites un clic droit sur l’onglet pour afficher deux pages du même PDF à la fois. Ce que vous annotez d’un côté apparaît de l’autre.
 - Faire défiler ensemble : faites un clic droit sur l’un des onglets côte à côte pour faire défiler les deux PDF en même temps.
 - Faire glisser pour diviser : faites glisser un onglet jusqu’au bord de la page pour placer les PDF côte à côte ou l’un au-dessus de l’autre.
@@ -22,7 +22,7 @@
 - Réparer : si un PDF est endommagé, Caramelo tente de récupérer les pages dans une copie et indique combien il en a retrouvé.
 - Propriétés du fichier : consultez et modifiez le titre, l’auteur, le sujet et les mots-clés enregistrés dans le PDF.
 - Imprimer en affiche : sous Disposition, dans la fenêtre d’impression, répartissez une page sur plusieurs feuilles. Des repères aux extrémités montrent où les coller.
-- Clic droit dans l’Explorateur : sélectionnez plusieurs PDF et images, puis cliquez sur « Fusionner avec Caramelo » pour obtenir un seul PDF, dans l’ordre de votre choix. Sur un PDF, l’élément « Caramelo » le compresse, le convertit en images, extrait ses images et l’enregistre en PDF/A ou PDF/X. Sous Windows 11, ces éléments se trouvent dans « Afficher plus d’options ». Dans le menu du chien, « Fusionner en un seul PDF » fait de même sans quitter l’application.
+- Clic droit dans l’Explorateur : sur un PDF, l’élément « Caramelo » fusionne, compresse, convertit en images, extrait les images et enregistre en PDF/A ou PDF/X. Sélectionnez plusieurs PDF et images pour obtenir un seul PDF, dans l’ordre de votre choix. Sous Windows 11, l’élément se trouve dans « Afficher plus d’options ». Dans le menu du chien, « Fusionner en un seul PDF » fait de même sans quitter l’application.
 - Les onglets du panneau latéral sont maintenant des icônes, et seul l’onglet ouvert affiche son nom.
 - Correction : les liens des pages pivotées pouvaient se retrouver au mauvais endroit après la reconnaissance du texte.
 - Correction : certains PDF incomplets affichaient « Un problème est survenu » ; l’application indique maintenant que le fichier est endommagé et propose de le réparer.

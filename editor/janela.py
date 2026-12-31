@@ -125,7 +125,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         self._espera.timeout.connect(self._oferecer)
         self._ofereceu = False  # a janela da versão nova só abre sozinha uma vez
         self.ao_fechar = lambda: None
-        self._pedidos, self._atendendo = [], False  # do botão direito do Explorador
+        self._pedidos, self._atendendo, self._aceitos = [], False, []  # do botão direito do Explorador
         self._espera_pedidos = QTimer(self, singleShot=True)
         self._espera_pedidos.timeout.connect(self._atender)
         self._atualizador, self.instalar, self.reabrir = None, None, False  # `instalar`: a versão a instalar depois de fechar
@@ -313,6 +313,10 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
             b.setProperty("quieto", True)
         self.b_larg = self._botao("largura", tr("Ajustar à largura (Ctrl+0)"), lambda: self.vista.ajustar("largura"))
         self.b_cheia = self._botao("pagina", tr("Ajustar à página (Ctrl+9)"), lambda: self.vista.ajustar("pagina"))
+        self.b_separar = self._botao("separar", tr("Separar e voltar a um PDF na tela"), lambda: self.guia.par and self._separar(self.guia.par), texto=tr("Separar"))
+        self.b_separar.hide()
+        self.pilha.currentChanged.connect(lambda _: self._situar_separar())
+        rh.addWidget(self.b_separar)
         for w in (self.b_cont, self.b_unica, self._sep(), self.b_larg, self.b_cheia,
                   self._botao("menos", tr("Diminuir zoom (Ctrl+-)"), lambda: self._zoom(1 / 1.15))):
             rh.addWidget(w)
@@ -782,7 +786,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         editada = tr("\nHá edições que não estão no arquivo original.") if g.sujo else ""
         dica += editada
         junto = tr("Clique com o botão direito para abrir lado a lado ou comparar.") if not g.par else tr("Este PDF nos dois lados") if g.par.mesmo else tr("Lado a lado com {0}", g.par.outra(g).nome)
-        self.abas.setTabToolTip(i, dica + "\n" + junto)
+        self.abas.setTabToolTip(i, dica + "\n" + junto + ("\n" + tr("Clique com o botão direito para separar.") if g.par else ""))
         self.abas.setAccessibleTabName(i, ". ".join(x for x in (g.nome, junto if g.par else "", editada.strip()) if x))
         if g.vista:
             g.vista.setAccessibleName(g.nome)
@@ -860,6 +864,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         self.pg_leitura.setText(tr("{0} de {1}", v.atual + 1, n))
         volta = v.pagina_da_volta()
         self.b_voltar.setVisible(volta is not None)
+        self._situar_separar()
         if volta is not None:
             self.b_voltar.setText(tr("Voltar à página {0}", volta + 1))
 

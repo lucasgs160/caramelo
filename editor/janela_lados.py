@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, QPoint, QRect, QTimer, Qt
 from PySide6.QtGui import QContextMenuEvent
-from PySide6.QtWidgets import QApplication, QFrame, QLabel, QMenu, QSplitter, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QLabel, QMenu, QSplitter, QSplitterHandle, QVBoxLayout, QWidget
 
 from . import tema
 from .faixa_abas import Sombra
@@ -102,9 +102,40 @@ class Lado(QWidget):
             self.linha.style().polish(self.linha)
 
 
+class Barra(QSplitterHandle):
+    """A barra entre os dois lados. Dois cliques dividem o espaço ao meio."""
+
+    def __init__(self, orientacao, pai):
+        super().__init__(orientacao, pai)
+        self._parada = False
+        self.setToolTip(tr("Arraste para mudar a divisão. Dois cliques dividem ao meio."))
+
+    def mouseDoubleClickEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self._parada = True  # a mão pode tremer antes de soltar o botão
+            self.splitter().ao_meio()
+
+    def mouseMoveEvent(self, e):
+        if not self._parada:
+            super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        self._parada = False
+        super().mouseReleaseEvent(e)
+
+
+class Divisao(QSplitter):
+    def __init__(self, ao_meio):
+        super().__init__()
+        self.ao_meio = ao_meio
+
+    def createHandle(self):
+        return Barra(self.orientation(), self)
+
+
 class Lados:
     def _montar_lados(self):
-        s = self.lados = QSplitter()
+        s = self.lados = Divisao(self._ao_meio)
         s.setHandleWidth(5)
         s.setChildrenCollapsible(False)
         self._lado = [Lado(self.pilha), Lado(self.pilha)]
@@ -190,8 +221,19 @@ class Lados:
             self._dividir_tela(self.guia.par)
             self._guarda_divisoria.start()
 
+    def _situar_separar(self):
+        """Em janela estreita, o rodapé não comporta também o botão que volta do link: fica o "Separar" do menu da aba."""
+        self.b_separar.setVisible(self._dividida() and (self.width() >= LARGURA or self.b_voltar.isHidden()))
+
+    def _ao_meio(self):
+        if self.guia and self.guia.par:
+            self.guia.par.fracao = .5
+            self._dividir_tela(self.guia.par)
+            self._guarda_divisoria.start()
+
     def resizeEvent(self, e):
         super().resizeEvent(e)
+        self._situar_separar()
         g = self.guia
         cabem = bool(g and g.par and self._cabem(g.par.empilhado))
         if g and g.par and g.widget and cabem != self._dividida():

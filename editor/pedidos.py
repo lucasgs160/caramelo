@@ -1,6 +1,6 @@
 """O que o botão direito do Explorador pede ao Caramelo: --fazer <ação> <arquivo>, ou --fazer <ação> --lista <lista>.
 
-O Windows abre o programa uma vez para cada arquivo escolhido. Para juntar, quem ele abre é o CarameloMenu.exe
+O Windows abre o programa uma vez para cada arquivo escolhido. Quem ele abre é o CarameloMenu.exe
 (empacotar/menu/Menu.cs), que reúne os arquivos em uma lista e abre o Caramelo uma vez. Se ele não puder, os arquivos
 chegam um a um, e a janela os reúne. Os itens do menu estão em empacotar/menu.iss.
 Este módulo é lido antes da interface: não pode carregar nada pesado.

@@ -6,7 +6,7 @@
 - Scan: in the dog menu, make a PDF with the scanner, with photos you already have, or with your phone or computer camera. Caramelo finds the sheet in the photo, straightens it and lightens the background. The text can then be recognized. Everything is done on your computer.
 - Markup list: a new tab in the side panel gathers the PDF's highlights, underlines, strikethroughs and comments, including those made in other programs. You can filter by color or see only the ones with comments, and clicking takes you to the passage.
 - Bookmarks: Ctrl+B keeps the current page in a list above the table of contents. You can rename bookmarks, and they are saved in the PDF. Only Caramelo shows this list.
-- Two PDFs side by side: right-click a tab and choose “Open side by side”. The tools act on the side you clicked last, which has a caramel line at the top.
+- Two PDFs side by side: right-click a tab and choose “Open side by side”. The tools act on the side you clicked last, which has a caramel line at the top. Double-click the bar between them to split evenly, and use the button at the bottom to go back to one PDF.
 - This PDF on both sides: right-click the tab to see two pages of the same PDF at once. What you mark on one side appears on the other.
 - Scroll together: right-click one of the side-by-side tabs to scroll both PDFs at the same time.
 - Drag to split: drag a tab to the edge of the page to place the PDFs side by side or one above the other.
@@ -22,7 +22,7 @@
 - Repair: if a PDF is damaged, Caramelo tries to recover its pages in a copy and tells you how many it got back.
 - File properties: view and change the title, author, subject and keywords stored in the PDF.
 - Poster printing: under Layout in the print window, split a page across several sheets. Marks at the ends show where to glue them.
-- Right-click in File Explorer: select several PDFs and images and click “Merge with Caramelo” to make a single PDF, in the order you want. On one PDF, the “Caramelo” item compresses it, converts it to images, extracts its images and saves it as PDF/A or PDF/X. On Windows 11, the items are under “Show more options”. In the dog menu, “Merge into one PDF” does the same without leaving the app.
+- Right-click in File Explorer: on a PDF, the “Caramelo” item merges, compresses, converts to images, extracts images and saves as PDF/A or PDF/X. Select several PDFs and images to make a single PDF, in the order you want. On Windows 11, the item is under “Show more options”. In the dog menu, “Merge into one PDF” does the same without leaving the app.
 - The side panel tabs are now icons, and only the open one shows its name.
 - Fix: links on rotated pages could end up in the wrong place after recognizing the text.
 - Fix: some incomplete PDFs showed “Something went wrong”; now the app says the file is damaged and offers to repair it.
