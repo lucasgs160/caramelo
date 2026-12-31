@@ -47,7 +47,7 @@ As cópias de trabalho ficam no computador, com o conteúdo dos documentos. Fech
   - "Pôr um em cima do outro" e "Pôr lado a lado", no menu do par, fazem o mesmo sem arrastar. Um em cima do outro aparece em qualquer tamanho de janela.
   - O par e a divisória voltam ao reabrir o app. O outro PDF é lido depois do que está em uso; se ele não abrir, o par se desfaz.
 - Comparar dois PDFs (pronto, ainda não lançado; `editor/comparar.py` e `editor/janela_comparar.py`): "Comparar dois PDFs…", no menu do cachorro, ou "Comparar", no botão direito de uma aba.
-  - Os dois ficam lado a lado: o da esquerda (ou de cima) é o de antes, e o outro, o de depois. Um botão troca os dois.
+  - Os dois ficam lado a lado: o da esquerda (ou de cima) é o de antes, e o outro, o de depois. Ao escolher, vale a ordem das abas: a da esquerda é o de antes, mesmo que a da direita esteja na tela. Um botão troca os dois.
   - **Palavras:** as que saíram ficam em vermelho e riscadas no de antes; as que entraram, em verde e sublinhadas no de depois. Um traço mostra, no outro PDF, o lugar delas. Maiúscula, acento e pontuação contam.
   - Não contam: a palavra que só mudou de linha ou de página, a partida por hífen no fim da linha e o número que acompanha a página. Um cabeçalho que mudou aparece uma vez só, com a quantidade de páginas.
   - Campos preenchidos e caixas de texto feitas no Caramelo entram na conta. Página escaneada sem texto fica de fora, com aviso.
@@ -64,7 +64,7 @@ As cópias de trabalho ficam no computador, com o conteúdo dos documentos. Fech
 - Miniaturas e busca rodam em segundo plano, sem travar a leitura.
 - A lista da busca mostra o trecho em volta de cada resultado.
 - Tela cheia (F11): só a página e as opções da ferramenta. Esc ou F11 sai.
-- Modo apresentação (pronto, ainda não lançado): Shift+F5, ou a seta ao lado do botão de tela cheia. Começa na página atual.
+- Modo apresentação (pronto, ainda não lançado): Shift+F5, "Apresentar" no menu do cachorro ou a seta ao lado do botão de tela cheia. Começa na página atual.
   - Tela da plateia: uma página inteira por vez, em fundo preto. Clique, setas, espaço, Page Down e Page Up passam as páginas. Esc sai, e o PDF fica na página em que parou. Na última página, avançar não sai.
   - Com duas telas, a do app vira a do apresentador e a outra é a da plateia; um botão (ou T) troca. Com uma só, aparece a da plateia. "Tela do apresentador", no mesmo menu, abre a outra para escrever as anotações e ensaiar; com duas telas, ela nunca vai para a da plateia.
   - Tela do apresentador: página atual, próxima, tempo (com pausa e zerar), hora, anotações, comentários do PDF e miniaturas.
@@ -188,7 +188,7 @@ Substitui a assinatura dentro do app. Não há certificado digital nem imagem de
 - Numerar páginas e marca-d'água (prontas): acompanham páginas inseridas, movidas ou excluídas e continuam editáveis ao reabrir. Em páginas extraídas, viram texto fixo.
 - **Converter** (pronto): o botão da tela inicial reúne as conversões, que também estão no menu do Caramelo.
   - **PDF para imagens:** PNG ou JPG, de todas as páginas, da atual ou de um intervalo. Sem PDF aberto, o app pede o arquivo e não abre uma aba para ele.
-  - **Extrair imagens** (pronto, ainda não lançado; `editor/extrair.py`): miniaturas com página e tamanho, todas marcadas, menos as que têm menos de 48 pontos em um dos lados.
+  - **Extrair imagens** (pronto, ainda não lançado; `editor/extrair.py`): miniaturas com página e tamanho, todas marcadas, menos as que têm menos de 48 pontos em um dos lados. Sem imagens, a janela encolhe e mostra só a resposta.
     - Imagem repetida sai uma vez. As postas no app também saem. Desenho feito de linhas não é imagem.
     - A foto JPG em RGB ou cinza sai igual, byte a byte. Com transparência, cores invertidas ou formato raro, sai em PNG; a foto em CMYK sai em JPG RGB de qualidade alta. Imagem gravada dentro do próprio texto da página (rara e pequena) não é achada.
   - **Salvar em PDF/A ou PDF/X** (pronto, ainda não lançado; `editor/formatos.py` e `editor/converter.py`): PDF/A-2b (o padrão), PDF/A-1b e PDF/X-1a. Converte uma cópia, mostra o que mudou nela e só então pergunta onde salvar. Desistir do lugar não perde a conversão.
@@ -212,6 +212,7 @@ Substitui a assinatura dentro do app. Não há certificado digital nem imagem de
   - A janela já vem com a página ou as páginas para as quais o menu foi aberto; "Todas" é uma escolha. Vale também para mudar o tamanho.
 - **Mudar o tamanho** (pronto, ainda não lançado): A3, A4, A5, Carta, Ofício, igual à página atual ou outra medida. O conteúdo aumenta ou diminui para caber, ou fica do mesmo tamanho no centro. Em outra medida, largura e altura valem como foram escritas, sem a escolha de orientação. Marcações, links, campos e objetos do app acompanham.
 - **Páginas vazias ou repetidas** (pronto, ainda não lançado; `editor/repetidas.py`): compara a imagem das páginas, mostra as achadas em miniatura e exclui só as marcadas. Dá para desfazer. A página escaneada vazia é reconhecida mesmo com sujeira leve; duas digitalizações da mesma folha não contam como iguais.
+- **Juntar em um PDF** (pronto, ainda não lançado; `editor/juntar.py`): "Juntar em um PDF…", no menu do cachorro e em "Converter", pede os PDFs e as imagens e abre a lista para mudar a ordem. É a mesma janela do botão direito no Explorador.
 - **Achatar** (pronto, ainda não lançado; `editor/copias.py`): em uma cópia, marcações e campos passam a fazer parte da página. Os comentários saem, e também os arquivos anexados às páginas, com aviso.
 - **Reparar** (pronto, ainda não lançado; `editor/reparar.py`): grava as páginas recuperadas em uma cópia, em outro processo, e diz quantas ficaram de fora ou perderam partes. Quando um PDF não abre e ainda tem conteúdo, o aviso oferece reparar.
 - **Dados do arquivo** (pronto, ainda não lançado; `editor/dados.py`): título, autor, assunto e palavras-chave podem ser mudados e vão para o PDF ao salvar, nos dois lugares em que o formato os guarda. Datas, programa, versão e tamanho são só para ver. Anonimizar continua podendo apagá-los.
@@ -269,7 +270,7 @@ Python com PySide6 (interface), PyMuPDF (PDF), o OCR do próprio Windows (pelo c
 
 ### Próxima versão
 
-A 1.4.0 está construída em parte. Dos 13 itens de `decisoes/004-proximas-versoes.md`, onze estão prontos (1 a 3 e 5 a 12), a cor do papel passou para a 2.0 e falta um (13). Faltam também a pendência 1 e as conferências à mão de `decisoes/002-testes.md`.
+A 1.4.0 está construída, e as novidades dela já estão em `NOVIDADES.md` e em `novidades/`. Dos 13 itens de `decisoes/004-proximas-versoes.md`, só a cor do papel (4) ficou de fora: passou para a 2.0. Faltam a pendência 1 e as conferências à mão de `decisoes/002-testes.md`.
 
 As funções extras (`decisoes/005-basico-e-extras.md`) também estão construídas. Falta rodar o instalador com elas em uma máquina de teste: neste computador, o antivírus apaga os instaladores de teste.
 

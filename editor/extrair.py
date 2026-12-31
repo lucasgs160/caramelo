@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QFileDialog, QHB
                                QPushButton, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QVBoxLayout)
 
 from . import tema
-from .dialogos import _botoes, _texto
+from .dialogos import _botoes, _justa, _texto
 from .idioma import tr, trn
 from .pecas import Dialogo
 from .pdfio import LOCK
@@ -204,7 +204,8 @@ class DialogoExtrair(Dialogo):
         self.resize(720, 560)
         v = QVBoxLayout(self)
         v.setSpacing(10)
-        v.addWidget(_texto(tr("Cada imagem sai no tamanho em que está guardada no PDF. O PDF aberto não muda."), ""))
+        self.explica = _texto(tr("Cada imagem sai no tamanho em que está guardada no PDF. O PDF aberto não muda."), "")
+        v.addWidget(self.explica)
         self.lista = QListWidget()
         self.lista.setObjectName("capas")
         self.lista.setAccessibleName(tr("Imagens do PDF"))
@@ -311,12 +312,22 @@ class DialogoExtrair(Dialogo):
             return
         if not total:
             self.recado.setText(tr("Este PDF não tem imagens. Desenhos e gráficos feitos de linhas não contam; para eles, use “PDF para imagens”."))
+            self._nada()
             return
         pequenas = sum(i.data(Qt.UserRole).pequena and i.checkState() != Qt.Checked for i in self._itens())
         t = trn(total, "{1} de {0} imagem marcada.", "{1} de {0} imagens marcadas.", n)
         if pequenas:
             t += " " + trn(pequenas, "{0} muito pequena ficou desmarcada.", "{0} muito pequenas ficaram desmarcadas.")
         self.recado.setText(t)
+
+    def _nada(self):
+        """Sem o que marcar, fica só a resposta."""
+        for w in (self.explica, self.lista, self.b_todas, self.b_nenhuma, self.b_ir):
+            w.hide()
+        self.b_nao.setText(tr("Fechar"))
+        self.b_nao.setFocus()
+        self.resize(420, 0)
+        _justa(self)
 
     # ------------------------------------------------------------ gravar
     def _salvar(self):

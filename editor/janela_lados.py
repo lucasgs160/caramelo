@@ -506,10 +506,10 @@ class Lados:
                     s.addAction(x.nome.replace("&", "&&"), lambda x=x: self._abrir_lado_a_lado(x))
                 s = m.addMenu(tr("Comparar com"))
                 for x in outras:
-                    s.addAction(x.nome.replace("&", "&&"), lambda x=x: self._comparar_com(g, x))
+                    s.addAction(x.nome.replace("&", "&&"), lambda x=x: self._comparar_abas(g, x))
             elif g is not self.guia and self.vista:
                 m.addAction(tema.icone("lado_a_lado"), tr("Abrir lado a lado"), lambda: self._abrir_lado_a_lado(g))
-                m.addAction(tr("Comparar com a aba atual"), lambda: self._comparar_com(self.guia, g))
+                m.addAction(tr("Comparar com a aba atual"), lambda: self._comparar_abas(self.guia, g))
             m.addAction(tr("Este PDF nos dois lados"), lambda: self._nos_dois_lados(g))
         m.addSeparator()
         m.addAction(tema.icone("fechar"), tr("Fechar"), lambda: g in self.guias and self.fechar_guia(self.guias.index(g)))

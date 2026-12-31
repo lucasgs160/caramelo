@@ -324,3 +324,11 @@ def test_favoritos_e_volta_na_proxima_abertura(casa, tmp_path):
 
 def test_nada_a_desfazer_em_um_pdf_novo(casa, tmp_path):
     a = acabar(abrir(casa, pdf(tmp_path / "a.pdf", 1), pdf(tmp_path / "b.pdf", 1))); casa._nova_guia(a); assert not a.hist.pode_desfazer and len(casa.vista.itens) == 2
+
+
+def test_juntar_pelo_menu(casa, tmp_path, monkeypatch):
+    """O mesmo do Explorador, sem sair do app."""
+    a, b = pdf(tmp_path / "a.pdf"), pdf(tmp_path / "b.pdf"); veio = []; monkeypatch.setattr(casa, "_juntar_arquivos", veio.append)
+    m = QMenu(); casa._menu_casa(m); do_menu = [x for y in (m, casa.b_converter.menu()) for x in y.actions() if x.text() == "Juntar em um PDF…"]; assert len(do_menu) == 2
+    for x in do_menu: monkeypatch.setattr(ja.QFileDialog, "getOpenFileNames", lambda *_: ([str(a), str(b)], "")); x.trigger()
+    assert veio == [[Path(a), Path(b)]] * 2; monkeypatch.setattr(ja.QFileDialog, "getOpenFileNames", lambda *_: ([], "")); casa.juntar_em_um(); assert len(veio) == 2

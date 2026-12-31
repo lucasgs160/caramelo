@@ -154,3 +154,15 @@ def test_menu_separa_recentes_dos_abertos(j, pdf, ligado):
 def test_limpar_recentes_nao_apaga_os_pdfs(j, pdf, ligado):
     j.abrir_arquivo(str(ligado)); j.fechar_guia(1); assert j._arq_capa(ligado).exists(); t, _m = itens(j); t["Limpar recentes"].trigger()
     assert Sessao(j.sessao.dados).config["recentes"] == [] and not j._arq_capa(ligado).exists() and ligado.exists() and pdf.exists() and j.recentes.count() == 0 and ligado.name not in itens(j)[0]
+
+
+def test_menu_mais_curto_com_um_pdf_aberto(j, tmp_path):
+    """Os dez recentes, com o que há em "Neste PDF", passariam da altura da tela."""
+    for k in range(10): (tmp_path / f"r{k}.pdf").write_bytes(b"x")
+    j.cfg["recentes"] = [str(tmp_path / f"r{k}.pdf") for k in range(10)]; quantos = lambda: sum(n.startswith("r") and n.endswith(".pdf") for n in itens(j)[0])
+    assert j.vista and quantos() == 5
+    while j.guias: j.fechar_guia(0)
+    assert quantos() == 10
+
+
+def test_dica_da_aba_ensina_o_lado_a_lado(j): assert "lado a lado ou comparar" in j.abas.tabToolTip(0) and "direito" not in j.abas.accessibleTabName(0)

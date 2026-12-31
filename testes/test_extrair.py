@@ -188,6 +188,7 @@ def test_marcar_com_mouse_e_teclado(app, tmp_path):
 def test_pdf_sem_imagem(app, tmp_path):
     d = janela(abrir(tmp_path, lambda d: d.new_page().insert_text((72, 72), "só texto")))
     assert "não tem imagens" in d.recado.text() and not d.b_ir.isEnabled() and not d.b_todas.isEnabled()
+    assert not any(x.isVisibleTo(d) for x in (d.explica, d.lista, d.b_todas, d.b_nenhuma, d.b_ir)) and d.b_nao.text() == "Fechar" and d.height() < 200
     d.reject()
 
 

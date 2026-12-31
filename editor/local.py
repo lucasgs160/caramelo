@@ -90,9 +90,13 @@ def reabrir():
 
 def receber(servidor, fn):
     """Chama fn(recado) quando a outra abertura termina de enviar, por mais que ela demore."""
+    from shiboken6 import isValid
+
     def ligou():
         while c := servidor.nextPendingConnection():
             def fim(c=c):
+                if not isValid(c):  # a janela se fechou com a outra abertura ainda ligada
+                    return
                 recado = bytes(c.readAll()).decode("utf-8", "surrogatepass")  # o Windows aceita nomes que não são texto válido
                 c.deleteLater()
                 fn(recado)

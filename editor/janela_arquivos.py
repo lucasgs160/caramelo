@@ -394,7 +394,10 @@ class Arquivos:
             return
         self._preparar()
         titulo, ini = tr("Cópia sem as anotações da apresentação"), a.caminho or documentos() / a.nome
-        if anonimizar.ha(a.estado) and self._confirmar_anon(a, False) is None or not self._conferir_assinaturas():
+        if anonimizar.ha(a.estado):
+            QMessageBox.information(self, titulo, tr("Há conteúdo marcado para anonimizar. Salve o documento primeiro e depois faça a cópia."))
+            return
+        if not self._conferir_assinaturas():
             return
         n, _ = QFileDialog.getSaveFileName(self, titulo, str(ini.with_name(f"{ini.stem} ({tr('sem anotações')}).pdf")), "PDF (*.pdf)")
         if not n:
@@ -406,7 +409,7 @@ class Arquivos:
         QApplication.setOverrideCursor(Qt.WaitCursor)
         erro = ""
         try:
-            a.acervo.gravar(replace(a.estado, falas={}), p, a.imagens, dados=self._anon_dados)
+            a.acervo.gravar(replace(a.estado, falas={}), p, a.imagens)
         except PermissionError:
             erro = tr("O arquivo está aberto em outro programa ou a pasta não permite gravação. Feche o outro programa ou salve com outro nome.")
         except Exception as x:
@@ -416,7 +419,7 @@ class Arquivos:
         if erro:
             QMessageBox.warning(self, titulo, erro)
         else:
-            self.avisar(tr("Cópia salva em {0}", p) + (". " + tr("Nela, a assinatura digital perde a validade.") if a.assinado else ""))
+            self.avisar(tr("Cópia salva em {0}", p) + (". " + tr("A assinatura digital perde a validade na cópia; guarde também o original.") if a.assinado else ""))
 
     def compactar(self):
         a = self.aba
@@ -674,6 +677,13 @@ class Arquivos:
             self._atendendo = False
             if self._pedidos:
                 self._espera_pedidos.start(ESPERA)
+
+    def juntar_em_um(self):
+        """Do menu. O PDF novo abre em uma aba, ainda sem salvar."""
+        from .juntar import FILTRO
+        nomes, _ = QFileDialog.getOpenFileNames(self, tr("Juntar em um PDF"), str(self.aba.caminho.parent) if self.aba and self.aba.caminho else "", FILTRO)
+        if nomes:
+            self._juntar_arquivos([Path(n) for n in nomes])
 
     def _juntar_arquivos(self, caminhos):
         from .juntar import DialogoJuntar

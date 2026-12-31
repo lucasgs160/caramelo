@@ -172,7 +172,7 @@ class DialogoCompactar(Dialogo):
         v.setSpacing(10)
         v.addWidget(_texto(tr("Gera uma cópia menor. O PDF aberto não muda."), ""))
         if aba.assinado:
-            v.addWidget(_texto(tr("Este PDF tem assinatura digital. Na cópia compacta, ela perde a validade; guarde também o original."), "aviso"))
+            v.addWidget(_texto(tr("A assinatura digital perde a validade na cópia; guarde também o original."), "aviso"))
         self.niveis = {}
         for k, t in (("leve", tr("Leve: imagens quase iguais, boas para imprimir (220 dpi)")),
                      ("media", tr("Média: boa leitura na tela (150 dpi)")),

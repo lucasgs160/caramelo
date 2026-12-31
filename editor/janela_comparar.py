@@ -684,6 +684,10 @@ class Comparacoes:
             if antes.par and antes.par is depois.par:
                 self._comparar(antes.par)
 
+    def _comparar_abas(self, a, b):
+        """Na ordem das abas: quem abre a versão antiga e depois a nova está com a nova na tela."""
+        self._comparar_com(*sorted((a, b), key=self.guias.index))
+
     def comparar_dois(self):
         d = DialogoComparar(self)
         if d.exec() != Dialogo.Accepted:
@@ -864,6 +868,8 @@ class DialogoComparar(Dialogo):
                 antes, depois = atual.par.guias
             else:
                 antes, depois = atual, next((x for x in self.opcoes if x.pasta != atual.pasta), None)
+                if depois and janela.guias.index(depois) < janela.guias.index(atual):  # a ordem das abas, como em _comparar_abas
+                    antes, depois = depois, atual
             for c, x in zip(self.caixas, (antes, depois)):
                 c.setCurrentIndex(next((k for k, y in enumerate(self.opcoes) if x and not isinstance(y, Path) and y.pasta == x.pasta), -1))
         self._conferir()

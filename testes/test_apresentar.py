@@ -6,7 +6,7 @@ from pathlib import Path
 import pymupdf, pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QMouseEvent
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
 from editor import anonimizar, apresentar, favoritos, janela_arquivos, pecas
 from editor.pdfio import compor
 from editor.sessao import Aba
@@ -329,9 +329,10 @@ def test_seta_no_fim_da_anotacao_nao_passa_a_pagina(w, duas):
     a.ir(1); tecla(c, Qt.Key_Left); tecla(c, Qt.Key_Backspace); tecla(c, Qt.Key_Z, Qt.ControlModifier); assert a.i == 1
 
 
-def test_copia_sem_anotacoes_respeita_a_anonimizacao(w, tmp_path, monkeypatch):
-    a = w.aba; u = a.estado.pags[0].uid; a.aplicar(replace(a.estado, falas={u: "x"}), set()); a.somar_objs(u, [{"id": "t1", "t": "anon", "rot": 0, "x": 30.0, "y": 30.0, "w": 260.0, "h": 50.0}]); pedidos = []; monkeypatch.setattr(w, "_confirmar_anon", lambda *_: pedidos.append(1) or "aqui"); w._anon_dados = True
-    n = tmp_path / "s.pdf"; monkeypatch.setattr(janela_arquivos.QFileDialog, "getSaveFileName", lambda *_: (str(n), "")); vistos = []; g = a.acervo.gravar; monkeypatch.setattr(a.acervo, "gravar", lambda *x, **k: (vistos.append(k["dados"]), g(*x, **k))); w.copia_sem_falas(); assert pedidos == [1] and vistos == [True] and "segredo" not in pymupdf.open(n)[0].get_text() and a.sujo
+def test_copia_sem_anotacoes_espera_a_anonimizacao(w, tmp_path, monkeypatch):
+    """Como as outras cópias: antes, a pessoa salva o que marcou para anonimizar."""
+    a = w.aba; u = a.estado.pags[0].uid; a.aplicar(replace(a.estado, falas={u: "x"}), set()); a.somar_objs(u, [{"id": "t1", "t": "anon", "rot": 0, "x": 30.0, "y": 30.0, "w": 260.0, "h": 50.0}]); ditos = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *x: ditos.append(x[2])); monkeypatch.setattr(janela_arquivos.QFileDialog, "getSaveFileName", lambda *_: 1 / 0); w.copia_sem_falas(); assert len(ditos) == 1 and "Salve o documento primeiro" in ditos[0]
 
 
 def test_copia_de_pdf_assinado_avisa(w, tmp_path, monkeypatch):
@@ -486,3 +487,11 @@ def test_botao_escolhido_e_desativado_se_distinguem(w):
     def pontos(q): o = q.mapTo(b, QPoint(0, 0)); return [[im.pixelColor(int((o.x() + x) * d), int((o.y() + y) * d)) for x in range(4, q.width() - 4)] for y in range(4, q.height())]
     claro = lambda q: max(c.lightness() for l in pontos(q)[:-4] for c in l); assert claro(b.fer.modos["marca"]) > 230 > 190 > claro(b.b_antes) and claro(b.fer.b_desf) < 190
     linha = lambda q: any(c.hue() in range(20, 50) and c.saturation() > 100 for l in pontos(q)[-3:] for c in l); assert linha(b.fer.modos["caneta"]) and not linha(b.fer.modos["marca"]) and not linha(b.fer.modos["ponteiro"])
+
+
+def test_apresentar_nos_dois_menus(w):
+    """No menu do cachorro, só com um PDF aberto, e também na seta da tela cheia."""
+    def do_cachorro(): m = QMenu(); w._menu_casa(m); return m, [a for a in m.actions() if a.text().startswith("Apresentar")]
+    assert any(a.text() == "Apresentar\tShift+F5" for m in w.rodape.findChildren(QMenu) for a in m.actions())
+    m, (a,) = do_cachorro(); a.trigger(); assert w.apresentacao
+    w.apresentacao.sair(False); w.fechar_guia(0); assert not do_cachorro()[1]

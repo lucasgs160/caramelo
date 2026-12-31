@@ -1,4 +1,4 @@
-import os, sys
+import gc, os, sys
 from pathlib import Path
 import pytest
 os.environ.setdefault("EDITOR_PDF_DADOS", str(Path(os.environ["TEMP"]) / "editor-pdf-testes"))
@@ -11,6 +11,13 @@ import pymupdf
 def app():
     from PySide6.QtWidgets import QApplication
     yield QApplication.instance() or QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def sem_restos():
+    """Cada teste abandona a sua janela. Se a limpeza de memória a destruir na linha de execução de outro teste, o Qt cai."""
+    yield
+    gc.collect()
 
 
 @pytest.fixture

@@ -121,7 +121,7 @@ class DialogoAchatar(_DialogoCopia):
         if aba.estado.falas:
             v.addWidget(_texto(tr("As anotações da apresentação não vão para a cópia.")))
         if aba.assinado:
-            v.addWidget(_texto(tr("Este PDF tem assinatura digital. Na cópia, ela perde a validade; guarde também o original."), "aviso"))
+            v.addWidget(_texto(tr("A assinatura digital perde a validade na cópia; guarde também o original."), "aviso"))
         self.recado = _texto("", "aviso")
         self.recado.hide()
         v.addWidget(self.recado)
@@ -178,7 +178,7 @@ def recuperado(r: dict) -> list[str]:
     if p := r["falhas"]:
         t.append(trn(len(p), "{0} página da cópia perdeu alguma parte, como fonte ou imagem: {1}.", "{0} páginas da cópia perderam alguma parte, como fonte ou imagem: {1}.", intervalos(p)))
     if r["assinado"]:
-        t.append(tr("A assinatura digital perde a validade na cópia."))
+        t.append(tr("A assinatura digital perde a validade na cópia; guarde também o original."))
     return t
 
 
@@ -240,7 +240,7 @@ class DialogoReparar(_DialogoCopia):
         self.feito = self.saida
         self.b_ir.setEnabled(True)
         self.b_ir.setFocus()
-        self._dizer("\n\n".join(t) if t else trn(n, "A cópia tem {0} página e foi só gravada de novo.", "A cópia tem {0} páginas e foi só gravada de novo."))
+        self._dizer("\n\n".join(t) if t else trn(n, "A cópia tem {0} página e não precisou de reparo.", "A cópia tem {0} páginas e não precisou de reparo."))
 
     def _parou(self):
         self.barra.hide()

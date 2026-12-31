@@ -217,3 +217,13 @@ def test_so_entrou_nao_mostra_zero(app, tmp_path, fechar): w, c = fechar(abrir(t
 def test_pagina_so_na_primeira_diferenca_dela(app, tmp_path, fechar):
     p = varias(2); s = p[0].split(); s[5], s[60] = "UM", "DOIS"; r = p[1].split(); r[20] = "TRES"; w, c = fechar(abrir(tmp_path, p, [" ".join(s), " ".join(r)]))
     assert [w.lista_dif.item(k).data(jc.TITULO) for k in range(3)] == ["Página 1", None, "Página 2"] and all("Página" in w.lista_dif.item(k).data(Qt.AccessibleTextRole) for k in range(3))
+
+
+@pytest.mark.parametrize("na_tela", (0, 1))
+def test_antes_e_a_aba_da_esquerda(app, tmp_path, fechar, na_tela):
+    """Quem abre a versão antiga e depois a nova está com a nova na tela, e ela não pode virar o "antes"."""
+    w = janela(tmp_path / "dados"); fechar((w, 0))
+    for n, t in (("v1", "prazo de 30 dias"), ("v2", "prazo de 35 dias")): w.abrir_arquivo(str(feito(tmp_path, n, t))); esperar(60)
+    w.abas.setCurrentIndex(na_tela); assert [x.nome for x in jc.DialogoComparar(w).escolhidos()] == ["v1.pdf", "v2.pdf"]
+    m = QMenu(w); w._itens_aba(m, w.guias[1 - na_tela]); next(a for a in m.actions() if a.text() == "Comparar com a aba atual").trigger()
+    c = w._comparacao(); assert ate(lambda: c.pronta) and [g.nome for g in c.par.guias] == ["v1.pdf", "v2.pdf"] and textos(c) == [("30", "35")]; w.close()

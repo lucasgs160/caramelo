@@ -224,6 +224,29 @@ def test_recorte_sem_telemetria(app):
     assert r.stdout.strip() == "[1] 1", r.stderr
 
 
+def test_fechar_com_outra_abertura_ainda_ligada(app, monkeypatch, capfd):
+    """O canal some com a janela: o recado pela metade não pode virar erro."""
+    import sys
+    import time
+
+    import shiboken6
+    from PySide6.QtNetwork import QLocalServer
+    monkeypatch.setattr(local, "CANAL", f"caramelo-fechar-{os.getpid()}")
+    s, veio, erros = QLocalServer(), [], []
+    monkeypatch.setattr(sys, "excepthook", lambda *e: erros.append(e[1]))
+    assert s.listen(local.CANAL)
+    local.receber(s, veio.append)
+    with open(rf"\\.\pipe\{local.CANAL}", "r+b", buffering=0):
+        fim = time.monotonic() + 5
+        while not s.children() and time.monotonic() < fim:
+            app.processEvents()
+        for _ in range(20):
+            app.processEvents()
+        shiboken6.delete(s)
+        app.processEvents()
+    assert not veio and not erros and "already deleted" not in capfd.readouterr().err
+
+
 def test_canal_de_outra_conta_nao_recebe_os_caminhos(app, monkeypatch):
     import threading
     import time

@@ -24,7 +24,7 @@ from .janela_paginas import Paginas
 from .paineis import BUSCA, Painel
 from .painel_campos import PainelCampos
 from .pdfio import SenhaNecessaria
-from .pecas import Barra, Dica, FaixaOpcoes, janela_atalhos
+from .pecas import Barra, Dica, FaixaOpcoes, janela_atalhos, teclas
 from .sessao import Aba, Sessao
 from .vista import Vista
 
@@ -99,7 +99,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         casa.setObjectName("casa")
         casa.setIcon(QIcon(tema.cachorro(56, 2)))
         casa.setIconSize(QSize(28, 28))
-        casa.setToolTip(tr("Abrir, converter, recentes, compactar, senha e atalhos"))
+        casa.setToolTip(tr("Abrir, juntar, digitalizar, converter, comparar, reparar e atalhos"))
         casa.setAccessibleName(tr("Menu do Caramelo"))
         casa.setPopupMode(QToolButton.InstantPopup)
         mc = QMenu(casa)
@@ -197,7 +197,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         self.b_ferr["forma"] = b
         h.addWidget(b)
         h.addWidget(self._sep())
-        self.b_pag = self._botao("paginas", tr("Inserir, girar, excluir, numerar, juntar, dividir e reconhecer texto"), None, texto=tr("Páginas"))
+        self.b_pag = self._botao("paginas", tr("Inserir, girar, cortar, mudar o tamanho, excluir, numerar, juntar, dividir e reconhecer texto"), None, texto=tr("Páginas"))
         self.b_pag.setAccessibleName(tr("Páginas"))
         self.b_pag.setPopupMode(QToolButton.InstantPopup)
         mp = QMenu(self.b_pag)
@@ -328,10 +328,10 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         rh.addWidget(self.zoom)
         rh.addWidget(self._botao("mais", tr("Aumentar zoom (Ctrl++)"), lambda: self._zoom(1.15)))
         rh.addWidget(self._sep())
-        b = self._botao("tela_cheia", tr("Tela cheia para ler (F11)"), self._tela_cheia)
+        b = self._botao("tela_cheia", tr("Tela cheia (F11). Na seta, apresentar"), self._tela_cheia)
         b.setPopupMode(QToolButton.MenuButtonPopup)
         ms = QMenu(b)
-        for icone, nome, fn in (("tela_cheia", tr("Tela cheia para ler") + "\tF11", self._tela_cheia), ("apresentar", tr("Apresentar") + "\tShift+F5", self.apresentar),
+        for icone, nome, fn in (("tela_cheia", tr("Tela cheia para ler") + "\tF11", self._tela_cheia), ("apresentar", tr("Apresentar") + "\t" + teclas("Shift+F5"), self.apresentar),
                                 ("nota", tr("Tela do apresentador"), lambda: self.apresentar(True))):
             a = ms.addAction(tema.icone(icone), nome, lambda fn=fn: fn())
             self._icones.append((a, icone))
@@ -382,7 +382,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         self._icones.append((c, "seta_baixo"))
         m = QMenu(c)
         m.setLayoutDirection(Qt.LeftToRight)
-        for ic, t, fn in (("digitalizar", tr("Digitalizar…"), self.digitalizar), ("imagem", tr("Imagens para PDF…"), lambda: self.imagens_para_pdf()), ("paginas", tr("PDF para imagens…"), self.exportar),
+        for ic, t, fn in (("digitalizar", tr("Digitalizar…"), self.digitalizar), ("imagem", tr("Imagens para PDF…"), lambda: self.imagens_para_pdf()), ("paginas", tr("Juntar em um PDF…"), self.juntar_em_um), ("paginas", tr("PDF para imagens…"), self.exportar),
                           ("imagem", tr("Extrair imagens…"), self.extrair_imagens), ("salvar", tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)):
             self._icones.append((m.addAction(tema.icone(ic), t, fn), ic))
         c.setMenu(m)
@@ -473,6 +473,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         m.addAction(tr("Criar PDF em branco"), lambda: self.abrir_arquivo(None))
         m.addAction(tr("Digitalizar…"), self.digitalizar)
         m.addAction(tr("Imagens para PDF…"), lambda: self.imagens_para_pdf())
+        m.addAction(tr("Juntar em um PDF…"), self.juntar_em_um)
         if not self.vista:
             m.addAction(tr("PDF para imagens…"), self.exportar)
             m.addAction(tr("Extrair imagens…"), self.extrair_imagens)
@@ -482,6 +483,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         if self.vista:
             m.addSeparator()
             m.addAction(tr("Neste PDF")).setEnabled(False)
+            m.addAction(tr("Apresentar") + f" ({teclas('Shift+F5')})", lambda: self.apresentar())
             m.addAction(tr("Salvar como…"), self.salvar_como)
             m.addAction(tr("Proteger com senha…"), self.proteger)
             m.addAction(tr("Dados do arquivo…"), self.dados_do_arquivo)
@@ -491,7 +493,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
             m.addAction(tr("Extrair imagens…"), self.extrair_imagens)
             m.addAction(tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)
         abertos = {g.caminho for g in self.guias}  # esses já têm aba
-        rec = [c for c in self.cfg["recentes"] if Path(c) not in abertos and Path(c).exists()][:10]
+        rec = [c for c in self.cfg["recentes"] if Path(c) not in abertos and Path(c).exists()][:5 if self.vista else 10]  # com um PDF aberto, o menu já é comprido
         if rec:
             m.addSeparator()
             m.addAction(tr("Abertos recentemente")).setEnabled(False)
@@ -779,9 +781,9 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         dica = str(g.caminho) if g.caminho else tr("Ainda não salvo no computador")
         editada = tr("\nHá edições que não estão no arquivo original.") if g.sujo else ""
         dica += editada
-        junto = "" if not g.par else tr("Este PDF nos dois lados") if g.par.mesmo else tr("Lado a lado com {0}", g.par.outra(g).nome)
-        self.abas.setTabToolTip(i, dica + ("\n" + junto if junto else ""))
-        self.abas.setAccessibleTabName(i, ". ".join(x for x in (g.nome, junto, editada.strip()) if x))
+        junto = tr("Clique com o botão direito para abrir lado a lado ou comparar.") if not g.par else tr("Este PDF nos dois lados") if g.par.mesmo else tr("Lado a lado com {0}", g.par.outra(g).nome)
+        self.abas.setTabToolTip(i, dica + "\n" + junto)
+        self.abas.setAccessibleTabName(i, ". ".join(x for x in (g.nome, junto if g.par else "", editada.strip()) if x))
         if g.vista:
             g.vista.setAccessibleName(g.nome)
         if par and g.par:  # a dica da outra cita o nome desta

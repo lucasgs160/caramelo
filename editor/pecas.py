@@ -14,6 +14,11 @@ def sem_formato(t: str) -> str:
     return Qt.convertFromPlainText(t) if Qt.mightBeRichText(t) else t
 
 
+def teclas(t: str) -> str:
+    """O nome que cada idioma dá à tecla: "Shift+F5", "Mayús+F5", "Maj+F5"."""
+    return t.replace("Shift", tr("Shift"))
+
+
 def em_linhas(p, fonte, t: str, r, alt: float, linhas: int, negrito=(0, 0)):
     """Escreve `t` em até `linhas` linhas dentro de `r`, com reticências no que não couber. `negrito`: (início, tamanho)."""
     todo, corte = t, None
@@ -265,17 +270,17 @@ class Barra(QWidget):
 
 ATALHOS = (
     (tr("Ler"), ((tr("Próxima página ou anterior"), "Page Down, Page Up"), (tr("Tela cheia"), "F11"), (tr("Buscar"), "Ctrl+F"),
-             (tr("Próximo resultado ou anterior"), "F3, Shift+F3"), (tr("Voltar de um link"), "Alt+←"), (tr("Painel lateral"), "F4"),
-             (tr("Adicionar ou retirar um favorito"), "Ctrl+B"), (tr("Próxima diferença ou anterior"), "F7, Shift+F7"),
+             (tr("Próximo resultado ou anterior"), teclas("F3, Shift+F3")), (tr("Voltar de um link"), "Alt+←"), (tr("Painel lateral"), "F4"),
+             (tr("Adicionar ou retirar um favorito"), "Ctrl+B"), (tr("Próxima diferença ou anterior"), teclas("F7, Shift+F7")),
              (tr("Aumentar ou diminuir"), "Ctrl++, Ctrl+-"), (tr("Ajustar à largura ou à página"), "Ctrl+0, Ctrl+9"),
              (tr("Mover a página"), tr("Espaço e arrastar")))),
     (tr("Marcar"), ((tr("Marcar texto"), "G"), (tr("Marcar em uma das cores"), "1 a 9"), (tr("Sublinhar"), "S"), (tr("Riscar"), "R"), (tr("Caneta"), "C"),
                 (tr("Borracha"), "B"), (tr("Comentário"), "N"), (tr("Caixa de texto"), "T"), (tr("Anonimizar"), "A"), (tr("Selecionar"), tr("V ou Esc")))),
     (tr("Editar"), ((tr("Desfazer ou refazer"), "Ctrl+Z, Ctrl+Y"), (tr("Copiar, recortar ou colar"), "Ctrl+C, Ctrl+X, Ctrl+V"),
                 (tr("Duplicar"), "Ctrl+D"), (tr("Agrupar"), "Ctrl+G"), (tr("Excluir"), tr("Delete")))),
-    (tr("Apresentar"), ((tr("Começar na página atual"), "Shift+F5"), (tr("Próxima página ou anterior"), tr("→ ou Espaço, ←")), (tr("Ponteiro"), "L"),
+    (tr("Apresentar"), ((tr("Começar na página atual"), teclas("Shift+F5")), (tr("Próxima página ou anterior"), tr("→ ou Espaço, ←")), (tr("Ponteiro"), "L"),
                     (tr("Caneta"), "C"), (tr("Marca-texto (G)").split(" (")[0], "G"), (tr("Desfazer o risco"), "Ctrl+Z"), (tr("Trocar as telas"), "T"), (tr("Mostrar os botões"), tr("Mouse embaixo, à esquerda")), (tr("Sair"), "Esc"))),
-    (tr("Arquivo"), ((tr("Abrir"), "Ctrl+O"), (tr("Salvar"), "Ctrl+S"), (tr("Salvar como"), "Ctrl+Shift+S"), (tr("Imprimir"), "Ctrl+P"),
+    (tr("Arquivo"), ((tr("Abrir"), "Ctrl+O"), (tr("Salvar"), "Ctrl+S"), (tr("Salvar como"), teclas("Ctrl+Shift+S")), (tr("Imprimir"), "Ctrl+P"),
                  (tr("Fechar a aba"), "Ctrl+W"), (tr("Próxima aba"), "Ctrl+Tab"), (tr("Esta lista"), "F1"))),
 )
 

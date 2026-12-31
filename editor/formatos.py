@@ -45,7 +45,7 @@ def mudancas(r: dict, formato: str) -> list[str]:
         t.append(trn(len(ps), "{0} página com transparência virou imagem, sem texto selecionável (p. {1}).",
                      "{0} páginas com transparência viraram imagem, sem texto selecionável (p. {1}).", quais))
     if fs := r["fontes"]:
-        t.append(tr("Letras que não vinham no PDF foram trocadas por parecidas: {0}. Confira a aparência.", ", ".join(fs[:5]) + ("…" if len(fs) > 5 else "")))
+        t.append(tr("Fontes que não vinham no PDF foram trocadas por parecidas: {0}. Confira a aparência.", ", ".join(fs[:5]) + ("…" if len(fs) > 5 else "")))
     return t
 
 
