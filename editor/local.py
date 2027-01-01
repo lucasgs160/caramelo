@@ -10,14 +10,19 @@ import time
 import zlib
 from pathlib import Path
 
+WINDOWS = sys.platform == "win32"
+if not WINDOWS:
+    from . import linux
 INSTALADO = bool(getattr(sys, "frozen", False))  # programa instalado, e não o código rodando no Python
 RAIZ = Path(sys.executable).parent if INSTALADO else Path(__file__).resolve().parent.parent
 # Instalado, o que é da pessoa fica na pasta dela: a do programa é trocada a cada atualização.
-PESSOAL = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Caramelo" if INSTALADO else RAIZ
+PESSOAL = RAIZ if not INSTALADO else Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Caramelo" if WINDOWS else linux.pasta_pessoal()
 DADOS = Path(os.environ.get("EDITOR_PDF_DADOS") or PESSOAL / "dados")
 MODELOS = PESSOAL / "modelos"  # os baixados; os do instalador completo ficam na pasta do programa
 LEITOR_PADRAO = "ms-settings:defaultapps?registeredAppUser=Caramelo"  # o nome registrado pelo instalador
 CANAL = f"editor-pdf-{getpass.getuser()}-{zlib.crc32(str(DADOS).lower().encode()):08x}"
+if not WINDOWS:
+    CANAL = str(linux.pasta_do_canal() / CANAL)
 SINAL = "CarameloAberto"  # o mesmo nome está em empacotar/caramelo.iss
 
 
@@ -40,13 +45,15 @@ def sair_da_pasta_do_pdf():
 
 def marcar_aberto():
     """Deixa um sinal no Windows enquanto o app estiver aberto: o instalador de uma versão nova espera ele sumir."""
-    if INSTALADO:  # o que roda pelo código não usa os arquivos que o instalador troca
+    if INSTALADO and WINDOWS:  # o que roda pelo código não usa os arquivos que o instalador troca
         import ctypes
         ctypes.windll.kernel32.CreateMutexW(None, False, SINAL)  # o Windows desfaz quando o programa termina
 
 
 def _e_meu(canal) -> bool:
-    """O canal foi criado por esta conta do Windows? Outra poderia usar o mesmo nome para receber os caminhos dos PDFs."""
+    """O canal foi criado por esta conta do computador? Outra poderia usar o mesmo nome para receber os caminhos dos PDFs."""
+    if not WINDOWS:
+        return linux.e_meu(canal)
     import ctypes
     import msvcrt
     from ctypes import byref, c_int, c_void_p as p, c_ulong
@@ -98,6 +105,8 @@ def receber(servidor, fn):
                 if not isValid(c):  # a janela se fechou com a outra abertura ainda ligada
                     return
                 recado = bytes(c.readAll()).decode("utf-8", "surrogatepass")  # o Windows aceita nomes que não são texto válido
+                if not WINDOWS:
+                    recado = linux.guardar_a_vez(recado)
                 c.deleteLater()
                 fn(recado)
             if c.state() == c.LocalSocketState.UnconnectedState:
@@ -120,38 +129,50 @@ def _pode_vir_a_frente(canal):
         pass
 
 
+def _tomar_a_vez() -> bool:
+    """True se nenhuma outra abertura está com a vez. O sistema a devolve quando o programa termina."""
+    if not WINDOWS:
+        return linux.tomar_a_vez(CANAL)
+    import ctypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateMutexW.restype, k.CloseHandle.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+    ctypes.set_last_error(0)
+    h = k.CreateMutexW(None, False, f"Local\\{CANAL}")
+    if h and ctypes.get_last_error() == 183:  # já havia
+        k.CloseHandle(h)
+        return False
+    return True
+
+
 def so_uma(arquivos: list[str], espera=30.0) -> bool:
     """True se outra abertura ficou com os arquivos. False: esta vai ser a janela.
 
     Com vários arquivos escolhidos, o Windows abre o programa várias vezes quase juntas. A primeira ainda está carregando
     quando as outras chegam: elas esperam o canal dela, em vez de abrir uma janela cada."""
-    import ctypes
-    k = ctypes.WinDLL("kernel32", use_last_error=True)
-    k.CreateMutexW.restype, k.CloseHandle.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
     fim = time.monotonic() + espera
     while True:
         r = entregar(arquivos)
         if r is not False:
             return bool(r)
-        ctypes.set_last_error(0)
-        h = k.CreateMutexW(None, False, f"Local\\{CANAL}")  # o Windows desfaz quando o programa termina
-        if not h or ctypes.get_last_error() != 183:  # não havia: a vez é desta
-            return False
-        k.CloseHandle(h)
-        if time.monotonic() > fim:
+        if _tomar_a_vez() or time.monotonic() > fim:
             return False
         time.sleep(.1)
 
 
-def entregar(arquivos: list[str], espera=30.0) -> bool | None:
-    """Passa os arquivos à janela que já existe. False se não há nenhuma; None se o canal é de outra conta.
+def _ligar():
+    """O canal da janela aberta. FileNotFoundError se não há nenhuma.
 
-    O canal do Qt no Windows é um "named pipe", que se abre como um arquivo: assim não é preciso
-    carregar o Qt só para isso.
+    No Windows, o canal do Qt é um "named pipe", que se abre como um arquivo; no Linux, um "socket". Nos dois, não é
+    preciso carregar o Qt só para isso.
     """
+    return open(rf"\\.\pipe\{CANAL}", "r+b", buffering=0) if WINDOWS else linux.ligar(CANAL)
+
+
+def entregar(arquivos: list[str], espera=30.0) -> bool | None:
+    """Passa os arquivos à janela que já existe. False se não há nenhuma; None se o canal é de outra conta."""
     for _ in range(20):
         try:
-            canal = open(rf"\\.\pipe\{CANAL}", "r+b", buffering=0)
+            canal = _ligar()
             break
         except FileNotFoundError:
             return False
@@ -162,12 +183,16 @@ def entregar(arquivos: list[str], espera=30.0) -> bool | None:
     if not _e_meu(canal):
         canal.close()
         return None
-    _pode_vir_a_frente(canal)
+    recado = "\n".join(arquivos or ["mostrar"])
+    if WINDOWS:
+        _pode_vir_a_frente(canal)
+    else:
+        recado = linux.com_a_vez(recado)
 
     def mandar():
         try:
             with canal:
-                canal.write("\n".join(arquivos or ["mostrar"]).encode("utf-8", "surrogatepass"))
+                canal.write(recado.encode("utf-8", "surrogatepass"))
         except OSError:
             pass  # a janela fechou neste instante
     # a escrita só termina quando a janela lê; se ela estiver travada, esta abertura não fica presa

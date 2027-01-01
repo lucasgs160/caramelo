@@ -1,6 +1,7 @@
 """Juntar PDFs e imagens em um PDF novo: a janela em que se ordenam os arquivos e a montagem."""
 from __future__ import annotations
 
+import os
 import shutil
 from collections import deque
 from dataclasses import dataclass, field, replace
@@ -253,8 +254,8 @@ class DialogoJuntar(Dialogo):
 
     def faltam(self, caminhos) -> list:
         """Os que ainda não estão na lista nem a caminho dela."""
-        ja = {str(x.caminho).lower() for x in self.pecas()} | {str(c).lower() for c in self.leitura.fila}
-        return [c for c in caminhos if str(c).lower() not in ja]
+        ja = {os.path.normcase(x.caminho) for x in self.pecas()} | {os.path.normcase(c) for c in self.leitura.fila}
+        return [c for c in caminhos if os.path.normcase(c) not in ja]
 
     def _escolher(self):
         ps = self.pecas()

@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, 
 
 from . import VERSAO, dialogos, idioma, ocr, pintura, tema
 from .idioma import tr, trn
-from .local import INSTALADO, LEITOR_PADRAO
+from .local import INSTALADO, LEITOR_PADRAO, WINDOWS
 from .janela_arquivos import Arquivos
 from .janela_base import Guia
 from .faixa_abas import Abas
@@ -511,7 +511,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         a.setChecked(self.cfg["escuro"])
         self._menu_idioma(m.addMenu(tr("Idioma") if idioma.ATUAL == "en" else tr("Idioma") + " (Language)"))
         m.addAction(tr("Atalhos do teclado (F1)"), self._mostrar_atalhos)
-        if INSTALADO:  # o Windows só aceita que a própria pessoa escolha, na tela dele
+        if INSTALADO and WINDOWS:  # o Windows só aceita que a própria pessoa escolha, na tela dele
             m.addAction(tr("Usar como leitor padrão de PDF…"), lambda: QDesktopServices.openUrl(QUrl(LEITOR_PADRAO)))
         m.addSeparator()
         m.addAction(tr("Funções extras…"), self._extras)
@@ -523,7 +523,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
 
     def _menu_idioma(self, m):
         grupo = QActionGroup(m)
-        for k, nome in ((idioma.AUTO, tr("Automático, o do Windows")), *idioma.NOMES.items()):
+        for k, nome in ((idioma.AUTO, tr("Automático, o do Windows") if WINDOWS else tr("Automático, o do sistema")), *idioma.NOMES.items()):
             a = grupo.addAction(m.addAction(nome, lambda k=k: self._idioma(k)))
             a.setCheckable(True)
             a.setChecked(k == self.cfg["idioma"])

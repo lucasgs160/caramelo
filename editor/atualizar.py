@@ -24,7 +24,7 @@ from PySide6.QtWidgets import QCheckBox, QProgressBar, QVBoxLayout
 from . import CODIGO, VERSAO
 from .dialogos import _botoes, _texto
 from .idioma import ATUAL, tr
-from .local import INSTALADO, PESSOAL
+from .local import INSTALADO, PESSOAL, WINDOWS
 from .pecas import Dialogo
 
 # Chave pública (o arquivo caramelo.pub). Para trocar de chave, ponha a nova ao lado desta por algumas versões.
@@ -48,7 +48,8 @@ class Versao:
 
 
 def ativa() -> bool:
-    return INSTALADO and bool(CODIGO)
+    """No Linux, ainda não: a conferência da assinatura e o instalador daqui são do Windows."""
+    return WINDOWS and INSTALADO and bool(CODIGO)
 
 
 def ordem(numero: str) -> tuple:

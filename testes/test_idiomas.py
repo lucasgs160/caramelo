@@ -56,7 +56,7 @@ def test_plural_e_sentido(tmp_path):
 
 
 def test_escolha(tmp_path, monkeypatch):
-    monkeypatch.setattr(idioma, "do_windows", lambda: "en")
+    monkeypatch.setattr(idioma, "do_sistema", lambda: "en")
     monkeypatch.setattr(idioma, "DADOS", tmp_path)
     f = tmp_path / "config.json"
     assert idioma._da_configuracao() == "en"  # primeira vez: o do Windows
@@ -72,12 +72,13 @@ def test_quem_ja_usava_continua_em_portugues(tmp_path):
     assert Sessao(tmp_path / "novo").config["idioma"] == "auto"
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="só do Windows")
 def test_idioma_do_windows(monkeypatch):
     import ctypes
     from types import SimpleNamespace as N
     for codigo, certo in ((0x0416, "pt"), (0x0816, "pt"), (0x0409, "en"), (0x080A, "es"), (0x0C0C, "fr"), (0x0407, "en")):
         monkeypatch.setattr(ctypes, "windll", N(kernel32=N(GetUserDefaultUILanguage=lambda: codigo)))
-        assert idioma.do_windows() == certo
+        assert idioma.do_sistema() == certo
 
 
 JANELA = """

@@ -41,6 +41,7 @@ def principal():
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Caramelo.LeitorPDF")
     app = QApplication(sys.argv)
     app.setApplicationName(tema.NOME)
+    app.setDesktopFileName("caramelo")  # no Linux, liga a janela ao ícone do menu
     icone = Path(__file__).with_name("icone.ico")
     app.setWindowIcon(QIcon(str(icone)))
     trad = QTranslator(app)

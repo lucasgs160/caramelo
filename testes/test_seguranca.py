@@ -1,6 +1,7 @@
 """Um PDF não é de confiança: ele não executa programas nem faz o app buscar arquivos fora da aba."""
 import json
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace as N
 
@@ -49,6 +50,7 @@ def objetos(a):
     return [o for l in a.estado.objs.values() for o in l]
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="só do Windows")
 def test_programa_do_windows_pelo_caminho_completo(app, monkeypatch):
     chamado = []
     monkeypatch.setattr(impressao.QProcess, "startDetached", lambda *a: chamado.append(a[0]))
@@ -226,7 +228,6 @@ def test_recorte_sem_telemetria(app):
 
 def test_fechar_com_outra_abertura_ainda_ligada(app, monkeypatch, capfd):
     """O canal some com a janela: o recado pela metade não pode virar erro."""
-    import sys
     import time
 
     import shiboken6
@@ -236,7 +237,7 @@ def test_fechar_com_outra_abertura_ainda_ligada(app, monkeypatch, capfd):
     monkeypatch.setattr(sys, "excepthook", lambda *e: erros.append(e[1]))
     assert s.listen(local.CANAL)
     local.receber(s, veio.append)
-    with open(rf"\\.\pipe\{local.CANAL}", "r+b", buffering=0):
+    with local._ligar():
         fim = time.monotonic() + 5
         while not s.children() and time.monotonic() < fim:
             app.processEvents()
@@ -255,7 +256,7 @@ def test_canal_de_outra_conta_nao_recebe_os_caminhos(app, monkeypatch):
     s, veio = QLocalServer(), []
     assert s.listen(local.CANAL)
     local.receber(s, veio.append)
-    with open(rf"\\.\pipe\{local.CANAL}", "r+b", buffering=0) as c:
+    with local._ligar() as c:
         assert local._e_meu(c)
     monkeypatch.setattr(local, "_e_meu", lambda c: False)
     r = []
@@ -270,6 +271,7 @@ def test_canal_de_outra_conta_nao_recebe_os_caminhos(app, monkeypatch):
     s.close()
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="só do Windows")
 def test_dono_do_sistema_nao_e_a_pessoa():
     """Um arquivo do próprio Windows tem outro dono: a conferência precisa dizer não."""
     with open(r"C:\Windows\System32\notepad.exe", "rb") as f:

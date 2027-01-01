@@ -1,4 +1,5 @@
-"""De onde vêm as páginas a digitalizar: scanner, câmera e as fotos do celular vinculado. Só do Windows.
+"""De onde vêm as páginas a digitalizar: scanner, câmera e as fotos do celular vinculado. Só do Windows: no Linux, por enquanto, fica
+a galeria, com as fotos do computador (`FONTES`).
 
 Nada aqui liga um aparelho sozinho: listar só pergunta os nomes. As câmeras ligam em `Camera.start` e desligam ao parar.
 """
@@ -15,9 +16,11 @@ from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QImage
 
 from .idioma import tr
+from .local import WINDOWS
 
 FOTOS = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif")  # as HEIC não abrem, mas a pessoa precisa saber
 DPIS = (150, 200, 300, 600)
+FONTES = ("galeria", "camera", "scanner") if WINDOWS else ("galeria",)  # de onde a janela Digitalizar aceita páginas
 CORES = ("cor", "cinza", "pb")
 SEM_IMAGEM = tr("Esta câmera não mostrou imagem. Confira a conexão e ligue de novo.")
 

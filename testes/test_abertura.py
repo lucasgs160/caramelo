@@ -17,6 +17,7 @@ def test_janela_pronta_sem_bibliotecas_pesadas(tmp_path):
     assert rodar("import sys\nfrom PySide6.QtWidgets import QApplication\na=QApplication([])\nfrom editor.janela import Janela\nfrom editor.sessao import Sessao\nj=Janela(Sessao()); j.aplicar_tema(); j.preparar(['x.pdf']); j.show(); a.processEvents()\n"
                  "print([m for m in ('pymupdf','numpy','PIL','onnxruntime') if m in sys.modules])", EDITOR_PDF_DADOS=str(tmp_path)) == "[]"
 
+@pytest.mark.skipif(sys.platform != "win32", reason="só do Windows")
 def test_segunda_abertura_nem_carrega_o_qt(tmp_path):
     assert rodar("import sys\nfrom editor import __main__ as m\nm.so_uma=lambda a: print(a) or True\nsys.argv=['x','C:/a b.pdf','n.txt']\nassert m.principal()==0\nprint('PySide6' in sys.modules)").splitlines() == [str(["C:\\a b.pdf"]), "False"]
 
@@ -31,9 +32,9 @@ def test_entregar_a_janela_aberta(app, monkeypatch):
 
 def test_recado_que_demora_chega_inteiro(app, monkeypatch):
     """Num computador lento, a outra abertura pode levar mais de um segundo entre ligar e escrever."""
-    s, veio = QLocalServer(), []; nome = f"caramelo-lento-{os.getpid()}"; assert s.listen(nome); local.receber(s, veio.append)
+    s, veio = QLocalServer(), []; monkeypatch.setattr(local, "CANAL", f"caramelo-lento-{os.getpid()}"); assert s.listen(local.CANAL); local.receber(s, veio.append)
     def lento():
-        with open(rf"\\.\pipe\{nome}", "r+b", buffering=0) as c: time.sleep(1.3); c.write(b"a.pdf\n"); time.sleep(.2); c.write(b"b.pdf")
+        with local._ligar() as c: time.sleep(1.3); c.write(b"a.pdf\n"); c.flush(); time.sleep(.2); c.write(b"b.pdf")
     threading.Thread(target=lento).start(); fim = time.time() + 6
     while not veio and time.time() < fim: app.processEvents(); time.sleep(.005)
     assert veio == ["a.pdf\nb.pdf"]; s.close()
@@ -69,6 +70,7 @@ def test_pdf_pedido_que_nao_abre_volta_para_a_aba(sessao, tmp_path, monkeypatch)
 def test_sem_nada_a_abrir_mostra_o_inicio(app, tmp_path):
     j = jan.Janela(Sessao(tmp_path / "d")); assert not j.preparar(); j.restaurar_sessao(); assert j.pilha.currentWidget() is j.inicio; j.close()
 
+@pytest.mark.skipif(sys.platform != "win32", reason="só do Windows")
 def test_salvar_sugere_a_pasta_documentos_do_windows(app, tmp_path, monkeypatch):
     """Ela pode estar no OneDrive ou em outro disco."""
     from editor import janela_arquivos as ja

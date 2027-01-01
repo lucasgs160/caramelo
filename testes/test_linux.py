@@ -1,0 +1,127 @@
+"""O que o Caramelo faz de outro jeito no Linux. O que não depende do sistema é conferido também no Windows."""
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+from editor import aparelhos, digitalizar, idioma, linux, local
+
+so_linux = pytest.mark.skipif(sys.platform == "win32", reason="só do Linux")
+RAIZ = Path(__file__).resolve().parent.parent
+VARIAVEIS = ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_ACTIVATION_TOKEN")
+
+
+@pytest.fixture(autouse=True)
+def limpo(monkeypatch):
+    for v in VARIAVEIS:
+        monkeypatch.setenv(v, "")  # assim, o que o teste mudar também volta ao que era
+
+
+@pytest.mark.parametrize("amb, certo", [
+    ({"LANG": "pt_BR.UTF-8"}, "pt"), ({"LANG": "es_AR.UTF-8"}, "es"), ({"LANG": "fr"}, "fr"), ({"LANG": "de_DE.UTF-8"}, "en"),
+    ({"LANG": "en_US.UTF-8", "LC_ALL": "fr_FR.UTF-8"}, "fr"), ({"LANG": "en_US.UTF-8", "LC_MESSAGES": "es_ES@euro"}, "es"),
+    ({"LANG": "de_DE.UTF-8", "LANGUAGE": "de:pt_BR:en"}, "pt"),  # a primeira que o Caramelo fala
+    ({"LANG": "C.UTF-8", "LANGUAGE": "pt_BR"}, "en"), ({"LANG": "POSIX"}, "en"), ({}, "en")])
+def test_idioma_do_sistema(monkeypatch, amb, certo):
+    monkeypatch.setattr(idioma, "WINDOWS", False)
+    for k, v in amb.items():
+        monkeypatch.setenv(k, v)
+    assert idioma.do_sistema() == certo
+
+
+def test_pasta_dos_dados(monkeypatch, tmp_path):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    assert linux.pasta_pessoal() == tmp_path / ".local" / "share" / "caramelo"
+    monkeypatch.setenv("XDG_DATA_HOME", "relativa")
+    assert linux.pasta_pessoal() == tmp_path / ".local" / "share" / "caramelo"
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "outra"))
+    assert linux.pasta_pessoal() == tmp_path / "outra" / "caramelo"
+
+
+def test_permissao_de_vir_a_frente(monkeypatch):
+    assert linux.com_a_vez("a.pdf\nb.pdf") == "a.pdf\nb.pdf"
+    monkeypatch.setenv("XDG_ACTIVATION_TOKEN", "abc-1")
+    recado = linux.com_a_vez("a.pdf\nb.pdf")
+    monkeypatch.setenv("XDG_ACTIVATION_TOKEN", "")
+    assert linux.guardar_a_vez(recado) == "a.pdf\nb.pdf" and os.environ["XDG_ACTIVATION_TOKEN"] == "abc-1"
+    assert linux.guardar_a_vez("mostrar") == "mostrar"
+
+
+def test_digitalizar_so_com_a_galeria(app, tmp_path, monkeypatch):
+    monkeypatch.setattr(aparelhos, "FONTES", ("galeria",))
+    monkeypatch.setattr(aparelhos, "listar", lambda: [])
+    d = digitalizar.DialogoDigitalizar(tmp_path / "abas")
+    d.show()
+    app.processEvents()
+    assert d.fonte == "galeria" and d.telas.currentIndex() == 1 and d.b_imagens.isVisible()
+    assert not any(b.isVisible() for b in (*d.b_fontes.values(), d.b_procurar, d.t_busca, d.b_webcams, d.t_sem))
+    d.done(0)
+
+
+@so_linux
+def test_dados_do_programa_instalado(tmp_path):
+    c = "import sys; sys.frozen = True\nfrom editor import local\nprint(local.DADOS, local.MODELOS, sep='|')"
+    amb = {k: v for k, v in os.environ.items() if k != "EDITOR_PDF_DADOS"} | {"XDG_DATA_HOME": str(tmp_path)}
+    s = subprocess.run([sys.executable, "-c", c], cwd=RAIZ, env=amb, capture_output=True, text=True, timeout=30).stdout.strip()
+    assert s == f"{tmp_path / 'caramelo' / 'dados'}|{tmp_path / 'caramelo' / 'modelos'}"
+
+
+@so_linux
+def test_canal_em_pasta_so_da_pessoa(monkeypatch, tmp_path):
+    aberta, fechada = tmp_path / "aberta", tmp_path / "fechada"
+    aberta.mkdir()
+    aberta.chmod(0o777)
+    fechada.mkdir()
+    fechada.chmod(0o700)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(fechada))
+    assert linux.pasta_do_canal() == fechada
+    atalho = tmp_path / "atalho"
+    atalho.symlink_to(fechada)
+    for ruim in (aberta, atalho, tmp_path / "falta", "relativa"):
+        monkeypatch.setenv("XDG_RUNTIME_DIR", str(ruim))
+        p = linux.pasta_do_canal()
+        assert p != Path(ruim) and p.stat().st_uid == os.getuid() and not p.stat().st_mode & 0o077
+
+
+@so_linux
+def test_canal_leva_o_recado_e_a_permissao(app, monkeypatch, tmp_path):
+    from PySide6.QtNetwork import QLocalServer
+    monkeypatch.setattr(local, "CANAL", str(tmp_path / "canal"))
+    monkeypatch.setenv("XDG_ACTIVATION_TOKEN", "abc-2")
+    assert local.entregar(["x"]) is False
+    s, veio, r = QLocalServer(), [], []
+    assert s.listen(local.CANAL)
+    local.receber(s, veio.append)
+    t = threading.Thread(target=lambda: r.append(local.entregar(["/a/ação.pdf", "/b/\udcff.pdf"])))  # o Linux aceita nomes que não são texto
+    t.start()
+    fim = time.time() + 5
+    while not veio and time.time() < fim:
+        app.processEvents()
+        time.sleep(.005)
+    t.join()
+    assert r == [True] and veio == ["/a/ação.pdf\n/b/\udcff.pdf"]
+    s.close()
+
+
+@so_linux
+def test_canal_que_sobrou_de_uma_queda(monkeypatch, tmp_path):
+    import socket
+    with socket.socket(socket.AF_UNIX) as s:
+        s.bind(str(tmp_path / "canal"))
+    monkeypatch.setattr(local, "CANAL", str(tmp_path / "canal"))
+    assert (tmp_path / "canal").exists() and local.entregar(["x"]) is False and local.so_uma(["x"]) is False
+
+
+@so_linux
+def test_a_vez_volta_quando_o_programa_termina(monkeypatch, tmp_path):
+    canal = str(tmp_path / "canal")
+    c = f"from editor import linux\nprint(linux.tomar_a_vez({canal!r}), flush=True)\ninput()"
+    p = subprocess.Popen([sys.executable, "-c", c], cwd=RAIZ, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    assert p.stdout.readline().strip() == "True" and not linux.tomar_a_vez(canal)
+    p.kill()
+    p.wait()
+    assert linux.tomar_a_vez(canal)

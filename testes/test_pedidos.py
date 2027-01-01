@@ -18,6 +18,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 
 # ---------------------------------------------------------------- argumentos
+@pytest.mark.skipif(sys.platform != "win32", reason="só do Windows")
 def test_argumentos():
     d = lambda *a: pedidos.dos_argumentos(list(a))
     assert d("C:/a b.pdf", "n.txt", "C:/B.PDF") == ["C:\\a b.pdf", "C:\\B.PDF"] and d() == []
@@ -176,9 +177,8 @@ def test_canal_de_outra_conta_abre_janela_propria(monkeypatch):
 
 
 def test_quem_nao_responde_nao_prende(monkeypatch):
-    import ctypes
-    monkeypatch.setattr(local, "CANAL", f"caramelo-mudo-{os.getpid()}"); monkeypatch.setattr(local, "entregar", lambda a: False); k = ctypes.windll.kernel32; h = k.CreateMutexW(None, False, f"Local\\{local.CANAL}")
-    t = time.time(); assert local.so_uma(["x"], .5) is False and .4 < time.time() - t < 3; k.CloseHandle(h)
+    monkeypatch.setattr(local, "CANAL", f"caramelo-mudo-{os.getpid()}"); monkeypatch.setattr(local, "entregar", lambda a: False); assert local._tomar_a_vez()
+    t = time.time(); assert local.so_uma(["x"], .5) is False and .4 < time.time() - t < 3
 
 
 def test_nome_que_nao_e_texto_valido(app, monkeypatch):

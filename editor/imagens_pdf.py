@@ -1,6 +1,7 @@
 """Imagens para PDF: a janela em que se ordenam as imagens e a gravação, uma por página."""
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import unicodedata
@@ -672,8 +673,8 @@ class DialogoImagens(Dialogo):
 
     def faltam(self, caminhos) -> list:
         """As que ainda não estão na lista nem a caminho dela."""
-        ja = {str(f.caminho).lower() for f in self.lista.fotos()} | {str(c).lower() for c in self.leitura.fila}
-        return [c for c in caminhos if str(c).lower() not in ja]
+        ja = {os.path.normcase(f.caminho) for f in self.lista.fotos()} | {os.path.normcase(c) for c in self.leitura.fila}
+        return [c for c in caminhos if os.path.normcase(c) not in ja]
 
     def _leu_tudo(self):
         if self.leitura.fila:

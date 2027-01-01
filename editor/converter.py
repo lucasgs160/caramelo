@@ -303,7 +303,7 @@ def _argumentos(formato, entrada, saida, senha, titulo) -> list[str]:
     ps = f"<</ColorACSImageDict {q} /GrayACSImageDict {q}>> setdistillerparams "
     a = ["-dBATCH", "-dNOPAUSE", "-dNOPROMPT", "-dSAFER", "-sDEVICE=pdfwrite", f"-r{PONTOS}", f"-sOutputFile={saida}", "-dAutoRotatePages=/None",
          "-dDownsampleColorImages=false", "-dDownsampleGrayImages=false", "-dDownsampleMonoImages=false",
-         f"-sFONTPATH={os.environ.get('SystemRoot', 'C:/Windows')}/Fonts".replace("\\", "/"), f"-sPDFPassword={senha}"]
+         "-sFONTPATH=" + (f"{os.environ.get('SystemRoot', 'C:/Windows')}/Fonts".replace("\\", "/") if os.name == "nt" else "/usr/share/fonts"), f"-sPDFPassword={senha}"]
     if formato == "x1":
         a += ["-dPDFX=1", "-dPDFACompatibilityPolicy=1", "-sColorConversionStrategy=CMYK"]
         ps += (f"[/GTS_PDFXVersion (PDF/X-1a:2001) /GTS_PDFXConformance (PDF/X-1a:2001) /Title {_texto_ps(titulo)} /Trapped /False /DOCINFO pdfmark "

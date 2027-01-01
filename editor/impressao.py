@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFil
 
 from . import tema
 from .idioma import tr, trn
-from .local import do_windows
+from .local import WINDOWS, do_windows
 from .modelo import MM, ler_intervalo, ordem_livreto
 from .pdfio import compor
 from .pecas import Dialogo, Dica
@@ -228,6 +228,8 @@ class DialogoImpressao(Dialogo):
         self.prop.setToolTip(tr("Abre a janela do fabricante: bandeja, tipo de papel e qualidade da tinta."))
         self.prop.clicked.connect(self._propriedades)
         f.addRow("", self.prop)
+        if not WINDOWS:
+            f.setRowVisible(self.prop, False)  # essa janela é do Windows
         self.copias = QSpinBox()
         self.copias.setRange(1, 999)
         self.juntas = QCheckBox(tr("Agrupar|cópias"))
@@ -396,7 +398,7 @@ class DialogoImpressao(Dialogo):
         except ValueError as e:
             pags, msg = [], str(e) if "página" in str(e) or "intervalo" in str(e) else tr("Intervalo inválido. Use, por exemplo, 1-3, 5.")
         if not self.impressora.count():
-            pags, msg = [], tr("Nenhuma impressora instalada no Windows.")
+            pags, msg = [], tr("Nenhuma impressora instalada no Windows.") if WINDOWS else tr("Nenhuma impressora instalada neste computador.")
         self.folhas = []
         if pags:
             pr = self._criar_impressora()

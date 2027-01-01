@@ -1,10 +1,13 @@
-import gc, os, sys
+import gc, os, sys, tempfile
 from pathlib import Path
 import pytest
-os.environ.setdefault("EDITOR_PDF_DADOS", str(Path(os.environ["TEMP"]) / "editor-pdf-testes"))
+os.environ.setdefault("EDITOR_PDF_DADOS", str(Path(tempfile.gettempdir()) / "editor-pdf-testes"))
 os.environ.setdefault("CARAMELO_IDIOMA", "pt")  # os testes conferem os textos em português, seja qual for o Windows
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pymupdf
+
+if sys.platform != "win32":  # o instalador, as miniaturas e a atualização de hoje são do Windows; o Linux ainda terá os dele
+    collect_ignore = ["test_instalador.py", "test_miniaturas.py", "test_atualizar.py"]
 
 
 @pytest.fixture(scope="session")

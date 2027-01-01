@@ -5,20 +5,20 @@ Este módulo é lido antes dos que têm textos: muitos são montados na carga, e
 """
 import json
 import os
-import sys
 from pathlib import Path
 
-from .local import DADOS
+from .local import DADOS, WINDOWS
 
 NOMES = {"pt": "Português", "en": "English", "es": "Español", "fr": "Français"}
 AUTO = "auto"
 _DO_WINDOWS = {0x16: "pt", 0x09: "en", 0x0A: "es", 0x0C: "fr"}  # a parte do código do Windows que diz a língua, sem o país
 
 
-def do_windows() -> str:
-    """O idioma em que o Windows aparece para a pessoa. Inglês, se o Caramelo não fala o dela."""
-    if sys.platform != "win32":
-        return "pt"
+def do_sistema() -> str:
+    """O idioma em que o Windows ou o Linux aparece para a pessoa. Inglês, se o Caramelo não fala o dela."""
+    if not WINDOWS:
+        from .linux import idiomas
+        return next((i for i in idiomas() if i in NOMES), "en")
     import ctypes
     return _DO_WINDOWS.get(ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF, "en")
 
@@ -30,7 +30,7 @@ def escolhido(config: dict) -> str:
 
 
 def efetivo(escolha: str) -> str:
-    return do_windows() if escolha == AUTO else escolha
+    return do_sistema() if escolha == AUTO else escolha
 
 
 def _da_configuracao() -> str:

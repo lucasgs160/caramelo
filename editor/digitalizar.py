@@ -358,6 +358,9 @@ class DialogoDigitalizar(Dialogo):
         self.telas.widget(0).setFocus()  # nenhum dos três começa em destaque; o Tab vai ao primeiro
         self.resize(min(1060, pai.width() - 24) if pai else 1060, min(660, pai.height() - 24) if pai else 660)
         self.procurar()
+        if len(aparelhos.FONTES) == 1:  # não há o que escolher
+            self.entrar(aparelhos.FONTES[0])
+            self.b_imagens.setFocus()
 
     # ------------------------------------------------------------ a coluna da direita
     def _quais(self, fn):
@@ -398,6 +401,8 @@ class DialogoDigitalizar(Dialogo):
             b = self.b_origens[f] = Origem(d, n, e)
             b.clicked.connect(lambda _=False, f=f: self.entrar(f))
             h.addWidget(b, 1)
+            if f not in aparelhos.FONTES:
+                b.hide()
         v.addStretch(3)
         return w
 
@@ -437,6 +442,8 @@ class DialogoDigitalizar(Dialogo):
             b.setFocusPolicy(Qt.StrongFocus)
             b.clicked.connect(lambda _=False, f=f: self._situar() if f == self.fonte else self.entrar(f))  # recomeçar perderia a foto que está chegando
             h.addWidget(b, 1)
+            if len(aparelhos.FONTES) == 1:
+                b.hide()
         self.b_procurar = QToolButton()
         self.b_procurar.setIcon(tema.icone("recarregar"))
         self.b_procurar.setIconSize(QSize(20, 20))
@@ -444,6 +451,8 @@ class DialogoDigitalizar(Dialogo):
         self.b_procurar.setAccessibleName(tr("Procurar aparelhos de novo"))
         self.b_procurar.clicked.connect(self.procurar)
         h.addWidget(self.b_procurar)
+        if len(aparelhos.FONTES) == 1:
+            self.b_procurar.hide()
         lado.addLayout(h)
         self.rolagem = QScrollArea()  # em uma janela baixa, ou com muitas webcams, esta parte rola
         self.rolagem.setFrameShape(QScrollArea.NoFrame)
@@ -1004,7 +1013,7 @@ class DialogoDigitalizar(Dialogo):
             b.setChecked(k == f)
             b.setEnabled(not criando and not self.passada)
         self.b_procurar.setEnabled(livre and not self.passada and not self.camera and not criando)
-        self.t_busca.setVisible(not livre)
+        self.t_busca.setVisible(not livre and len(aparelhos.FONTES) > 1)
         mostra = {"galeria": f == "galeria", "camera": f == "camera" and livre, "celular": not self.camera, "webcams": bool(self.cameras) and not self.camera,
                   "lista": self.b_webcams.isChecked(), "scanner": f == "scanner" and livre and bool(s)}
         for k, w in self.paineis.items():
