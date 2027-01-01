@@ -173,4 +173,5 @@ j._idioma("en"); print(len(falas), j.cfg["idioma"])
 j._idioma("fr"); print(len(falas), j.reabrir, j.isVisible(), Sessao(pasta / "dados").config["idioma"])
 resposta[0] = "Reopen now"; j._idioma("es"); print(j.reabrir, j.isVisible(), Sessao(pasta / "dados").config["idioma"])
 """, tmp_path)
-    assert r.splitlines() == ["['Automatic, same as Windows', 'Português', 'English', 'Español', 'Français'] 0", "0 en", "1 False True fr", "True False es"]
+    sistema = "Windows" if sys.platform == "win32" else "the system"
+    assert r.splitlines() == [f"['Automatic, same as {sistema}', 'Português', 'English', 'Español', 'Français'] 0", "0 en", "1 False True fr", "True False es"]

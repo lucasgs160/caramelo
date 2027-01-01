@@ -430,7 +430,8 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         self.t_rec.setVisible(tem)
 
     def _arq_capa(self, caminho) -> Path:
-        return self.sessao.dados / "capas" / f"{zlib.crc32(str(caminho).lower().encode()):08x}.png"
+        c = str(caminho)
+        return self.sessao.dados / "capas" / f"{zlib.crc32((c.lower() if WINDOWS else c).encode()):08x}.png"
 
     def _guardar_capa(self, a: Aba):
         """Primeira página, para a tela inicial. PDF com senha não ganha capa."""

@@ -103,6 +103,7 @@ def test_anonimizar_troca_o_conteudo_dos_dois(m, k, tmp_path, monkeypatch):
 @LADOS
 def test_reconhecer_texto_com_um_lado_fechado_no_meio(app, tmp_path, k):
     import test_ocr
+    if test_ocr.ocr.motivo_indisponivel(): pytest.skip("sem OCR")
     w = janela(tmp_path / "dados"); d = pymupdf.open(); [test_ocr.folha(d) for _ in range(3)]; c = tmp_path / "f.pdf"; d.save(str(c)); d.close(); w.abrir_arquivo(str(c)); w._nos_dois_lados(w.guia); esperar(100); g, o = usar(w, k)
     assert g.leitor is o.leitor and ate(lambda: w.faixa_ocr.isVisible() and w.faixa_ocr.isEnabled()); w.b_ocr_doc.click(); clicar(w, o); assert ate(lambda: not w._assenta.isActive()) and w.p_ocr.isVisible(); w.fechar_guia(k); assert ate(lambda: not o.leitor.ativo, 40)
     assert not any(o.aba.acervo.falta_ler(x) for x in o.aba.estado.pags) and o.sujo and o.vista.itens; w.close()

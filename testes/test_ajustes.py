@@ -152,8 +152,8 @@ def test_erro_na_primeira_pagina_para_tudo(app):
 def test_caminhos_no_programa_instalado(tmp_path):
     import os, subprocess
     c = f"import sys; sys.frozen=True; sys.executable=r'{tmp_path}\\prog\\Caramelo.exe'\nfrom editor import local\nprint(local.DADOS, local.MODELOS, local.proprio('--compactar','a'), sep='|')"; amb = {k: v for k, v in os.environ.items() if k != "EDITOR_PDF_DADOS"}
-    s = subprocess.run([sys.executable, "-c", c], cwd=local.RAIZ, env={**amb, "LOCALAPPDATA": str(tmp_path)}, capture_output=True, text=True, timeout=30).stdout.strip().split("|")
-    assert s[0] == str(tmp_path / "Caramelo" / "dados") and s[1] == str(tmp_path / "Caramelo" / "modelos") and "-m" not in s[2] and "--compactar" in s[2] and local.proprio("x")[1] == ["-m", "editor", "x"]
+    s = subprocess.run([sys.executable, "-c", c], cwd=local.RAIZ, env={**amb, "LOCALAPPDATA": str(tmp_path), "XDG_DATA_HOME": str(tmp_path)}, capture_output=True, text=True, timeout=30).stdout.strip().split("|")
+    casa = tmp_path / ("Caramelo" if os.name == "nt" else "caramelo"); assert s[0] == str(casa / "dados") and s[1] == str(casa / "modelos") and "-m" not in s[2] and "--compactar" in s[2] and local.proprio("x")[1] == ["-m", "editor", "x"]
 
 def test_compactar_pelo_proprio_programa(j, tmp_path):
     d = dialogos.DialogoCompactar(j.aba, j); d.setAttribute(Qt.WA_DontShowOnScreen); d.show(); d._ir(); assert ate(lambda: d.b_ir.isEnabled(), 20) and "Não foi possível" not in d.recado.text(); d.reject()

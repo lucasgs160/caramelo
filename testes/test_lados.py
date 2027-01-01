@@ -173,6 +173,7 @@ def test_comentar_so_no_lado_em_uso(p, k, monkeypatch):
 @LADOS
 def test_reconhecer_texto_segue_no_lado_em_que_comecou(app, tmp_path, k):
     import test_ocr
+    if test_ocr.ocr.motivo_indisponivel(): pytest.skip("sem OCR")
     w = janela(tmp_path / "dados")
     for n in ("f1", "f2"): d = pymupdf.open(); test_ocr.folha(d); test_ocr.folha(d); c = tmp_path / f"{n}.pdf"; d.save(str(c)); d.close(); w.abrir_arquivo(str(c))
     w._abrir_lado_a_lado(w.guias[0]); esperar(100); g, o = usar(w, k); assert ate(lambda: w.faixa_ocr.isVisible() and w.faixa_ocr.isEnabled()); w.b_ocr_doc.click(); assert g.leitor.ativo and not o.leitor.ativo

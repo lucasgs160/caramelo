@@ -34,7 +34,7 @@ def test_separar_o_recado():
 
 def test_quebra_de_linha_unicode_no_nome():
     """O Windows aceita U+2028 e U+0085 em nomes. O recado só pode ser separado por \\n."""
-    r = pedidos.dos_argumentos(["--fazer", "juntar", "C:/a\u2028b\x85c.pdf"]); assert [pedidos.separar(x) for x in "\n".join(r * 2).split("\n")] == [("juntar", "C:\\a\u2028b\x85c.pdf")] * 2
+    r = pedidos.dos_argumentos(["--fazer", "juntar", "C:/a\u2028b\x85c.pdf"]); certo = str(Path("C:/a\u2028b\x85c.pdf").resolve()); assert [pedidos.separar(x) for x in "\n".join(r * 2).split("\n")] == [("juntar", certo)] * 2
     assert "splitlines()" not in Path(entrada.__file__).read_text("utf-8")
 
 
@@ -133,6 +133,7 @@ def test_ajudante_sem_pasta_temporaria_passa_o_arquivo_direto(chamar, tmp_path):
 def test_ajudante_recusa_acao_estranha(chamar): cods, vezes = chamar("C:\\a.pdf", acao="..\\x"); assert cods == [2] and not vezes
 
 
+@pytest.mark.so_windows
 def test_lista_so_vale_a_do_ajudante(tmp_path, monkeypatch):
     """O que é lido como lista é apagado: um caminho qualquer não pode servir."""
     monkeypatch.setattr(pedidos.tempfile, "gettempdir", lambda: str(tmp_path)); d = tmp_path / "CarameloMenu"; d.mkdir(); certo = "lista-" + "a" * 32 + ".txt"
@@ -141,6 +142,7 @@ def test_lista_so_vale_a_do_ajudante(tmp_path, monkeypatch):
     assert pedidos.dos_argumentos(["--fazer", "juntar", "--lista", str(d / certo)]) == []
 
 
+@pytest.mark.so_windows
 def test_lista_com_a_pasta_temporaria_abreviada(tmp_path, monkeypatch):
     """Com nome de usuário comprido, o Windows abrevia a pasta temporária (NOMECO~1), e o ajudante a escreve inteira."""
     d = tmp_path / "nome comprido de pessoa"; (d / "CarameloMenu").mkdir(parents=True); curta = ctypes.create_unicode_buffer(500); ctypes.windll.kernel32.GetShortPathNameW(str(d), curta, 500)
@@ -222,8 +224,8 @@ def test_espera_a_janela_que_esta_aberta(casa, feito):
 
 def test_dois_pedidos_um_depois_do_outro(casa, monkeypatch):
     foi, dentro = [], []
-    def lento(c): dentro.append(c); assert len(dentro) == 1; c.stem == "a" and casa.pedir("compactar", "C:\\b.pdf"); esperar(ja.ESPERA + 300); foi.append(c); dentro.clear()
-    monkeypatch.setattr(casa, "_compactar_arquivo", lento); casa.pedir("compactar", "C:\\a.pdf"); assert ate(lambda: len(foi) == 2, 8) and [c.name for c in foi] == ["a.pdf", "b.pdf"]
+    def lento(c): dentro.append(c); assert len(dentro) == 1; c.stem == "a" and casa.pedir("compactar", "C:/b.pdf"); esperar(ja.ESPERA + 300); foi.append(c); dentro.clear()
+    monkeypatch.setattr(casa, "_compactar_arquivo", lento); casa.pedir("compactar", "C:/a.pdf"); assert ate(lambda: len(foi) == 2, 8) and [c.name for c in foi] == ["a.pdf", "b.pdf"]
 
 
 @pytest.mark.parametrize("sim", (True, False))

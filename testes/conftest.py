@@ -10,6 +10,15 @@ if sys.platform != "win32":  # o instalador, as miniaturas e a atualização de 
     collect_ignore = ["test_instalador.py", "test_miniaturas.py", "test_atualizar.py"]
 
 
+def pytest_configure(config): config.addinivalue_line("markers", "so_windows: usa o scanner, a câmera, o menu do Explorador ou outra parte do Windows")
+
+
+def pytest_collection_modifyitems(items):
+    if sys.platform != "win32":
+        for i in items:
+            if i.get_closest_marker("so_windows"): i.add_marker(pytest.mark.skip(reason="só do Windows"))
+
+
 @pytest.fixture(scope="session")
 def app():
     from PySide6.QtWidgets import QApplication

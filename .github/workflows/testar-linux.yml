@@ -27,9 +27,13 @@ jobs:
       - name: Instalar as bibliotecas
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth openbox imagemagick libegl1 libgl1 libdbus-1-3 libcups2t64 libfontconfig1 \
+          sudo apt-get install -y --no-install-recommends cups xvfb xauth openbox imagemagick libegl1 libgl1 libdbus-1-3 libcups2t64 libfontconfig1 \
             libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 fonts-dejavu-core
           python -m pip install --only-binary :all: -r requisitos-dev.txt
+          sudo systemctl start cups
+          sudo lpadmin -p teste -E -v socket://127.0.0.1:9 -m drv:///sample.drv/generic.ppd -o PageSize=A4  # uma impressora que não existe, para a janela de imprimir
+          sudo lpadmin -d teste
+          lpstat -p -d
       - name: Testar
         env:
           GRUPO: ${{ matrix.grupo }}
@@ -43,7 +47,7 @@ jobs:
           for f in $(sed 's/::.*//' meus.txt | uniq); do  # um processo por arquivo: se o Qt cair, os outros continuam
             grep -F "$f::" meus.txt > lista.txt
             echo "::group::$f ($(wc -l < lista.txt))"
-            timeout 900 python -m pytest -q -rs @lista.txt; r=$?
+            timeout 600 python -m pytest -q -rs -o faulthandler_timeout=150 -o faulthandler_exit_on_timeout=true @lista.txt; r=$?
             echo "::endgroup::"
             [ $r -eq 0 ] || { echo "::error::$f saiu com $r"; falhou=1; }
           done

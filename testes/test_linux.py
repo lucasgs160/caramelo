@@ -125,3 +125,12 @@ def test_a_vez_volta_quando_o_programa_termina(monkeypatch, tmp_path):
     p.kill()
     p.wait()
     assert linux.tomar_a_vez(canal)
+
+
+def test_capa_de_arquivos_que_so_mudam_na_maiuscula(monkeypatch, tmp_path):
+    """No Linux, A.pdf e a.pdf são dois arquivos, e cada um tem a sua capa na tela inicial."""
+    from types import SimpleNamespace as NS
+    from editor import janela
+    capa = lambda c: janela.Janela._arq_capa(NS(sessao=NS(dados=tmp_path)), tmp_path / c)  # noqa: E731
+    monkeypatch.setattr(janela, "WINDOWS", False); assert capa("A.pdf") != capa("a.pdf")
+    monkeypatch.setattr(janela, "WINDOWS", True); assert capa("A.pdf") == capa("a.pdf")

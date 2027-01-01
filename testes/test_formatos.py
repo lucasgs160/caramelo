@@ -423,6 +423,7 @@ def test_cancelar_no_meio_nao_deixa_nada(j):
     assert d._proc.state() == QProcess.NotRunning and set(j.aba.pasta.iterdir()) == antes
 
 
+@com_gs
 def test_falha_avisa_e_deixa_tentar_de_novo(j, monkeypatch):
     monkeypatch.setattr(extras, "faltam", lambda e: [])
     monkeypatch.setattr(formatos, "proprio", lambda *a: local.proprio("--converter", "pasta-que-nao-existe", *a[2:]))

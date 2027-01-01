@@ -145,6 +145,7 @@ def test_tiff_cortado_avisa_que_faltam_paginas(casa, tmp_path):
     c = gravar(tmp_path / "v.tif", save_all=True, append_images=[quadro()] * 5); assert ip._paginas(c) == 6; c.write_bytes(c.read_bytes()[:int(c.stat().st_size * .6)])
     d = abrir(casa, c); n = len(nomes(d)); assert 2 <= n <= 4 and nomes(d)[0] == "v.tif (1)" and f"v.tif ({n + 1})" in d.aviso.text() and "Não foi possível abrir" in d.aviso.text(); d.reject()
 
+@pytest.mark.so_windows
 def test_caminho_com_mais_de_260_letras(app, tmp_path):
     p = Path("\\\\?\\" + str(tmp_path)) / ("a" * 120) / ("b" * 120); p.mkdir(parents=True); gravar(p / "foto.jpg"); c = Path(str(p / "foto.jpg")[4:]); assert len(str(c)) > 260 and ip.e_imagem(c); d = criar(tmp_path, c); assert dados(d) == sem_dados((p / "foto.jpg").read_bytes()); shutil.rmtree(p.parent)
 

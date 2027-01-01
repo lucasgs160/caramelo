@@ -138,6 +138,7 @@ def test_quadros_pretos_ainda_nao_sao_imagem(abrir, cam):
 def test_fechar_desliga_a_camera(abrir, cam): d = abrir(A("camera", "c", "Webcam")); ligar(d); assert ate(lambda: cam.vivas == 1); d.reject(); assert cam.vivas == 0
 
 
+@pytest.mark.so_windows
 def test_camera_com_erro_volta_ao_botao(abrir, monkeypatch):
     class Ruim(ap.Camera):
         def _rodar(self): raise OSError(22, "x", None, 0x80070005 - (1 << 32))
@@ -177,29 +178,35 @@ class Scanner:
 def com(s, abrir, monkeypatch): monkeypatch.setattr(ap, "_abrir", lambda id: s); d = abrir(A("scanner", "s", "L3250")); assert ate(lambda: d.dpi.count() > 0); return d
 
 
+@pytest.mark.so_windows
 def test_scanner_oferece_so_o_que_ele_aceita(abrir, monkeypatch):
     d = com(Scanner(), abrir, monkeypatch); assert [d.dpi.itemData(k) for k in range(d.dpi.count())] == [150, 200, 300] and d.dpi.currentData() == 300 and [d.cor.itemData(k) for k in range(d.cor.count())] == ["cor", "cinza"] and d.duplex.isHidden(); d.origem.setCurrentIndex(1); assert not d.duplex.isHidden()
     d2 = com(Scanner(alimentador=False), abrir, monkeypatch); assert d2.origem.count() == 1 and d2.duplex.isHidden()
 
 
+@pytest.mark.so_windows
 @pytest.mark.parametrize("formato,ext", [(1, "png"), (3, "tif"), (2, "bmp"), (0, "jpg")])
 def test_digitaliza_do_vidro(abrir, monkeypatch, formato, ext):
     s = Scanner(formatos=(formato,), ext=ext, com_dpi=ext != "bmp"); d = com(s, abrir, monkeypatch); d.dpi.setCurrentIndex(0); d.b_digitalizar.click(); assert ate(lambda: d.lista.count() == 1, 15) and s.pedidos == [1]; f = d.lista.fotos()[0]
     assert f.dpi == pytest.approx((150, 150), abs=1) and f.pontos == (1240, 1754) and int(s.flatbed_configuration.format) == formato and s.flatbed_configuration.desired_resolution.dpi_x == 150 and not d.b_cantos.isEnabled() and not d.modo.isEnabled()
 
 
+@pytest.mark.so_windows
 def test_alimentador_frente_e_verso_varias_folhas(abrir, monkeypatch):
     s = Scanner(folhas=5); d = com(s, abrir, monkeypatch); d.origem.setCurrentIndex(1); d.duplex.setChecked(True); d.b_digitalizar.click(); assert ate(lambda: d.lista.count() == 5, 20) and s.pedidos == [2] and s.feeder_configuration.duplex is True and s.feeder_configuration.max_number_of_pages == 0
 
 
+@pytest.mark.so_windows
 def test_papel_atolado_guarda_as_folhas_prontas(abrir, monkeypatch):
     d = com(Scanner(folhas=2, erro=0x80210002), abrir, monkeypatch); d.b_digitalizar.click(); assert ate(lambda: d.lista.count() == 2, 15) and paradas(d) and d.t_scanner.text() == "O papel atolou no scanner. As folhas já digitalizadas estão na lista."
 
 
+@pytest.mark.so_windows
 def test_parar_o_scanner(abrir, monkeypatch):
     d = com(Scanner(folhas=200), abrir, monkeypatch); d.b_digitalizar.click(); assert ate(lambda: "folha" in d.t_scanner.text() or "digitalizada" in d.t_scanner.text()) and d.b_digitalizar.text() == "Parar" and not d.b_criar.isEnabled(); d.reject(); assert d.isVisible() and ate(lambda: d.passada is None) and "interrompida" in d.t_scanner.text() and 0 < len(list(d.trabalho.glob("scanner-*/*"))) < 200
 
 
+@pytest.mark.so_windows
 def test_scanner_desligado_oferece_tentar_de_novo(abrir, monkeypatch):
     vezes = []
     def abre(id):
@@ -209,6 +216,7 @@ def test_scanner_desligado_oferece_tentar_de_novo(abrir, monkeypatch):
     monkeypatch.setattr(ap, "_abrir", abre); d = abrir(A("scanner", "s", "L3250")); assert ate(lambda: "desligado" in d.t_scanner.text()) and d.b_digitalizar.text() == "Tentar de novo" and d.b_digitalizar.isEnabled(); d.b_digitalizar.click(); assert ate(lambda: d.b_digitalizar.text() == "Digitalizar") and d.t_scanner.text() == ""
 
 
+@pytest.mark.so_windows
 def test_recusa_do_scanner_nao_fala_em_camera(app):
     e = OSError(22, "Acesso negado", None, 0x80070005 - (1 << 32)); assert "Câmera" not in ap.motivo(e) and "Acesso negado" in ap.motivo(e) and "Câmera" in ap.motivo(e, True)
 
@@ -233,11 +241,13 @@ def test_procurar_de_novo_mantem_o_aparelho(abrir, monkeypatch, cel):
     d = abrir(A("celular", str(cel), "A55")); monkeypatch.setattr(ap, "listar", lambda: [A("scanner", "s", "L3250"), A("celular", str(cel), "A55")]); d.b_procurar.click(); assert not d.b_procurar.isEnabled() and ate(lambda: len(d.scanners) == 1) and d.fonte == "camera" and d._celular().nome == "A55" and d.b_procurar.isEnabled() and ate(lambda: "Esperando" in d.t_celular.text())
 
 
+@pytest.mark.so_windows
 def test_um_botao_em_destaque_por_vez(abrir, monkeypatch):
     d = com(Scanner(), abrir, monkeypatch); assert d.b_digitalizar.objectName() == "principal"; d.b_digitalizar.click(); assert ate(lambda: d.lista.count() == 1, 15) and d.b_digitalizar.objectName() == "" and d.b_criar.objectName() == "principal"
 
 
 # ---------------------------------------------------------------- os três botões
+@pytest.mark.so_windows
 def test_abertura_pergunta_de_onde_e_nao_liga_nada(abrir, cam, cel, monkeypatch):
     monkeypatch.setattr(ap, "_abrir", lambda id: pytest.fail("abriu o scanner")); d = abrir(); d2 = dg.DialogoDigitalizar(d.raiz); monkeypatch.setattr(ap, "listar", lambda: [A("celular", str(cel), "A55"), A("camera", "c", "W"), A("scanner", "s", "S")]); d2.show(); d2.procurar(); assert ate(lambda: not d2.procurando); time.sleep(.2)
     assert d2.telas.currentIndex() == 0 and list(d2.b_origens) == ["galeria", "camera", "scanner"] and all(b.isVisible() for b in d2.b_origens.values()) and len({b.size() .toTuple() for b in d2.b_origens.values()}) == 1 and not d2.b_criar.isVisible() and d2.b_nao.isVisible() and not d2.camera and not d2.chegada and cam.vivas == 0; d2.done(0)
@@ -250,6 +260,7 @@ def test_sem_celular_vinculado(abrir, webcams):
     assert d.b_webcams.isVisible() == bool(webcams) and [d.webcams.itemAt(k).widget().isVisible() for k in range(d.webcams.count())] == [True] * webcams and d.b_de_novo.isVisible() == (not webcams); d.entrar("galeria"); assert d.fotos_dos_celulares.count() == 0 and d.b_imagens.isVisible() and not d.b_de_novo.isVisible()
 
 
+@pytest.mark.so_windows
 def test_sem_scanner_ensina_e_procura_de_novo(abrir, monkeypatch):
     d = abrir(fonte="scanner"); assert "Nenhum scanner" in d.t_sem.text() and d.t_sem.isVisible() and not d.b_digitalizar.isVisible(); monkeypatch.setattr(ap, "_abrir", lambda id: Scanner()); monkeypatch.setattr(ap, "listar", lambda: [A("scanner", "s", "L3250")]); d.b_de_novo.click(); assert ate(lambda: d.b_digitalizar.isVisible() and d.dpi.count() > 0) and not d.t_sem.isVisible() and d.t_qual_scanner.text() == "L3250"
 
@@ -271,6 +282,7 @@ def test_procura_que_acaba_com_a_escolha_de_fotos_aberta(abrir, cel, monkeypatch
     monkeypatch.setattr(dg.QFileDialog, "getOpenFileNames", lambda *a: (foi.append(ate(lambda: not d.procurando)), ate(lambda: False, .2), ([], ""))[2]); b = d.fotos_dos_celulares.itemAt(0).widget(); QTest.mouseClick(b, Qt.LeftButton); assert foi == [True] and d.fotos_dos_celulares.count() == 0 and not b.isVisible()
 
 
+@pytest.mark.so_windows
 def test_enter_e_espaco_nos_botoes_da_abertura(abrir):
     for t, f in ((Qt.Key_Return, "camera"), (Qt.Key_Space, "scanner")): d = abrir(); d.activateWindow(); d.b_origens[f].setFocus(); QTest.keyClick(d.b_origens[f], t); assert d.fonte == f and d.telas.currentIndex() == 1
 
@@ -285,11 +297,13 @@ def test_camera_ao_vivo_do_celular_nao_e_webcam(abrir, cel, cam):
     tirar(cel, "n.jpg"); assert ate(lambda: d.lista.count() == 1, 15) and cam.vivas == 1; d.b_desligar.click(); assert cam.vivas == 0 and d.b_vivo.isVisible() and d.chegada
 
 
+@pytest.mark.so_windows
 def test_dois_celulares_e_dois_scanners(abrir, tmp_path, monkeypatch):
     ps = [tmp_path / n for n in "ab"]; [p.mkdir() for p in ps]; s = {"1": Scanner(), "2": Scanner(alimentador=False)}; monkeypatch.setattr(ap, "_abrir", s.get); d = abrir(*[A("celular", str(p), p.name) for p in ps], A("scanner", "1", "S1"), A("scanner", "2", "S2")); assert d.qual_celular.isVisible(); d.qual_celular.setCurrentIndex(1); assert ate(lambda: "Esperando" in d.t_celular.text()) and d.chegada.pasta == str(ps[1])
     d.entrar("scanner"); assert d.qual_scanner.isVisible() and ate(lambda: d.origem.count() == 2); d.qual_scanner.setCurrentIndex(1); assert ate(lambda: d.origem.count() == 1) and d._scanner().id == "2"; d.qual_scanner.setCurrentIndex(0); assert d.origem.count() == 2
 
 
+@pytest.mark.so_windows
 def test_ir_e_voltar_mantem_as_opcoes_do_scanner(abrir, monkeypatch):
     vezes = []; monkeypatch.setattr(ap, "_abrir", lambda id: (vezes.append(id), time.sleep(.3), Scanner())[2]); d = abrir(A("scanner", "s", "L3250"))
     for f in ("galeria", "scanner", "galeria", "scanner"): d.entrar(f)
@@ -302,6 +316,7 @@ def test_nome_parecido_nao_troca_a_camera_do_celular(): cs = [A("camera", "2", "
 def test_controles_da_pagina_so_com_paginas(abrir, tmp_path): tirar(tmp_path, "a.jpg", w=500, h=660); d = abrir(fonte="galeria"); assert not d.b_cantos.isVisible(); d.adicionar([str(tmp_path / "a.jpg")]); assert ate(lambda: d.lista.count() == 1, 15) and d.b_cantos.isVisible() and d.acoes[0].isVisible(); d.lista.retirar(); assert not d.b_cantos.isVisible()
 
 
+@pytest.mark.so_windows
 def test_escolher_antes_de_a_procura_acabar(app, tmp_path, monkeypatch, cel):
     monkeypatch.setattr(ap, "listar", lambda: time.sleep(.6) or [A("celular", str(cel), "A55")]); d = dg.DialogoDigitalizar(tmp_path / "abas"); d.show(); d.b_origens["camera"].click(); assert d.t_busca.isVisible() and not d.t_como.isVisible(); assert ate(lambda: "Esperando" in d.t_celular.text()) and not d.t_busca.isVisible(); d.done(0)
 

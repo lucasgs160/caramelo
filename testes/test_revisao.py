@@ -1,5 +1,5 @@
 """Defeitos achados na revisão de dezembro de 2026: cada teste reproduz um deles."""
-import io, json
+import io, json, os
 from datetime import date
 from dataclasses import replace
 import pymupdf, pytest
@@ -161,7 +161,7 @@ def test_foto_nao_leva_dados_ocultos(app, tmp_path):
 
 # ---------------------------------------------------------------- 12. extrair e dividir sobre um arquivo aberto
 def test_extrair_e_dividir_nao_estragam_o_aberto(j, pdf, tmp_path, monkeypatch):
-    avisos = []; monkeypatch.setattr(QMessageBox, "warning", lambda *k: avisos.append(k[2])); antes = pdf.read_bytes(); destino = [pdf]; monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *k: (str(destino[0]).upper() if destino[0] == pdf else str(destino[0]), ""))
+    avisos = []; monkeypatch.setattr(QMessageBox, "warning", lambda *k: avisos.append(k[2])); antes = pdf.read_bytes(); destino = [pdf]; monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *k: (str(destino[0]).upper() if destino[0] == pdf and os.name == "nt" else str(destino[0]), ""))
     j._extrair([0]); assert pdf.read_bytes() == antes and "aberto" in avisos[0]; destino[0] = tmp_path / "sem"; j._extrair([0, 2]); assert pymupdf.open(tmp_path / "sem.pdf").page_count == 2 and len(avisos) == 1
     p = tmp_path / "original - parte 1.pdf"; pymupdf.open(pdf).save(p); j.abrir_arquivo(str(p)); j.abas.setCurrentIndex(0); antes = p.read_bytes(); monkeypatch.setattr(QInputDialog, "getText", lambda *k, **q: ("1", True)); monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *k: str(tmp_path))
     j._dividir(); assert len(avisos) == 2 and p.read_bytes() == antes and not (tmp_path / "original - parte 2.pdf").exists()

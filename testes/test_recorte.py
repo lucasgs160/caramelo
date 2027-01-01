@@ -88,8 +88,7 @@ def test_janela_cabe_em_tela_baixa():
     d = EditorImagem(papel())
     d.show()
     d.resize(900, 600)
-    app.processEvents()
-    assert d.height() <= 600
+    ate(lambda: d.height() <= 600, 3)  # no Linux, quem muda o tamanho é o gerenciador de janelas
     assert d.b_ok.mapTo(d, d.b_ok.rect().bottomLeft()).y() < 600
     d.reject()
 

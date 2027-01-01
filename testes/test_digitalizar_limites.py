@@ -105,17 +105,21 @@ def test_celular_mudo_nao_esconde_o_scanner(app, monkeypatch):
 
 
 # ---------------------------------------------------------------- scanner
+@pytest.mark.so_windows
 def test_scanner_travado_nao_prende_a_janela(abrir, monkeypatch):
     d = com(Scanner(), abrir, monkeypatch); monkeypatch.setattr(ap, "_abrir", lambda id: time.sleep(4)); d.b_digitalizar.click(); assert ate(lambda: d.passada.isRunning()); d.reject(); assert d.isVisible() and "Parando" in d.t_scanner.text(); i = time.time(); d.reject(); assert not d.isVisible() and time.time() - i < 3; assert ate(lambda: not ap._soltas, 8)
 
 
+@pytest.mark.so_windows
 def test_scanner_so_automatico(abrir, monkeypatch):
     s = Scanner(); s.auto_configuration, s.is_scan_source_supported = s.flatbed_configuration, lambda o: int(o) == 3; monkeypatch.setattr(ap, "_abrir", lambda id: s); d = abrir(A("scanner", "s", "X")); assert ate(lambda: d.b_digitalizar.text() == "Digitalizar" and d.b_digitalizar.isEnabled()) and d.origem.isHidden() and d.dpi.isHidden() and d.cor.isHidden(); d.b_digitalizar.click(); assert ate(lambda: d.lista.count() == 1, 15) and s.pedidos == [3]
 
 
+@pytest.mark.so_windows
 def test_formato_que_o_windows_nao_garante(abrir, monkeypatch): d = com(Scanner(formatos=()), abrir, monkeypatch); d.b_digitalizar.click(); assert ate(lambda: d.lista.count() == 1, 15)  # vale o padrão do aparelho
 
 
+@pytest.mark.so_windows
 def test_o_windows_abre_a_pasta_de_trabalho_com_acentos(tmp_path):
     """A pasta do scanner é entregue ao Windows de verdade: o nome da conta pode ter qualquer letra."""
     from winrt.windows.storage import StorageFolder
@@ -127,12 +131,14 @@ def test_o_windows_abre_a_pasta_de_trabalho_com_acentos(tmp_path):
     t = threading.Thread(target=ir); t.start(); t.join(20); assert erro == [True]
 
 
+@pytest.mark.so_windows
 def test_60_folhas_sem_travar_a_janela(abrir, monkeypatch):
     d = com(Scanner(folhas=60), abrir, monkeypatch); d.dpi.setCurrentIndex(0); maior, ultimo = 0, time.perf_counter(); d.b_digitalizar.click(); fim = time.time() + 70
     while time.time() < fim and not (d.lista.count() == 60 and not d.preparo.fila): QApplication.processEvents(); t = time.perf_counter(); maior, ultimo = max(maior, t - ultimo), t; time.sleep(.002)
     assert d.lista.count() == 60 and maior < 1.0, maior; d.b_criar.click(); assert ate(lambda: d.result() == QDialog.Accepted, 30); assert pymupdf.open(d.pasta / "base.pdf").page_count == 60
 
 
+@pytest.mark.so_windows
 def test_scanner_e_fotos_no_mesmo_pdf(abrir, monkeypatch, tmp_path):
     d = com(Scanner(folhas=2), abrir, monkeypatch); d.b_digitalizar.click(); assert ate(lambda: d.lista.count() == 2, 15); tirar(tmp_path, "a.jpg", w=500, h=660); d.adicionar([str(tmp_path / "a.jpg")]); assert ate(lambda: d.lista.count() == 3, 15) and paradas(d); d.lista.setCurrentRow(2); d._girar(); d.b_criar.click(); assert ate(lambda: d.result() == QDialog.Accepted, 15)
     p = pymupdf.open(d.pasta / "base.pdf"); assert [(round(x.rect.width), round(x.rect.height)) for x in p] == [(595, 842), (595, 842), (842, 595)]

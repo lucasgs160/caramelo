@@ -165,6 +165,7 @@ def test_cada_arquivo_vem_do_seu_endereco():
     assert recorte.endereco(recorte.FUNDO).startswith("https://github.com/danielgatis/rembg/") and recorte.endereco(recorte.PACOTE).startswith("https://github.com/ArtifexSoftware/ghostpdl-downloads/")
 
 
+@pytest.mark.so_windows
 def test_arquivo_preso_avisa_e_continua_instalado(pastas, monkeypatch):
     por(pastas[0], *DADOS)
     responder(monkeypatch, "Remover")
