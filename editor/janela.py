@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, 
 
 from . import VERSAO, dialogos, idioma, ocr, pintura, tema
 from .idioma import tr, trn
-from .local import INSTALADO, LEITOR_PADRAO, WINDOWS
+from .local import INSTALADO, LEITOR_PADRAO, TEM_FORMATOS, WINDOWS
 from .janela_arquivos import Arquivos
 from .janela_base import Guia
 from .faixa_abas import Abas
@@ -154,7 +154,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         m.addAction(tr("Achatar em uma cópia…"), self.achatar)
         m.addAction(tr("PDF para imagens…"), self.exportar)
         m.addAction(tr("Extrair imagens…"), self.extrair_imagens)
-        m.addAction(tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)
+        self._item_formatos(m)
         sem = m.addAction(tr("Cópia sem as anotações da apresentação…"), self.copia_sem_falas)
         m.aboutToShow.connect(lambda: sem.setVisible(bool(self.aba and self.aba.estado.falas)))
         self.b_salvar.setMenu(m)
@@ -387,7 +387,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         m = QMenu(c)
         m.setLayoutDirection(Qt.LeftToRight)
         for ic, t, fn in (("digitalizar", tr("Digitalizar…"), self.digitalizar), ("imagem", tr("Imagens para PDF…"), lambda: self.imagens_para_pdf()), ("paginas", tr("Juntar em um PDF…"), self.juntar_em_um), ("paginas", tr("PDF para imagens…"), self.exportar),
-                          ("imagem", tr("Extrair imagens…"), self.extrair_imagens), ("salvar", tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)):
+                          ("imagem", tr("Extrair imagens…"), self.extrair_imagens), *([("salvar", tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)] if TEM_FORMATOS else [])):
             self._icones.append((m.addAction(tema.icone(ic), t, fn), ic))
         c.setMenu(m)
         h.addWidget(a)
@@ -482,7 +482,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
         if not self.vista:
             m.addAction(tr("PDF para imagens…"), self.exportar)
             m.addAction(tr("Extrair imagens…"), self.extrair_imagens)
-            m.addAction(tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)
+            self._item_formatos(m)
         m.addAction(tr("Comparar dois PDFs…"), self.comparar_dois)
         m.addAction(tr("Reparar um PDF…"), lambda: self.reparar())
         if self.vista:
@@ -496,7 +496,7 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
             m.addAction(tr("Achatar em uma cópia…"), self.achatar)
             m.addAction(tr("PDF para imagens…"), self.exportar)
             m.addAction(tr("Extrair imagens…"), self.extrair_imagens)
-            m.addAction(tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)
+            self._item_formatos(m)
         abertos = {g.caminho for g in self.guias}  # esses já têm aba
         rec = [c for c in self.cfg["recentes"] if Path(c) not in abertos and Path(c).exists()][:5 if self.vista else 10]  # com um PDF aberto, o menu já é comprido
         if rec:
@@ -521,6 +521,10 @@ class Janela(Arquivos, BarraOpcoes, Paginas, Objetos, Lados, Comparacoes, QMainW
     def _extras(self):
         from .extras import DialogoExtras
         DialogoExtras(self).exec()
+
+    def _item_formatos(self, m):
+        if TEM_FORMATOS:
+            m.addAction(tr("Salvar em PDF/A ou PDF/X…"), self.salvar_formato)
 
     def _menu_idioma(self, m):
         grupo = QActionGroup(m)

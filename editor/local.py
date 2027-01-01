@@ -23,6 +23,7 @@ LEITOR_PADRAO = "ms-settings:defaultapps?registeredAppUser=Caramelo"  # o nome r
 CANAL = f"editor-pdf-{getpass.getuser()}-{zlib.crc32(str(DADOS).lower().encode()):08x}"
 if not WINDOWS:
     CANAL = str(linux.pasta_do_canal() / CANAL)
+TEM_FORMATOS = WINDOWS  # PDF/A e PDF/X: o Ghostscript que o Caramelo sabe baixar é o do Windows
 SINAL = "CarameloAberto"  # o mesmo nome está em empacotar/caramelo.iss
 
 

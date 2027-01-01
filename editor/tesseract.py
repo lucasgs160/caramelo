@@ -19,14 +19,21 @@ from .tardio import np
 
 PASTAS = (RAIZ / "tessdata", RAIZ / "build" / "tessdata")  # a do programa instalado e a de quem desenvolve
 MAIOR_INCLINACAO = 8  # graus
-
-
 LINGUAS = {"pt": "por", "en": "eng", "es": "spa", "fr": "fra"}
 
 
-def pasta(lingua: str):
-    """Onde estão os arquivos deste idioma do app e do inglês, ou None."""
-    return next((p for p in PASTAS if all((p / f"{n}.traineddata").exists() for n in (LINGUAS[lingua], "eng"))), None)
+def pasta():
+    """Onde estão os arquivos de idioma, ou None."""
+    return next((p for p in PASTAS if all((p / f"{n}.traineddata").exists() for n in LINGUAS.values())), None)
+
+
+def boas(linhas) -> int:
+    """Quantas palavras parecem de verdade."""
+    return sum(len(p[0]) > 2 and boa(p[0]) for ln in linhas for p in ln)
+
+
+def boa(t: str) -> bool:
+    return t.strip(".,;:()").isalpha()
 
 
 # ---------------------------------------------------------------- lado do aplicativo
@@ -34,8 +41,9 @@ class Ajudante:
     """O processo que lê. Atende uma imagem por vez e termina quando este objeto some."""
 
     def __init__(self, lingua: str):
-        # o inglês junto melhora tabelas e códigos, sem demorar mais
-        programa, args = proprio("--reconhecer", str(pasta(lingua)), "eng" if lingua == "en" else f"{LINGUAS[lingua]}+eng")
+        # os outros idiomas vão juntos: o PDF pode não estar no do app, e assim a leitura não demora mais
+        todas = sorted(LINGUAS.values(), key=lambda x: x != LINGUAS[lingua])
+        programa, args = proprio("--reconhecer", str(pasta()), "+".join(todas))
         self._p = subprocess.Popen([programa, *args], cwd=RAIZ, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
@@ -57,21 +65,31 @@ class Ajudante:
     def vivo(self) -> bool:
         return self._p.poll() is None
 
+    def encerrar(self):
+        """Pode ser chamado de outra thread: quem estiver esperando uma leitura recebe RuntimeError."""
+        self._p.kill()  # não guarda nada: pode parar a qualquer momento
+
     def __del__(self):
         if p := getattr(self, "_p", None):
-            p.kill()  # não guarda nada: pode parar a qualquer momento
+            p.kill()
             p.wait()
             p.stdin.raw.close()
             p.stdout.close()
 
 
 # ---------------------------------------------------------------- lado do processo
-def inclinacao(a: np.ndarray) -> float:
-    """Quantos graus as linhas estão giradas no sentido horário: no ângulo certo, a tinta se junta em faixas."""
+def inclinacao(a: np.ndarray, linhas=None) -> float:
+    """Quantos graus as linhas estão giradas no sentido horário: no ângulo certo, a tinta se junta em faixas.
+    Com `linhas`, já lidas, só conta a tinta das palavras: um desenho inclinado não diz nada sobre o texto."""
     passo = max(1, max(a.shape) // 1200)
     b = a[::passo, ::passo]
-    papel = np.median(b)
-    y, x = np.nonzero(b < papel * .7)
+    tinta = b < np.median(b) * .7
+    if linhas is not None:
+        texto = np.zeros_like(tinta)
+        for t, x, _, larg, _, base, corpo in (p for ln in linhas for p in ln if boa(p[0]) and len(p[0]) > 2):
+            texto[max(0, round(base - 1.2 * corpo)) // passo:round(base + .2 * corpo) // passo + 1, x // passo:(x + larg) // passo + 1] = True
+        tinta &= texto
+    y, x = np.nonzero(tinta)
     if not 200 < len(x) < b.size * .4:
         return 0.
     if len(x) > 40_000:
@@ -118,26 +136,42 @@ def _palavras(conteudo: bytes, alt: int):
 
 def _emendar(linhas: list[list]) -> list[list]:
     """Rótulos alinhados, como "1." e "2.", podem ser tomados por uma coluna. Um vão do tamanho de um espaço não separa colunas."""
-    saida, usadas = [], set()
-    pontas = [(ln[0][1], ln[-1][1] + ln[-1][3], ln[0][5], ln[0][6]) for ln in linhas]  # começo, fim, base e corpo
+    if not linhas:
+        return []
+    saida, livres = [], np.ones(len(linhas), bool)
+    x, base, corpo = (np.array([ln[0][k] for ln in linhas], float) for k in (1, 5, 6))
     for i, ln in enumerate(linhas):
-        if i in usadas:
+        if not livres[i]:
             continue
-        usadas.add(i)
-        _, fim, base, corpo = pontas[i]
-        while (j := next((j for j, (x, _, b, c) in enumerate(pontas) if j not in usadas and 0 <= x - fim < .8 * corpo
-                          and abs(b - base) < .25 * corpo and .7 < c / corpo < 1.4), None)) is not None:
-            usadas.add(j)
-            ln, fim = ln + linhas[j], pontas[j][1]
-        saida.append([p[:5] for p in ln])
+        livres[i] = False
+        iguais = (abs(base - base[i]) < .25 * corpo[i]) & (abs(corpo / corpo[i] - 1.05) < .35)
+        while True:
+            vao = x - ln[-1][1] - ln[-1][3]
+            achou = np.nonzero(livres & iguais & (vao >= 0) & (vao < .8 * corpo[i]))[0]
+            if not len(achou):
+                break
+            livres[achou[0]] = False
+            ln = ln + linhas[achou[0]]
+        saida.append(ln)
     return saida
 
 
 def ler(a: np.ndarray, lingua: str, dados: str):
     """(inclinação, linhas) de uma imagem em tons de cinza."""
+    ang = inclinacao(a)
+    reta, linhas = _ler_girada(a, ang, lingua, dados)
+    if resto := inclinacao(reta, linhas):  # o que entortou a conta foi um desenho: agora ela é feita só com o texto
+        certo = ang + resto if abs(ang + resto) >= .25 else 0.
+        outras = _ler_girada(a, certo, lingua, dados)[1]
+        if boas(outras) > .7 * boas(linhas):  # os traços do desenho, lidos tortos, também contam como palavras
+            ang, linhas = certo, outras
+    return ang, [[p[:5] for p in ln] for ln in _emendar(linhas)]
+
+
+def _ler_girada(a, ang, lingua, dados):
+    """(a imagem endireitada, as linhas com a base e a altura que o Tesseract deu a cada uma)"""
     import pymupdf
     from PIL import Image
-    ang = inclinacao(a)
     if ang:
         a = np.asarray(Image.fromarray(a).rotate(ang, Image.BICUBIC, fillcolor=int(np.median(a))))
     alt, larg = a.shape
@@ -151,7 +185,7 @@ def ler(a: np.ndarray, lingua: str, dados: str):
             t0, t1 = _altura(tinta, x0, y0, x1, y1)
             linhas.setdefault(linha, []).append((t, x0, t0, x1 - x0, t1 - t0, y1, y1 - y0))
     d.close()
-    return ang, _emendar(list(linhas.values()))
+    return a, list(linhas.values())
 
 
 def principal(args) -> int:

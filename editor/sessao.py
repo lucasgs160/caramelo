@@ -12,7 +12,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 
 from . import campos, idioma
 from .idioma import tr
-from .local import DADOS
+from .local import DADOS, WINDOWS
 from .modelo import Estado, Historico, Pag, gravar_json, novo_id
 from .pdfio import Acervo, SenhaNecessaria
 from .pintura import Imagens
@@ -312,6 +312,11 @@ class Sessao:
         self.dados = Path(dados)
         self.abas_dir = self.dados / "abas"
         self.abas_dir.mkdir(parents=True, exist_ok=True)
+        if not WINDOWS:  # aqui ficam cópias dos PDFs abertos: só a pessoa entra
+            try:
+                os.chmod(self.dados, 0o700)
+            except OSError:
+                pass  # uma pasta escolhida por ela, em um disco sem permissões
         lido = self._ler("config.json", {})
         self.config = {**lido, **{k: _do_mesmo_tipo(lido.get(k), copy.deepcopy(v)) for k, v in PADRAO.items()}}
         self.config["idioma"] = idioma.escolhido(lido)

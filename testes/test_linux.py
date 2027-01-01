@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from editor import aparelhos, digitalizar, idioma, linux, local
+from editor import aparelhos, digitalizar, idioma, linux, local, pedidos
 
 so_linux = pytest.mark.skipif(sys.platform == "win32", reason="só do Linux")
 RAIZ = Path(__file__).resolve().parent.parent
@@ -134,3 +134,47 @@ def test_capa_de_arquivos_que_so_mudam_na_maiuscula(monkeypatch, tmp_path):
     capa = lambda c: janela.Janela._arq_capa(NS(sessao=NS(dados=tmp_path)), tmp_path / c)  # noqa: E731
     monkeypatch.setattr(janela, "WINDOWS", False); assert capa("A.pdf") != capa("a.pdf")
     monkeypatch.setattr(janela, "WINDOWS", True); assert capa("A.pdf") == capa("a.pdf")
+
+
+def test_nome_de_arquivo_nao_faz_pedido(monkeypatch):
+    """No Linux, um nome pode ter quebra de linha e tabulação, e o recado usa as duas."""
+    monkeypatch.setattr(pedidos, "WINDOWS", False)
+    for nome in ("a\nfazer\tcompactar\t/x/outro.pdf", "a\tb.pdf", "barra\\n.pdf", "fim\\\\\n.pdf", "comum.pdf"):
+        certo = str(Path(nome).resolve()) if os.name != "nt" else None
+        if certo:
+            r = pedidos.dos_argumentos([nome])
+            assert [pedidos.separar(x) for x in "\n".join(r).split("\n")] == [("", certo)]
+            r = pedidos.dos_argumentos(["--fazer", "juntar", nome])
+            assert [pedidos.separar(x) for x in "\n".join(r).split("\n")] == [("juntar", certo)]
+        r = pedidos._proteger(nome)
+        assert "\n" not in r and "\t" not in r and pedidos._desproteger(r) == nome
+
+
+@so_linux
+def test_pasta_dos_dados_so_da_pessoa(tmp_path):
+    from editor.sessao import Sessao
+    (tmp_path / "dados").mkdir(mode=0o755)
+    Sessao(tmp_path / "dados")
+    assert (tmp_path / "dados").stat().st_mode & 0o777 == 0o700
+
+
+@pytest.mark.parametrize("tem", (True, False))
+def test_formatos_so_onde_o_conversor_serve(app, tmp_path, monkeypatch, tem):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QMenu
+    from editor import extras, janela
+    from editor.sessao import Sessao
+    monkeypatch.setattr(janela, "TEM_FORMATOS", tem)
+    monkeypatch.setattr(extras, "TEM_FORMATOS", tem)
+    j = janela.Janela(Sessao(tmp_path / "dados"))
+    j.setAttribute(Qt.WA_DontShowOnScreen)
+    j.show()
+    def tem_no_menu():
+        m = QMenu()
+        j._menu_casa(m)
+        return [a.text() for x in (m, j.b_converter.menu(), j.b_salvar.menu()) for a in x.actions() if "PDF/A" in a.text()]
+    vazia = tem_no_menu()
+    j.abrir_arquivo(None)
+    assert len(vazia) == (3 if tem else 0) and len(tem_no_menu()) == (3 if tem else 0)
+    assert len(extras.DialogoExtras(j).linhas) == (3 if tem else 2)
+    j.close()

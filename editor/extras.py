@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QDialog, QFrame, QGridLayout, QMessageBox, QPushBu
 from . import recorte
 from .dialogos import _botoes, _justa, _texto
 from .idioma import tr
+from .local import TEM_FORMATOS
 from .pecas import Dialogo
 
 
@@ -76,7 +77,7 @@ class DialogoExtras(Dialogo):
         v.setSpacing(12)
         v.addWidget(_texto(tr("Estas funções usam arquivos grandes, que não vêm no instalador comum. Depois de baixados, elas funcionam sem internet."), ""))
         self.linhas = []
-        for e in EXTRAS:
+        for e in EXTRAS if TEM_FORMATOS else [e for e in EXTRAS if e is not FORMATOS]:
             linha = QFrame()
             linha.setObjectName("linhaLado")
             linha.setFixedHeight(1)

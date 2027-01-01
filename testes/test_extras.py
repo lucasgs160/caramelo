@@ -67,6 +67,7 @@ def site(servidor):
 @pytest.fixture
 def pastas(site, monkeypatch, tmp_path):
     p = tmp_path / "pessoa", tmp_path / "programa"
+    monkeypatch.setattr(extras, "TEM_FORMATOS", True)
     monkeypatch.setattr(recorte, "PASTAS", p)
     monkeypatch.setattr(recorte, "ARQUIVOS", ARQUIVOS)
     monkeypatch.setattr(recorte, "ORIGEM", site.origem)

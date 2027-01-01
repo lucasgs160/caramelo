@@ -56,6 +56,7 @@ def registro(tmp_path_factory):
     return itens
 
 
+@pytest.mark.so_windows
 def test_itens_do_menu(registro):
     tipo = "Software\\Classes\\SystemFileAssociations\\"; assert all(x["Root"] == "HKA" and x["Subkey"].startswith(tipo) for x in registro)
     comandos = {x["Subkey"][len(tipo):].removesuffix("\\command"): x["ValueData"] for x in registro if x["Subkey"].endswith("\\command")}
@@ -247,7 +248,7 @@ def test_funcoes_usam_o_arquivo_pedido_e_nao_o_da_tela(casa, tmp_path, monkeypat
     casa.abrir_arquivo(str(pdf(tmp_path / "tela.pdf"))); pedido = pdf(tmp_path / "pedido.pdf", 2); veio = []; monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a: pytest.fail("não era para perguntar"))
     for n in ("_compactar", "_exportar", "_extrair_imagens", "_converter"): monkeypatch.setattr(casa, n, lambda a, *r, n=n: veio.append((n, a.nome, len(a.estado.pags))))
     for a in pedidos.ACOES[1:]: casa.pedir(a, pedido); n = len(veio); assert ate(lambda: len(veio) > n, 3)
-    assert veio == [(n, "pedido.pdf", 2) for n in ("_compactar", "_exportar", "_extrair_imagens", "_converter")] and len(casa.guias) == 1 and casa.aba.nome == "tela.pdf"
+    assert veio == [(n, "pedido.pdf", 2) for n in ("_compactar", "_exportar", "_extrair_imagens", "_converter")[:len(pedidos.ACOES) - 1]] and len(casa.guias) == 1 and casa.aba.nome == "tela.pdf"
 
 
 def test_so_imagens_vao_para_a_janela_de_imagens(casa, tmp_path, monkeypatch):

@@ -10,7 +10,9 @@ import re
 import tempfile
 from pathlib import Path
 
-ACOES = ("juntar", "compactar", "imagens", "extrair", "formato")
+from .local import TEM_FORMATOS, WINDOWS
+
+ACOES = ("juntar", "compactar", "imagens", "extrair", *(["formato"] if TEM_FORMATOS else []))
 IMAGENS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff")  # as mesmas de imagem.FILTRO
 
 
@@ -35,17 +37,29 @@ def _da_lista(lista: str) -> list[str]:
         return []
 
 
+def _proteger(caminho: str) -> str:
+    """O Linux aceita tabulação e quebra de linha em nomes: sem isto, um nome de arquivo poderia fazer um pedido."""
+    return caminho if WINDOWS else caminho.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t")
+
+
+def _desproteger(caminho: str) -> str:
+    return caminho if WINDOWS else re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m[1], m[1]), caminho)
+
+
 def dos_argumentos(args) -> list[str]:
     """Uma linha para cada arquivo: só o caminho, para abrir, ou "fazer", a ação e o caminho, separados por tabulação."""
     if args[:1] == ["--fazer"]:
         arquivos = args[2:] if len(args) == 3 else _da_lista(args[3]) if len(args) == 4 and args[2] == "--lista" else []
-        return [f"fazer\t{args[1]}\t{os.path.abspath(a)}" for a in arquivos if serve(args[1], a)]
-    return [str(Path(a).resolve()) for a in args if a.lower().endswith(".pdf")]
+        return [f"fazer\t{args[1]}\t{_proteger(os.path.abspath(a))}" for a in arquivos if serve(args[1], a)]
+    return [_proteger(str(Path(a).resolve())) for a in args if a.lower().endswith(".pdf")]
 
 
 def separar(linha: str) -> tuple[str, str]:
-    """(ação ou "", caminho). Os dois vazios se o pedido não serve. Nenhum nome de arquivo do Windows tem tabulação."""
+    """(ação ou "", caminho). Os dois vazios se o pedido não serve. O caminho não tem tabulação: no Windows, não pode; no Linux, veja _proteger."""
     partes = linha.split("\t")
     if len(partes) == 1:
-        return "", linha
-    return (partes[1], partes[2]) if len(partes) == 3 and partes[0] == "fazer" and serve(*partes[1:]) else ("", "")
+        return "", _desproteger(linha)
+    if len(partes) != 3 or partes[0] != "fazer":
+        return "", ""
+    acao, caminho = partes[1], _desproteger(partes[2])
+    return (acao, caminho) if serve(acao, caminho) else ("", "")

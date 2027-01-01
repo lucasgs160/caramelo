@@ -22,7 +22,7 @@ from .local import WINDOWS
 from .tardio import np
 
 PPP = 250  # resolução com menos erros nos testes
-MAIOR = 9000  # o OCR do Windows aceita até 10.000 pontos de imagem por lado
+MAIOR = 9000 if WINDOWS else 6000  # o OCR do Windows aceita até 10.000 pontos de imagem por lado; o Tesseract, mais, mas gasta memória e tempo demais
 TESSERACT = not WINDOWS
 _local = threading.local()
 
@@ -30,7 +30,7 @@ _local = threading.local()
 def motivo_indisponivel() -> str:
     """Vazio quando o OCR pode ser usado."""
     if TESSERACT:
-        return "" if tesseract.pasta(ATUAL) else tr("Faltam os arquivos do reconhecimento de texto. Instale o Caramelo de novo.")
+        return "" if tesseract.pasta() else tr("Faltam os arquivos do reconhecimento de texto. Instale o Caramelo de novo.")
     try:
         from winrt.windows.media.ocr import OcrEngine
         if not list(OcrEngine.available_recognizer_languages):
@@ -66,8 +66,13 @@ def _motor():
 def _ler(cinza: np.ndarray):
     """(ângulo do texto, [[(palavra, x, y, largura, altura), ...], ...]) em pixels."""
     if TESSERACT:
+        rodada = getattr(_local, "rodada", None)
         if not (getattr(_local, "ajudante", None) and _local.ajudante.vivo()):
-            _local.ajudante = tesseract.Ajudante(ATUAL)  # termina junto com a thread
+            _local.ajudante = tesseract.Ajudante(ATUAL)
+            if rodada:
+                rodada.ajudantes.append(_local.ajudante)
+        if rodada and rodada.descartada:  # depois de anotar o ajudante: ou esta conferência vê o aviso, ou quem avisou vê o ajudante
+            raise RuntimeError("descartada")
         return _local.ajudante.ler(cinza)
     from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
     alt, larg = cinza.shape
@@ -83,8 +88,7 @@ def _ler(cinza: np.ndarray):
     return r.text_angle or 0.0, linhas
 
 
-def _boas(linhas) -> int:
-    return sum(len(p[0]) > 2 and p[0].strip(".,;:()").isalpha() for ln in linhas for p in ln)
+_boas = tesseract.boas
 
 
 # ---------------------------------------------------------------- medidas das letras
@@ -295,6 +299,7 @@ class _Rodada:
         self.parar, self.trava = threading.Event(), threading.Lock()
         self.fios: list[threading.Thread] = []
         self.descartada = False  # o PDF foi fechado ou trocado: nada do que chegar depois interessa
+        self.ajudantes: list[tesseract.Ajudante] = []  # fora do Windows, os processos que leem para esta rodada
         self.total, self.feitas, self.lidas, self.erro = len(self.fila), 0, 0, ""
 
 
@@ -339,10 +344,12 @@ class Leitor(QObject):
         return r.lidas
 
     def parar(self):
-        """Para e espera a página em andamento terminar: para fechar o PDF ou trocar o arquivo dele."""
+        """Para e espera a página em andamento: para fechar o PDF ou trocar o arquivo dele. O Tesseract demora, e por isso é encerrado."""
         self.interromper()
         for a in self._antigas:
             a.descartada = True
+            for x in list(a.ajudantes):
+                x.encerrar()
             for f in a.fios:
                 f.join()
         self._antigas = []
@@ -357,6 +364,14 @@ class Leitor(QObject):
             self.acabou.emit(r.lidas, r.erro)
 
     def _rodar(self, r, antigos):
+        _local.rodada = r
+        try:
+            self._ler_fila(r, antigos)
+        finally:
+            if x := _local.__dict__.pop("ajudante", None):
+                x.encerrar()
+
+    def _ler_fila(self, r, antigos):
         for f in antigos:  # a mesma página não pode ser lida duas vezes ao mesmo tempo
             f.join()
         while not r.parar.is_set():

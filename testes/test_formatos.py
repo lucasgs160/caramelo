@@ -454,10 +454,10 @@ def test_conteudo_marcado_para_anonimizar_nao_passa(j, monkeypatch):
 
 
 def test_nos_menus(j):
-    nome = "Salvar em PDF/A ou PDF/X…"
+    nome, tem = "Salvar em PDF/A ou PDF/X…", local.TEM_FORMATOS
     m = QMenu()
     j._menu_casa(m)
-    assert nome in [a.text() for a in m.actions()] and nome in [a.text() for a in j.b_salvar.menu().actions()] and nome in [a.text() for a in j.b_converter.menu().actions()]
+    assert all((nome in [a.text() for a in x.actions()]) == tem for x in (m, j.b_salvar.menu(), j.b_converter.menu()))
 
 
 def test_frases_do_relatorio():

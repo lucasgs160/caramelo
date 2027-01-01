@@ -10,6 +10,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMenu, QMessageBox, QToolButton
 from editor import impressao, imagens_pdf as ip, janela as jan, janela_arquivos, tema
 from editor.imagem import sem_dados
+from editor.local import TEM_FORMATOS
 from editor.sessao import Aba, Sessao
 from test_idiomas import JANELA, OUTROS, em
 from test_tela import ate, esperar, j  # noqa: F401
@@ -302,7 +303,7 @@ def escolher(monkeypatch, *cs): monkeypatch.setattr(QFileDialog, "getOpenFileNam
 def acao(m, t): return next(a for a in m.actions() if a.text() == t)
 
 def test_botao_converter_e_resultado_por_salvar(casa, tmp_path, monkeypatch, aceita):
-    m = casa.b_converter.menu(); assert casa.b_converter.isVisibleTo(casa) and [a.text() for a in m.actions()] == ["Digitalizar…", "Imagens para PDF…", "Juntar em um PDF…", "PDF para imagens…", "Extrair imagens…", "Salvar em PDF/A ou PDF/X…"]
+    m = casa.b_converter.menu(); assert casa.b_converter.isVisibleTo(casa) and [a.text() for a in m.actions()] == ["Digitalizar…", "Imagens para PDF…", "Juntar em um PDF…", "PDF para imagens…", "Extrair imagens…", *(["Salvar em PDF/A ou PDF/X…"] if TEM_FORMATOS else [])]
     escolher(monkeypatch); acao(m, "Imagens para PDF…").trigger(); assert not casa.guias and not aceita  # desistiu na escolha dos arquivos
     escolher(monkeypatch, *cores(tmp_path, 2)); acao(m, "Imagens para PDF…").trigger(); assert len(casa.guias) == 1 and len(casa.vista.itens) == 2 and casa.guia.sujo and casa.abas.tabText(0) == "● Imagens.pdf" and not casa.guia.caminho
     foi = []; monkeypatch.setattr(QMessageBox, "exec", lambda m: (foi.append(m.text()), next(b for b in m.buttons() if b.text() == "Cancelar").click())); casa.fechar_guia(0); assert len(foi) == 1 and "Imagens.pdf" in foi[0] and len(casa.guias) == 1
