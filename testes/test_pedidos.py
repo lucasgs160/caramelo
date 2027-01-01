@@ -27,7 +27,8 @@ def test_argumentos():
     for ruim in (("apagar", "C:/x.pdf"), ("compactar", "C:/x.png"), ("juntar", "C:/x.exe"), ("juntar",), (), ("juntar", "C:/a.pdf", "C:/b.pdf")): assert d("--fazer", *ruim) == []
 
 
-def test_separar_o_recado():
+def test_separar_o_recado(monkeypatch):
+    monkeypatch.setattr(pedidos, "WINDOWS", True)  # o do Linux está em test_linux.py
     assert pedidos.separar("C:\\a.pdf") == ("", "C:\\a.pdf") and pedidos.separar("mostrar") == ("", "mostrar") and pedidos.separar("fazer\tjuntar\tC:\\a.pdf") == ("juntar", "C:\\a.pdf")
     for ruim in ("fazer\tapagar\tC:\\a.pdf", "fazer\tjuntar", "fazer\tjuntar\tC:\\a.exe", "x\tjuntar\tC:\\a.pdf", "a\tb\tc\td"): assert pedidos.separar(ruim) == ("", "")
 
