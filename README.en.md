@@ -36,6 +36,14 @@ You need 64-bit Windows 10 (version 1809 or later) or Windows 11. No administrat
    - **Caramelo-(version)-completo.exe**: already includes the two extra image features, for use without internet. The PDF/A and PDF/X one is downloaded on first use.
 2. Open the file and follow the steps.
 
+**With winget:** if you prefer, open PowerShell and run:
+
+```powershell
+winget install LucasGalvaoSantos.Caramelo
+```
+
+winget may deliver an earlier version. If so, Caramelo tells you and updates with one click.
+
 **Did Windows show a warning?** The installer is not code signed yet, so you may see "Windows protected your PC". Continue only if you downloaded the file from the project's official page: click **More info** and then **Run anyway**.
 
 **New versions:** the app tells you when there is one. Nothing is installed without your click, and each update is checked against a signature before it is opened. See [what's new](novidades/en.md).

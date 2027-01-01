@@ -36,6 +36,14 @@ Precisa do Windows 10 (versão 1809 ou mais nova) ou 11, de 64 bits. Não pede a
    - **Caramelo-(versão)-completo.exe**: já traz as duas funções extras de imagem, para usar sem internet. A de PDF/A e PDF/X é baixada no primeiro uso.
 2. Abra o arquivo e siga as telas.
 
+**Pelo winget:** se preferir, abra o PowerShell e rode:
+
+```powershell
+winget install LucasGalvaoSantos.Caramelo
+```
+
+O winget pode trazer uma versão anterior. Nesse caso, o Caramelo avisa e se atualiza com um clique.
+
 **O Windows mostrou um alerta?** O instalador ainda não tem assinatura digital, então pode aparecer "O Windows protegeu o computador". Continue só se você baixou o arquivo da página oficial do projeto: clique em **Mais informações** e em **Executar assim mesmo**.
 
 **Versões novas:** o app avisa com um botão **Atualizar**, no alto da janela. Nada é instalado sem o seu clique, e cada atualização é conferida por uma assinatura antes de ser aberta. O que mudou está em [Novidades](NOVIDADES.md).

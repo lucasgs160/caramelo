@@ -11,7 +11,7 @@
 <link rel="icon" href="../../icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../icone-180.png">
 <link rel="preload" href="../../letras/bricolage-700.woff?v=19ea349a" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../../estilo.css?v=8224cf62">
+<link rel="stylesheet" href="../../estilo.css?v=c3e9edbf">
 <script src="../../site.js?v=52fc96f7" defer></script>
 <link rel="canonical" href="https://pdfcaramelo.com.br/en/help/">
 <link rel="alternate" hreflang="pt-BR" href="https://pdfcaramelo.com.br/ajuda/">
@@ -85,6 +85,7 @@
 <div class="area texto texto--indice">
 <nav class="indice" aria-label="On this page"><ul>
   <li><a href="#instalar">Install</a></li>
+  <li><a href="#winget">Install with winget</a></li>
   <li><a href="#alerta">Did Windows show a warning?</a></li>
   <li><a href="#conferir">Check the file</a></li>
   <li><a href="#perguntas">Questions</a></li>
@@ -97,6 +98,11 @@
     <li><h3>Open the file</h3><p>It does not need administrator rights.</p></li>
     <li><h3>Follow the screens</h3><p>At the end, you can choose Caramelo as your default PDF reader.</p></li>
   </ol>
+</section>
+<section id="winget"><h2>Install with winget</h2>
+  <p>winget installs programs by command and comes with Windows 11 and recent versions of Windows 10. Open PowerShell, paste this command and press Enter:</p>
+  <div class="codigo"><code id="comando-winget">winget install LucasGalvaoSantos.Caramelo</code><button class="botao" type="button" data-copiar="comando-winget" hidden><svg class="icone" aria-hidden="true"><use href="#i-copiar"/></svg><span data-rotulo aria-live="polite">Copy</span></button></div>
+  <p class="miudo">winget may deliver an earlier version. If so, Caramelo tells you and updates with one click.</p>
 </section>
 <section id="alerta"><h2>Did Windows show a warning?</h2>
   <p>This is expected. The installer does not have a digital signature yet, and Windows warns you when it does not recognize who made a program.</p>

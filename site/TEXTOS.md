@@ -95,7 +95,10 @@ Gratuito, sem versão paga e de código aberto. Não pede administrador para ins
 **[ Baixar para Windows ]**
 Versão {1.1.0}, {55 MB}. Windows 10 ou 11, de 64 bits.
 
-*No celular:* **[ Enviar para o computador ]**, sem o link da versão completa.
+Ou instale pelo winget. Abra o PowerShell, cole este comando e aperte Enter: `winget install LucasGalvaoSantos.Caramelo`
+O winget pode trazer uma versão anterior. Nesse caso, o Caramelo avisa e se atualiza com um clique.
+
+*No celular:* **[ Enviar para o computador ]**, sem o comando do winget nem o link da versão completa.
 
 Links: Baixar a versão completa, com as funções extras de imagem ({244 MB}) · O Windows mostrou um alerta?
 
@@ -123,6 +126,14 @@ Instalar, entender o alerta do Windows e tirar dúvidas.
 1. **Baixe o instalador.** Use só este site ou a página do projeto no GitHub.
 2. **Abra o arquivo.** Ele não pede administrador.
 3. **Siga as telas.** No fim, você pode escolher o Caramelo como leitor padrão de PDF.
+
+## Instalar pelo winget
+
+O winget instala programas por comando e já vem no Windows 11 e nas versões recentes do Windows 10. Abra o PowerShell, cole este comando e aperte Enter:
+
+`winget install LucasGalvaoSantos.Caramelo`
+
+O winget pode trazer uma versão anterior. Nesse caso, o Caramelo avisa e se atualiza com um clique.
 
 ## O Windows mostrou um alerta?
 

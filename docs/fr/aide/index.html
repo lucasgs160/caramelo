@@ -11,7 +11,7 @@
 <link rel="icon" href="../../icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../icone-180.png">
 <link rel="preload" href="../../letras/bricolage-700.woff?v=19ea349a" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../../estilo.css?v=8224cf62">
+<link rel="stylesheet" href="../../estilo.css?v=c3e9edbf">
 <script src="../../site.js?v=52fc96f7" defer></script>
 <link rel="canonical" href="https://pdfcaramelo.com.br/fr/aide/">
 <link rel="alternate" hreflang="pt-BR" href="https://pdfcaramelo.com.br/ajuda/">
@@ -85,6 +85,7 @@
 <div class="area texto texto--indice">
 <nav class="indice" aria-label="Sur cette page"><ul>
   <li><a href="#instalar">Installer</a></li>
+  <li><a href="#winget">Installer avec winget</a></li>
   <li><a href="#alerta">Windows a affiché une alerte ?</a></li>
   <li><a href="#conferir">Vérifier le fichier</a></li>
   <li><a href="#perguntas">Questions</a></li>
@@ -97,6 +98,11 @@
     <li><h3>Ouvrez le fichier</h3><p>Il ne demande pas de droits d’administrateur.</p></li>
     <li><h3>Suivez les écrans</h3><p>À la fin, vous pouvez choisir Caramelo comme lecteur PDF par défaut.</p></li>
   </ol>
+</section>
+<section id="winget"><h2>Installer avec winget</h2>
+  <p>winget installe des programmes par commande et est inclus dans Windows 11 et dans les versions récentes de Windows 10. Ouvrez PowerShell, collez cette commande et appuyez sur Entrée :</p>
+  <div class="codigo"><code id="comando-winget">winget install LucasGalvaoSantos.Caramelo</code><button class="botao" type="button" data-copiar="comando-winget" hidden><svg class="icone" aria-hidden="true"><use href="#i-copiar"/></svg><span data-rotulo aria-live="polite">Copier</span></button></div>
+  <p class="miudo">winget peut fournir une version antérieure. Dans ce cas, Caramelo vous prévient et se met à jour en un clic.</p>
 </section>
 <section id="alerta"><h2>Windows a affiché une alerte ?</h2>
   <p>C’est normal. Le programme d’installation n’a pas encore de signature numérique, et Windows prévient quand il ne reconnaît pas l’auteur d’un programme.</p>

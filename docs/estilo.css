@@ -358,6 +358,8 @@ a:hover { text-decoration-thickness: 3px; }
 .baixar .destaque { margin-top: var(--esp-3); }
 .baixar .abertura__acao { margin-block: var(--esp-5); }
 @media (max-width: 40rem) { .baixar { padding-top: calc(var(--dobra) + var(--esp-2)); padding-right: var(--esp-5); } }
+.baixar__winget { max-width: 38rem; margin-bottom: var(--esp-5); }
+.baixar__winget > * + * { margin-top: var(--esp-2); }
 .baixar__mais { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-6); }
 
 /* Páginas de texto */
