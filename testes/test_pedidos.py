@@ -232,8 +232,8 @@ def test_dois_pedidos_um_depois_do_outro(casa, monkeypatch):
 def test_varios_em_uma_funcao_de_um_so_perguntam_uma_vez(casa, feito, monkeypatch, sim):
     vistas = []; monkeypatch.setattr(QMessageBox, "exec", lambda m: vistas.append(m.text())); monkeypatch.setattr(QMessageBox, "clickedButton", lambda m: next(b for b in m.buttons() if b.text() == ("Continuar" if sim else "Cancelar")))
     for vez in (1, 2):
-        for n in "abc": casa.pedir("compactar", f"C:\\{n}.pdf")
-        casa.pedir("juntar", "C:\\d.pdf"); assert ate(lambda: ("_juntar_arquivos", [Path("C:\\d.pdf")]) in feito, 8) and len(vistas) == vez and "3 PDFs" in vistas[0]
+        for n in "abc": casa.pedir("compactar", f"C:/{n}.pdf")
+        casa.pedir("juntar", "C:/d.pdf"); assert ate(lambda: ("_juntar_arquivos", [Path("C:/d.pdf")]) in feito, 8) and len(vistas) == vez and "3 PDFs" in vistas[0]
         assert [c.stem for n, c in feito if n == "_compactar_arquivo"] == (list("abc") if sim else []) and not casa._pedidos and not casa._aceitos; feito.clear()
 
 

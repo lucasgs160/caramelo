@@ -589,6 +589,8 @@
 "O intervalo vai de 1 a {0}": "The range goes from 1 to {0}",
 "O Windows não tem nenhum idioma de reconhecimento de texto instalado.": "Windows has no text recognition language installed.",
 "O reconhecimento de texto do Windows não está disponível neste computador.\n{0}": "Windows text recognition is not available on this computer.\n{0}",
+"Faltam os arquivos do reconhecimento de texto. Instale o Caramelo de novo.": "The text recognition files are missing. Install Caramelo again.",
+"O reconhecimento de texto parou no meio da página.": "Text recognition stopped partway through the page.",
 "O Windows não conseguiu iniciar o reconhecimento de texto.": "Windows could not start text recognition.",
 "{0} resultado": "{0} result",
 "{0} resultados": "{0} results",

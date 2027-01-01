@@ -17,6 +17,9 @@ def principal():
     if sys.argv[1:2] == ["--reparar"]:  # e para a de reparar
         from .reparar import principal as reparar
         return reparar(sys.argv[2:])
+    if sys.argv[1:2] == ["--reconhecer"]:  # e para ler páginas escaneadas fora do Windows
+        from .tesseract import principal as reconhecer
+        return reconhecer(sys.argv[2:])
     recados = dos_argumentos(sys.argv[1:])
     if so_uma(recados):
         return 0

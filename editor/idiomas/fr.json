@@ -589,6 +589,8 @@
 "O intervalo vai de 1 a {0}": "L’intervalle va de 1 à {0}",
 "O Windows não tem nenhum idioma de reconhecimento de texto instalado.": "Windows n’a aucune langue de reconnaissance de texte installée.",
 "O reconhecimento de texto do Windows não está disponível neste computador.\n{0}": "La reconnaissance de texte de Windows n’est pas disponible sur cet ordinateur.\n{0}",
+"Faltam os arquivos do reconhecimento de texto. Instale o Caramelo de novo.": "Les fichiers de reconnaissance de texte sont absents. Réinstallez Caramelo.",
+"O reconhecimento de texto parou no meio da página.": "La reconnaissance de texte s’est arrêtée au milieu de la page.",
 "O Windows não conseguiu iniciar o reconhecimento de texto.": "Windows n’a pas pu lancer la reconnaissance de texte.",
 "{0} resultado": "{0} résultat",
 "{0} resultados": "{0} résultats",

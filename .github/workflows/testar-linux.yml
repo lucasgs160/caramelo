@@ -30,6 +30,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends cups xvfb xauth openbox imagemagick libegl1 libgl1 libdbus-1-3 libcups2t64 libfontconfig1 \
             libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 fonts-dejavu-core
           python -m pip install --only-binary :all: -r requisitos-dev.txt
+          python -I empacotar/idiomas_ocr.py
           sudo systemctl start cups
           sudo lpadmin -p teste -E -v socket://127.0.0.1:9 -m drv:///sample.drv/generic.ppd -o PageSize=A4  # uma impressora que não existe, para a janela de imprimir
           sudo lpadmin -d teste

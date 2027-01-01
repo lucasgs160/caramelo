@@ -1,4 +1,4 @@
-"""Reconhecimento de texto em páginas escaneadas, com o OCR do Windows."""
+"""Reconhecimento de texto em páginas escaneadas, com o OCR do Windows e com o Tesseract, o dos outros sistemas."""
 import json, threading, time
 from dataclasses import replace
 import pymupdf, pytest
@@ -9,7 +9,14 @@ from editor import janela as jan, ocr, tema
 from editor.pdfio import Letra
 from editor.sessao import Aba, Sessao, girar
 
-pytestmark = pytest.mark.skipif(bool(ocr.motivo_indisponivel()), reason="sem OCR no Windows")
+
+@pytest.fixture(autouse=True, params=("windows", "tesseract"))
+def motor(request, monkeypatch):
+    if request.param == "tesseract" and request.node.get_closest_marker("so_windows"): pytest.skip("só do Windows")
+    monkeypatch.setattr(ocr, "TESSERACT", request.param == "tesseract")
+    if ocr.motivo_indisponivel(): pytest.skip(f"sem o OCR: {request.param}")
+    return request.param
+
 FRASES = ["A avaliação da função pulmonar exige atenção", "conforme a região, entre 42% e 68% dos casos", "Não há consenso sobre o melhor ponto de corte"]
 
 def esperar(ms):
@@ -143,6 +150,7 @@ def test_so_a_pagina_parar_dispensar(j, monkeypatch):
 def test_fechar_durante_o_ocr(j):
     j.b_ocr_doc.click(); j.close(); assert not j.guias
 
+@pytest.mark.so_windows
 def test_sem_portugues_pergunta_antes(j, monkeypatch):
     falas, qual = [], ["Cancelar"]
     monkeypatch.setattr(ocr, "sem_o_idioma", lambda: "English (United States)")
@@ -153,6 +161,7 @@ def test_sem_portugues_pergunta_antes(j, monkeypatch):
     qual[0] = "Reconhecer assim mesmo"; j._ocr_iniciar(p); assert j.guia.leitor.ativo and len(falas) == 2
     assert ate(lambda: not j.guia.leitor.ativo); assert j._ocr_idioma() and len(falas) == 2
 
+@pytest.mark.so_windows
 def test_idioma_do_windows(monkeypatch):
     from types import SimpleNamespace as N
     import winrt.windows.media.ocr as w

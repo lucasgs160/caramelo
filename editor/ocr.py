@@ -1,4 +1,4 @@
-"""Reconhecimento de texto em páginas escaneadas, com o OCR que já vem no Windows.
+"""Reconhecimento de texto em páginas escaneadas: com o OCR que já vem no Windows ou, nos outros sistemas, com o Tesseract.
 
 Tudo roda no computador, sem internet. O resultado de cada página é uma lista de linhas:
     {"t": tamanho da letra, "d": [dx, dy], "p": [[palavra, x, y, largura], ...]}
@@ -16,17 +16,21 @@ import unicodedata
 from PySide6.QtCore import QObject, QPointF, Signal
 from PySide6.QtGui import QImage, QTransform
 
-from . import pintura
+from . import pintura, tesseract
 from .idioma import ATUAL, tr
+from .local import WINDOWS
 from .tardio import np
 
 PPP = 250  # resolução com menos erros nos testes
 MAIOR = 9000  # o OCR do Windows aceita até 10.000 pontos de imagem por lado
+TESSERACT = not WINDOWS
 _local = threading.local()
 
 
 def motivo_indisponivel() -> str:
     """Vazio quando o OCR pode ser usado."""
+    if TESSERACT:
+        return "" if tesseract.pasta(ATUAL) else tr("Faltam os arquivos do reconhecimento de texto. Instale o Caramelo de novo.")
     try:
         from winrt.windows.media.ocr import OcrEngine
         if not list(OcrEngine.available_recognizer_languages):
@@ -38,6 +42,8 @@ def motivo_indisponivel() -> str:
 
 def sem_o_idioma() -> str:
     """O idioma que será usado no lugar do idioma do app, ou vazio se ele está instalado no Windows."""
+    if TESSERACT:
+        return ""
     from winrt.windows.media.ocr import OcrEngine
     ids = list(OcrEngine.available_recognizer_languages)
     return "" if not ids or any(i.language_tag.lower().startswith(ATUAL) for i in ids) else ids[0].display_name
@@ -59,6 +65,10 @@ def _motor():
 
 def _ler(cinza: np.ndarray):
     """(ângulo do texto, [[(palavra, x, y, largura, altura), ...], ...]) em pixels."""
+    if TESSERACT:
+        if not (getattr(_local, "ajudante", None) and _local.ajudante.vivo()):
+            _local.ajudante = tesseract.Ajudante(ATUAL)  # termina junto com a thread
+        return _local.ajudante.ler(cinza)
     from winrt.windows.graphics.imaging import BitmapPixelFormat, SoftwareBitmap
     alt, larg = cinza.shape
     b = SoftwareBitmap.create_copy_from_buffer(cinza.tobytes(), BitmapPixelFormat.GRAY8, larg, alt)
@@ -153,10 +163,11 @@ def reconhecer(img: QImage, pag, k: float) -> list[dict]:
     img = img.convertToFormat(QImage.Format_Grayscale8)
     a = np.frombuffer(img.constBits(), np.uint8).reshape(img.height(), img.bytesPerLine())[:, :img.width()].copy()
     giro, (ang, linhas) = 0, _ler(a)
-    if _boas(linhas) < 12 and (a < 128).mean() > .004:  # tabela ou página deitada
+    poucas = max(12, sum(map(len, linhas)) / 10) if TESSERACT else 12  # em página deitada, o Tesseract devolve letras soltas aos milhares
+    if _boas(linhas) < poucas and (a < 128).mean() > .004:  # tabela ou página deitada
         for g in (90, 270):
             t = _ler(np.ascontiguousarray(np.rot90(a, -g // 90)))
-            if _boas(t[1]) > max(8, 2 * _boas(linhas)):
+            if _boas(t[1]) > max(8, (1 if TESSERACT and giro else 2) * _boas(linhas)):  # o Tesseract também lê de cabeça para baixo, só que pior
                 giro, (ang, linhas) = g, t
     alt, larg = a.shape
     w, h = (alt, larg) if giro else (larg, alt)
