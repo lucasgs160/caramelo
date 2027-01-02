@@ -80,6 +80,9 @@ class X11:
     def tecla(self, codigo, desce):
         rodar("xdotool", "keydown" if desce else "keyup", "Escape" if codigo == 1 else codigo + 8)  # "9" seria o algarismo, não a tecla
 
+    def frente(self, j):
+        rodar("wmctrl", "-ia", j["id"])
+
     def clicar(self, j, vezes):
         """No primeiro arquivo da pasta."""
         rodar("xdotool", "mousemove", "--window", j["id"], 240, 110)
@@ -109,6 +112,7 @@ class Gnome:
         self.Gio, self.GLib = Gio, GLib
         os.environ |= {"XDG_SESSION_TYPE": "wayland", "XDG_CURRENT_DESKTOP": "ubuntu:GNOME", "WAYLAND_DISPLAY": "wayland-9", "GDK_BACKEND": "wayland"}
         for esquema, chave, valor in (("org.gnome.desktop.input-sources", "sources", "[('xkb', 'br')]"), ("org.gnome.desktop.interface", "enable-animations", "false"),
+                                      ("org.gnome.desktop.interface", "enable-hot-corners", "false"),  # o mouse nasce no canto que abre a visão geral
                                       ("org.gnome.shell", "welcome-dialog-last-shown-version", "'999'"), ("org.gnome.desktop.session", "idle-delay", "0")):
             preparar("gsettings", "set", esquema, chave, valor)
         telas = [x for larg, alt in TELAS for x in ("--virtual-monitor", f"{larg}x{alt}")]
@@ -150,6 +154,9 @@ class Gnome:
 
     def tecla(self, codigo, desce):
         self.chamar("org.gnome.Mutter.RemoteDesktop", self.sessao, "org.gnome.Mutter.RemoteDesktop.Session", "NotifyKeyboardKeycode", self.GLib.Variant("(ub)", (codigo, desce)))
+
+    def frente(self, j):
+        self.js(f"Main.activateWindow(global.get_window_actors().map(a => a.meta_window).find(w => w.get_id() == {j['id']})); 1")
 
     def mover(self, x, y):
         self.js(f"global.rato.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), {x}, {y}); 1")
@@ -244,8 +251,11 @@ def abrir_pela_pasta(arq: Path):
     antes = {j["id"] for j in m.janelas()}
     with open("/tmp/pasta.txt", "a") as f:  # o que a pasta e o Caramelo aberto por ela escrevem
         subprocess.Popen(["nautilus", "--new-window", str(arq.parent)] if ambiente == "gnome" else ["thunar", str(arq.parent)], stdout=f, stderr=f)
-    pasta = ate(lambda: [j for j in m.janelas() if j["classe"] == m.arquivos and j["foco"] and j["id"] not in antes])
-    assert pasta, "a pasta não abriu na frente"
+    pasta = ate(lambda: [j for j in m.janelas() if j["classe"] == m.arquivos and j["id"] not in antes])
+    assert pasta, "a pasta não abriu"
+    time.sleep(1)
+    m.frente(pasta[0])  # aberta por um comando, e não por um clique, ela pode ficar atrás; isso não é do Caramelo
+    assert ate(lambda: [j for j in m.janelas() if j["id"] == pasta[0]["id"] and j["foco"]], 5), "a pasta não veio para a frente"
     time.sleep(3)
     varios = len(list(arq.parent.iterdir())) > 1
     m.clicar(pasta[0], 1 if varios else 2)
@@ -297,7 +307,7 @@ if __name__ == "__main__":
 
     @item("apresentar em duas telas")
     def _():
-        assert caramelo(foco=True), "não deu para testar: a janela ficou atrás"
+        assert [j for j in caramelo(foco=True) if j["titulo"].startswith("segundo.pdf")], "não deu para testar: o segundo PDF não está na frente"
         aqui = caramelo()[0]["tela"]
         teclar("f5", com=("shift",))
         cheias = ate(lambda: len(c := caramelo(cheia=True)) == 2 and c, 10)
