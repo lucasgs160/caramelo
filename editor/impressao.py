@@ -203,6 +203,12 @@ class Previa(QWidget):
         p.drawRect(u)
 
 
+def _foco_no_principal(botao):
+    """No Linux, o Enter aciona o que está em foco: começando em uma lista, ela abriria, e Ctrl+P e Enter não imprimiria."""
+    if not WINDOWS:
+        botao.setFocus()
+
+
 class DialogoImpressao(Dialogo):
     def __init__(self, aba, atual: int, pai=None):
         super().__init__(pai)
@@ -335,6 +341,7 @@ class DialogoImpressao(Dialogo):
         self.cinza.toggled.connect(lambda _: self._espera.start())
         self.marcas.toggled.connect(lambda _: self._espera.start())
         self._trocou()
+        _foco_no_principal(self.ok)
 
     @staticmethod
     def _combo(itens):
@@ -533,6 +540,7 @@ class DialogoExportar(QDialog):
         h.addWidget(c)
         h.addWidget(o)
         v.addLayout(h)
+        _foco_no_principal(o)
         self.feitos: list[Path] = []
 
     def _exportar(self):

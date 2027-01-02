@@ -158,6 +158,26 @@ def test_pasta_dos_dados_so_da_pessoa(tmp_path):
     assert (tmp_path / "dados").stat().st_mode & 0o777 == 0o700
 
 
+@pytest.mark.parametrize("windows", (True, False))
+def test_ctrl_p_e_enter_imprime(app, tmp_path, monkeypatch, windows):
+    """No GNOME, o Enter aciona o campo em foco. Com o foco na lista de impressoras, ela abria e nada era impresso."""
+    from PySide6.QtCore import Qt
+    from editor import impressao, janela
+    from editor.sessao import Sessao
+    monkeypatch.setattr(impressao, "WINDOWS", windows)
+    j = janela.Janela(Sessao(tmp_path / "dados"))
+    j.setAttribute(Qt.WA_DontShowOnScreen)
+    j.show()
+    j.abrir_arquivo(None)
+    for d in (impressao.DialogoImpressao(j.aba, 0, j), impressao.DialogoExportar(j.aba, 0, j)):
+        d.setAttribute(Qt.WA_DontShowOnScreen)
+        d.show()
+        f = d.focusWidget()
+        assert bool(f and f.objectName() == "principal") is not windows
+        d.reject()
+    j.close()
+
+
 @pytest.mark.parametrize("tem", (True, False))
 def test_formatos_so_onde_o_conversor_serve(app, tmp_path, monkeypatch, tem):
     from PySide6.QtCore import Qt
