@@ -61,8 +61,8 @@ if [ "$tipo" = deb ] && [ "$tela" = x11 ]; then
   import -window root /tmp/provas/inicio.png
   LANG=pt_BR.UTF-8 gio launch /usr/share/applications/caramelo.desktop "/tmp/um ação.pdf"; sleep 5  # como o gerenciador de arquivos
   import -window root /tmp/provas/pdf.png
-  janela=$(xwininfo -root -tree | grep -m1 -i '"caramelo"' || true); echo "janela: $janela"; cat /tmp/saida.txt
-  echo "$janela" | grep -q '"Caramelo"' || falta "o sistema não liga a janela ao ícone"
+  janela=$(xwininfo -root -tree | grep -F '.pdf - Caramelo"' || true); echo "janela: $janela"; cat /tmp/saida.txt  # a que mostra o PDF: há outras, internas do Qt
+  [[ $janela == *'("caramelo" "Caramelo")'* ]] || falta "o sistema não liga a janela ao ícone"
   pkill -f /usr/lib/caramelo || true; sleep 1
   echo "== desinstalar"
   apt-get remove -y -qq caramelo >/dev/null; [ ! -e /usr/lib/caramelo ] && [ ! -e /usr/bin/caramelo ] || falta "sobrou algo depois de desinstalar"
