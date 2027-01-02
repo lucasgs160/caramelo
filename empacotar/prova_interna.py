@@ -1,5 +1,6 @@
 """Exercita, dentro do programa gerado, o que depende de bibliotecas e arquivos que ele leva junto."""
 import json
+import os
 import sys
 import time
 import traceback
@@ -14,8 +15,12 @@ def provar(pasta) -> int:
     from PySide6.QtWidgets import QApplication
     app = QApplication(sys.argv[:1])
 
-    def item(nome):
+    windows = sys.platform == "win32"
+
+    def item(nome, so_windows=False):
         def faz(fn):
+            if so_windows and not windows:
+                return
             try:
                 saida[nome] = fn() or "ok"
             except Exception:
@@ -71,7 +76,7 @@ def provar(pasta) -> int:
         assert QImageReader.supportedImageFormats() and all(bytes(x) in [bytes(f) for f in QImageReader.supportedImageFormats()] for x in (b"jpeg", b"webp", b"tiff", b"gif", b"svg", b"ico"))
         assert tema.MARCA.exists() and any(tema.MARCA.iterdir()) and not j.b_salvar.icon().pixmap(20, 20).isNull()
 
-    @item("OCR do Windows")
+    @item("OCR")
     def _():
         im = QImage(1200, 300, QImage.Format_Grayscale8)
         im.fill(QColor("white"))
@@ -131,7 +136,7 @@ def provar(pasta) -> int:
 
     @item("conexão segura para baixar")
     def _():
-        assert QSslSocket.supportsSsl() and "schannel" in QSslSocket.availableBackends(), QSslSocket.availableBackends()
+        assert QSslSocket.supportsSsl() and ("schannel" if windows else "openssl") in QSslSocket.availableBackends(), QSslSocket.availableBackends()
         DialogoModelo([recorte.OLHO]).reject()
 
     @item("recorte por modelo")
@@ -200,7 +205,7 @@ def provar(pasta) -> int:
         a.fechar(True)
         return r
 
-    @item("ataque: programa falso do Windows")
+    @item("ataque: programa falso do Windows", so_windows=True)
     def _():
         from types import SimpleNamespace as N
         chamado, antes = [], impressao.QProcess
@@ -259,7 +264,7 @@ def provar(pasta) -> int:
             recorte.PASTAS = antes
         raise AssertionError("o modelo trocado foi aceito")
 
-    @item("ataque: atualização falsa")
+    @item("ataque: atualização falsa", so_windows=True)
     def _():
         # aviso assinado com uma chave descartável, que não é a do app
         aviso = '{"recado": "{\\"versao\\": \\"9.0.0\\", \\"tamanho\\": 1, \\"sha256\\": \\"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\\", \\"novidades\\": \\"ação\\"}", "assinatura": "U1NIU0lHAAAAAQAAAGgAAAATZWNkc2Etc2hhMi1uaXN0cDI1NgAAAAhuaXN0cDI1NgAAAEEEPH2eyiqsw/PcNcLfAQjLWcE4JNdKMyyaKAhA3XRMf6WqQHiPpRots0s1akbTeFE0rDhcsQIMHJCOA33sMTsexgAAAA9jYXJhbWVsby12ZXJzYW8AAAAAAAAABnNoYTUxMgAAAGQAAAATZWNkc2Etc2hhMi1uaXN0cDI1NgAAAEkAAAAgGFNBdxMyJl2jNBehxcX9NL0Jth6lfaOjto1JsZGm208AAAAhAP83+M4b53Ym20bPO4r8zPzrJjQvwUK7q0uXcnlllv5e"}'.encode()
@@ -284,16 +289,17 @@ def provar(pasta) -> int:
         from PySide6.QtCore import QPointF
         from PySide6.QtGui import QPolygonF
         from editor import aparelhos, folha
-        from winrt.windows.devices.scanners import ImageScannerFormat, ImageScannerResolution
-        from winrt.windows.media.capture import MediaCapture
-        from winrt.windows.media.capture.frames import MediaFrameSourceKind
-        from winrt.windows.storage import StorageFolder
-        with ThreadPoolExecutor(1) as e:  # como no app: o Windows recusa essas perguntas na linha principal
-            for c in ("IMAGE_SCANNER", "VIDEO_CAPTURE"):
-                e.submit(aparelhos._do_windows, c).result(30)
-            e.submit(aparelhos.listar).result(30)
-            e.submit(lambda: MediaCapture().close()).result(30)
-        assert ImageScannerResolution(300.0, 300.0).dpi_x == 300 and ImageScannerFormat.PNG and MediaFrameSourceKind.COLOR is not None and StorageFolder
+        if windows:
+            from winrt.windows.devices.scanners import ImageScannerFormat, ImageScannerResolution
+            from winrt.windows.media.capture import MediaCapture
+            from winrt.windows.media.capture.frames import MediaFrameSourceKind
+            from winrt.windows.storage import StorageFolder
+            with ThreadPoolExecutor(1) as e:  # como no app: o Windows recusa essas perguntas na linha principal
+                for c in ("IMAGE_SCANNER", "VIDEO_CAPTURE"):
+                    e.submit(aparelhos._do_windows, c).result(30)
+                e.submit(aparelhos.listar).result(30)
+                e.submit(lambda: MediaCapture().close()).result(30)
+            assert ImageScannerResolution(300.0, 300.0).dpi_x == 300 and ImageScannerFormat.PNG and MediaFrameSourceKind.COLOR is not None and StorageFolder
         foto = QImage(900, 1200, QImage.Format_RGB32)
         foto.fill(QColor(60, 50, 45))
         p = QPainter(foto)
@@ -354,6 +360,10 @@ def provar(pasta) -> int:
             assert idioma.ler(i)["Salvar"] != "Salvar", i
         for i in ("pt_BR", "es", "fr"):
             assert QTranslator().load(f"qtbase_{i}", QLibraryInfo.path(QLibraryInfo.TranslationsPath)), f"qtbase_{i}"
+
+    @item("programas de fora sem as bibliotecas do Caramelo")
+    def _():
+        assert windows or not os.environ.get("LD_LIBRARY_PATH"), os.environ["LD_LIBRARY_PATH"]
 
     @item("licenças")
     def _():

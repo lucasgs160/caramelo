@@ -1,4 +1,4 @@
-"""Prova o programa gerado, de fora, como a pessoa usaria. Uso: provar.py caminho\\Caramelo.exe
+"""Prova o programa gerado, de fora, como a pessoa usaria. Uso: provar.py caminho\\Caramelo.exe, ou o do Linux
 
 Cada parte roda com dados próprios e temporários. As funções internas são exercidas por --provar, que
 só existe para isto e só age sobre a pasta indicada.
@@ -7,6 +7,7 @@ import ctypes
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -14,10 +15,12 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+WINDOWS = sys.platform == "win32"
 exe = Path(sys.argv[1]).resolve()
 base = Path(tempfile.mkdtemp(prefix="caramelo-prova-"))
 FALSOS = ["rundll32.exe", "Caramelo.exe", "python314.dll", "python3.dll", "Qt6Core.dll", "Qt6Gui.dll", "version.dll", "dwmapi.dll", "uxtheme.dll", "winmm.dll",
           "netapi32.dll", "userenv.dll", "wtsapi32.dll", "d3d11.dll", "dxgi.dll", "cryptbase.dll", "profapi.dll", "vcruntime140.dll", "msvcp140.dll", "onnxruntime.dll"]
+FALSOS += ["libpython3.14.so.1.0", "libQt6Core.so.6", "libQt6Gui.so.6", "libssl.so.3", "libcups.so.2", "libEGL.so.1", "xdg-open"]
 
 
 def ambiente(nome):
@@ -25,6 +28,9 @@ def ambiente(nome):
     d.mkdir()
     # sem nada do Python deste computador no caminho
     e = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "VIRTUAL_ENV", "QT_"))}
+    if not WINDOWS:
+        e |= {k: v for k, v in os.environ.items() if k == "QT_QPA_PLATFORM"}
+        return d, {**e, "PATH": "/usr/bin:/bin", "HOME": str(d), "XDG_DATA_HOME": str(d), "EDITOR_PDF_DADOS": str(d / "dados"), "CARAMELO_IDIOMA": "pt"}
     return d, {**e, "PATH": r"C:\Windows\System32;C:\Windows", "LOCALAPPDATA": str(d), "EDITOR_PDF_DADOS": str(d / "dados"), "CARAMELO_IDIOMA": "pt"}
 
 
@@ -32,10 +38,11 @@ def funcoes():
     d, e = ambiente("funcoes")
     modelos = Path(__file__).resolve().parent.parent / "modelos"
     if modelos.exists():
-        (d / "Caramelo" / "modelos").mkdir(parents=True)
+        destino = d / ("Caramelo" if WINDOWS else "caramelo") / "modelos"
+        destino.mkdir(parents=True)
         for m in (*modelos.glob("*.onnx"), *modelos.glob("gsdll64-*.dll")):
-            shutil.copyfile(m, d / "Caramelo" / "modelos" / m.name)
-    r = subprocess.run([str(exe), "--provar", str(d)], env=e, cwd=d, timeout=100)
+            shutil.copyfile(m, destino / m.name)
+    r = subprocess.run([str(exe), "--provar", str(d)], env=e, cwd=d, timeout=200)
     f = d / "resultado.json"
     itens = json.loads(f.read_text("utf-8")) if f.exists() else {"abriu": "não respondeu"}
     return {**itens, "saída": "ok" if r.returncode == 0 else str(r.returncode)}
@@ -64,7 +71,7 @@ def segunda_abertura():
         while not cond() and time.time() - t < 30:
             time.sleep(.1)
         return cond()
-    p = subprocess.Popen([str(exe), pdfs[0]], env=e, cwd=baixados)
+    p = subprocess.Popen([str(exe), pdfs[0]], env=e, cwd=baixados, start_new_session=not WINDOWS)
     try:
         if not espera(lambda: abas() == 1):
             return {"primeiro PDF": "não abriu"}
@@ -74,6 +81,8 @@ def segunda_abertura():
         ok = espera(lambda: abas() == 2)
 
         def saiu():  # o Windows não deixa mudar o nome da pasta em que um programa está
+            if not WINDOWS:
+                return not usam(baixados)
             if baixados.exists():
                 try:
                     baixados.rename(d / "outra")
@@ -84,8 +93,19 @@ def segunda_abertura():
                 "ataque: arquivos falsos na pasta do PDF": "ok" if espera(saiu) else "o app continua usando a pasta do PDF",
                 "erros.log": "ok" if not (d / "dados" / "erros.log").exists() else (d / "dados" / "erros.log").read_text("utf-8")}
     finally:
-        p.kill()
+        p.kill() if WINDOWS else os.killpg(p.pid, signal.SIGKILL)  # o AppImage pode ter outro processo por baixo
         p.wait()
+
+
+def usam(pasta: Path) -> bool:
+    """No Linux, algum Caramelo está nesta pasta ou usa um arquivo de programa dela?"""
+    for p in Path("/proc").glob("[0-9]*"):
+        try:
+            if Path(os.readlink(p / "cwd")).is_relative_to(pasta) or any(f"{pasta}/" in x and not x.endswith(".pdf") for x in (p / "maps").read_text("utf-8", "replace").splitlines()):
+                return True
+        except OSError:
+            pass  # já terminou, ou é de outra conta
+    return False
 
 
 def janelas(pid) -> list[str]:
@@ -159,7 +179,8 @@ if __name__ == "__main__":
     with ThreadPoolExecutor() as ex:
         partes = [ex.submit(f) for f in (funcoes, segunda_abertura)]
         tudo = {k: v for p in partes for k, v in p.result().items()}
-    tudo |= botao_direito()  # sozinha: ela conta os programas abertos
+    if WINDOWS:
+        tudo |= botao_direito()  # sozinha: ela conta os programas abertos
     for k, v in tudo.items():
         print(f"{'  ' if v.startswith('ok') else '!!'} {k}: {v}")
     ruins = [k for k, v in tudo.items() if not v.startswith("ok")]

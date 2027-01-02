@@ -20,6 +20,12 @@ def pasta_pessoal() -> Path:
     return (Path(x) if os.path.isabs(x) else Path.home() / ".local" / "share") / "caramelo"
 
 
+def appimage(raiz) -> str:
+    """O arquivo .AppImage de onde este Caramelo saiu, ou "". A variável também chega de outro AppImage que o tenha aberto."""
+    arq, dentro = os.environ.get("APPIMAGE", ""), os.environ.get("APPDIR", "")
+    return arq if dentro and os.path.isfile(arq) and Path(raiz).resolve().is_relative_to(Path(dentro).resolve()) else ""
+
+
 def idiomas() -> list[str]:
     """As línguas da pessoa, em ordem de preferência e sem o país: ["pt", "en"]. Vazia se o sistema não diz."""
     e = os.environ.get

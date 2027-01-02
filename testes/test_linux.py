@@ -178,3 +178,39 @@ def test_formatos_so_onde_o_conversor_serve(app, tmp_path, monkeypatch, tem):
     assert len(vazia) == (3 if tem else 0) and len(tem_no_menu()) == (3 if tem else 0)
     assert len(extras.DialogoExtras(j).linhas) == (3 if tem else 2)
     j.close()
+
+
+def test_reabrir_pelo_appimage(tmp_path, monkeypatch):
+    """O AppImage se abre em uma pasta que some quando o primeiro processo termina: quem reabre tem de chamar o arquivo."""
+    arq, dentro = tmp_path / "Caramelo.AppImage", tmp_path / "montado"
+    (dentro / "usr" / "lib" / "caramelo").mkdir(parents=True)
+    arq.touch()
+    raiz = dentro / "usr" / "lib" / "caramelo"
+    monkeypatch.delenv("APPIMAGE", raising=False)
+    monkeypatch.delenv("APPDIR", raising=False)
+    assert linux.appimage(raiz) == ""
+    monkeypatch.setenv("APPIMAGE", str(arq))
+    monkeypatch.setenv("APPDIR", str(dentro))
+    assert linux.appimage(raiz) == str(arq)
+    assert linux.appimage(tmp_path / "usr" / "lib" / "caramelo") == ""  # as variáveis são de outro AppImage, que abriu o Caramelo
+    chamados = []
+    monkeypatch.setattr(subprocess, "Popen", lambda c, **k: chamados.append(c[0]))
+    monkeypatch.setattr(local, "WINDOWS", False)
+    monkeypatch.setattr(local, "linux", linux, raising=False)
+    monkeypatch.setattr(local, "RAIZ", raiz)
+    local.reabrir()
+    monkeypatch.setenv("APPDIR", "")
+    local.reabrir()
+    assert chamados == [str(arq), sys.executable]
+    arq.unlink()
+    monkeypatch.setenv("APPDIR", str(dentro))
+    assert linux.appimage(raiz) == ""
+
+
+def test_atalho_do_menu():
+    """O nome do arquivo e o da janela são o que o sistema usa para ligar a janela ao ícone."""
+    linhas = (RAIZ / "empacotar" / "linux" / "caramelo.desktop").read_bytes().decode().split("\n")
+    campos = dict(x.split("=", 1) for x in linhas if "=" in x)
+    assert campos["MimeType"] == "application/pdf;" and campos["Exec"] == "caramelo %F" and campos["Icon"] == "caramelo" and campos["StartupWMClass"] == "Caramelo"
+    assert all(f"Comment[{i}]" in campos for i in ("pt", "es", "fr")) and not any("\r" in x for x in linhas)
+    assert 'setDesktopFileName("caramelo")' in (RAIZ / "editor" / "__main__.py").read_text("utf-8")

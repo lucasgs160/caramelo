@@ -93,6 +93,8 @@ def reabrir():
     """Abre o Caramelo de novo, depois de esta janela ter guardado tudo e deixado de receber recados."""
     import subprocess
     programa, args = proprio()
+    if not WINDOWS:
+        programa = linux.appimage(RAIZ) or programa  # a pasta em que o AppImage se abriu some quando este processo termina
     subprocess.Popen([programa, *args], cwd=RAIZ, close_fds=True, env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
 
 

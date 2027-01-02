@@ -12,6 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -93,23 +94,28 @@ def cortar():
     trad.mkdir(parents=True, exist_ok=True)
     for n, b in guarda.items():
         (trad / n).write_bytes(b)
-    lic = PROG / "licencas"
+    licencas(PROG / "licencas", LEVADAS, ["- Ghostscript, para PDF/A e PDF/X: AGPL 3, da Artifex, baixado de https://github.com/ArtifexSoftware/ghostpdl-downloads"])
+    print(f"depois dos cortes: {tamanho(PROG):.0f} MB em {PROG}")
+
+
+def licencas(lic: Path, levadas, mais=()):
+    """Junta os textos das licenças do que vai no programa. `mais`: linhas para o LEIA-ME."""
     lic.mkdir(exist_ok=True)
+    python = next(p for p in (Path(sys.base_prefix) / "LICENSE.txt", Path(sysconfig.get_path("stdlib")) / "LICENSE.txt") if p.exists())
     for de, para in ((RAIZ / "LICENSE", "Caramelo - AGPL 3.txt"), (RAIZ / "MARCA.md", "Caramelo - nome e desenho.txt"),
-                     (Path(sys.base_prefix) / "LICENSE.txt", "Python - LICENSE.txt"), *((f, f.name) for f in (RAIZ / "licencas").glob("*.txt"))):
+                     (python, "Python - LICENSE.txt"), *((f, f.name) for f in (RAIZ / "licencas").glob("*.txt"))):
         shutil.copyfile(de, lic / para)
     linhas = [f"Caramelo {VERSAO}, © 2026 {AUTOR}, sob a licença GNU AGPL 3.", *([f"Código-fonte: {CODIGO}"] if CODIGO else []), "",
               "O Caramelo usa estes projetos. O texto de cada licença está nesta pasta.", ""]
-    for nome in LEVADAS:
+    for nome in levadas:
         d = md.distribution(nome)
         linhas.append(f"- {nome} {d.version}: {d.metadata.get('License-Expression') or (d.metadata.get('License') or '').splitlines()[:1] or 'ver o texto'}")
         for f in d.files or []:
             if any(x in f.as_posix().upper() for x in ("LICENSE", "LICENCE", "COPYING", "NOTICE", "THIRDPARTY")) and f.suffix.lower() in ("", ".txt", ".md", ".rst"):
                 if (o := Path(d.locate_file(f))).is_file():
                     shutil.copyfile(o, lic / f"{nome} - {f.name}{'' if f.suffix else '.txt'}")
-    linhas += ["- Qt, PySide6 e shiboken6 são usados sob a LGPL 3; os arquivos deles estão em _internal\\PySide6 e podem ser trocados.", "- Fontes Boldonse e Bricolage Grotesque: SIL Open Font License, em _internal\\editor\\marca", "- Python: PSF License", "- Modelos ISNet e MobileSAM: Apache 2.0, baixados de https://github.com/danielgatis/rembg", "- Ghostscript, para PDF/A e PDF/X: AGPL 3, da Artifex, baixado de https://github.com/ArtifexSoftware/ghostpdl-downloads"]
-    (lic / "LEIA-ME.txt").write_text("\n".join(linhas) + "\n", encoding="utf-8-sig")
-    print(f"depois dos cortes: {tamanho(PROG):.0f} MB em {PROG}")
+    linhas += ["- Qt, PySide6 e shiboken6 são usados sob a LGPL 3; os arquivos deles estão em _internal/PySide6 e podem ser trocados.", "- Fontes Boldonse e Bricolage Grotesque: SIL Open Font License, em _internal/editor/marca", "- Python: PSF License", "- Modelos ISNet e MobileSAM: Apache 2.0, baixados de https://github.com/danielgatis/rembg", *mais]
+    (lic / "LEIA-ME.txt").write_text("\n".join(linhas) + "\n", encoding="utf-8-sig" if os.name == "nt" else "utf-8")
 
 
 def lista_de_extras(destino: Path, arquivos=None, origem=None):
