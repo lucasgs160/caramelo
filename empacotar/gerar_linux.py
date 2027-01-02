@@ -72,6 +72,9 @@ def cortar():
     for p in list(DENTRO.rglob("*")):
         if p.is_symlink() and not p.exists():  # apontava para algo cortado
             p.unlink()
+    for p in DENTRO.glob("libpython3*.so*"):  # mais da metade são dados para depurar o Python
+        if not p.is_symlink():
+            rodar("strip", "--strip-unneeded", p)
     while True:  # as bibliotecas que vieram do sistema de quem gera por causa de algo cortado
         usadas = {n for f in elfs(PROG) for n in precisa(f)}
         sobras = [f for f in elfs(DENTRO) if f.parent == DENTRO and f.name not in usadas and not f.name.startswith("libpython")]  # esta, o próprio programa carrega

@@ -25,13 +25,13 @@ else
   if command -v dnf >/dev/null; then  # o que um Fedora com tela já tem
     pegar libglvnd-glx libglvnd-egl libglvnd-opengl fontconfig freetype dbus-libs glib2 libX11 libX11-xcb libxcb cups-libs libwayland-client libwayland-cursor libwayland-egl openssl-libs
   else
-    pegar $(dpkg-deb -f instalador/*.deb Depends | tr ',' '\n' | sed 's/|.*//; s/(.*//' | while read -r p; do apt-cache show "$p" >/dev/null 2>&1 && apt-cache policy "$p" | grep -q 'Candidate: [0-9]' && echo "$p" || echo "${p}t64"; done)
+    pegar $(dpkg-deb -f instalador/*.deb Depends | tr ',' '\n' | sed 's/|.*//; s/(.*//')  # os nomes do Debian 12
   fi
 fi
 
 echo "== bibliotecas que o sistema não tem"
 find "$pasta" -type f \( -name '*.so*' -o -name caramelo \) ! -name libqgtk3.so -print0 | while IFS= read -r -d '' f; do
-  ldd "$f" 2>&1 | grep -E 'not found|version .* not found' | sed "s|^|${f#"$pasta"/}:|" || true
+  LD_LIBRARY_PATH="$pasta/_internal" ldd "$f" 2>&1 | grep -E 'not found|version .* not found' | sed "s|^|${f#"$pasta"/}:|" || true
 done | tee /tmp/falta.txt
 [ ! -s /tmp/falta.txt ] || falta "faltam bibliotecas"
 
