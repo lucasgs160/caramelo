@@ -132,7 +132,7 @@ jobs:
       - name: Instalar a área de trabalho, a impressora e o Caramelo
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends cups printer-driver-cups-pdf poppler-utils libglib2.0-bin shared-mime-info desktop-file-utils fonts-dejavu-core dbus-daemon \
+          sudo apt-get install -y -qq --no-install-recommends cups printer-driver-cups-pdf poppler-utils libglib2.0-bin shared-mime-info desktop-file-utils fonts-dejavu-core dbus-daemon python3-pil \
             ${{ matrix.ambiente == 'gnome' && 'gnome-shell nautilus python3-gi at-spi2-core dconf-gsettings-backend adwaita-icon-theme' || 'xvfb openbox thunar xdotool wmctrl xclip imagemagick x11-utils x11-xserver-utils x11-xkb-utils' }} ./instalador/*.deb
           sudo systemctl start cups
           lpstat -p -d; sudo lpadmin -d PDF -o PageSize=A4; sudo lpadmin -p PDF -o PageSize=A4

@@ -16,6 +16,8 @@ import sys
 import time
 from pathlib import Path
 
+from PIL import Image, ImageChops
+
 BASE = Path("/tmp/usar")
 FOTOS = Path("/tmp/provas")
 TELAS = ((1366, 768), (1280, 720))
@@ -78,6 +80,11 @@ class X11:
     def tecla(self, codigo, desce):
         rodar("xdotool", "keydown" if desce else "keyup", "Escape" if codigo == 1 else codigo + 8)  # "9" seria o algarismo, não a tecla
 
+    def clicar(self, j, vezes):
+        """No primeiro arquivo da pasta."""
+        rodar("xdotool", "mousemove", "--window", j["id"], 240, 110)
+        rodar("xdotool", "click", "--repeat", vezes, "--delay", 90, 1)
+
     def janelas(self):
         ativa = int(rodar("xdotool", "getactivewindow") or 0)
         r = []
@@ -111,12 +118,17 @@ class Gnome:
             print(Path("/tmp/gnome.txt").read_text()[-5000:])
             sys.exit("::error::o GNOME não abriu")
         print(rodar("gnome-shell", "--version"), "telas:", self.js("global.display.get_n_monitors()"))
-        self.js("Main.overview.hide()")
+        ate(lambda: self.js("!Main.layoutManager._startingUp"))  # antes disso, a visão geral ficaria aberta na segunda tela, por cima de tudo
+        self.js("Main.overview.hide(); 1")
+        if not ate(lambda: self.js("!Main.overview.visible && !Main.overview.animationInProgress")):
+            sys.exit("::error::preparo: a visão geral do GNOME não fechou")
         os.environ.pop("DISPLAY", None)
         self.sessao, = self.chamar("org.gnome.Mutter.RemoteDesktop", "/org/gnome/Mutter/RemoteDesktop", "org.gnome.Mutter.RemoteDesktop", "CreateSession")
         self.chamar("org.gnome.Mutter.RemoteDesktop", self.sessao, "org.gnome.Mutter.RemoteDesktop.Session", "Start")
         for desce in (True, False):  # o teclado só passa a existir na primeira tecla, que nenhum programa recebe
             self.tecla(T["shift"], desce)
+        self.js("global.rato = (global.stage.context?.get_backend?.() ?? imports.gi.Clutter.get_default_backend()).get_default_seat().create_virtual_device(imports.gi.Clutter.InputDeviceType.POINTER_DEVICE); 1")
+        self.mover(5, 400)
         time.sleep(1)
 
     def chamar(self, nome, obj, interface, metodo, args=None):
@@ -134,6 +146,18 @@ class Gnome:
 
     def tecla(self, codigo, desce):
         self.chamar("org.gnome.Mutter.RemoteDesktop", self.sessao, "org.gnome.Mutter.RemoteDesktop.Session", "NotifyKeyboardKeycode", self.GLib.Variant("(ub)", (codigo, desce)))
+
+    def mover(self, x, y):
+        self.js(f"global.rato.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), {x}, {y}); 1")
+
+    def clicar(self, j, vezes):
+        x, y = self.js(f"const r = global.get_window_actors().map(a => a.meta_window).find(w => w.get_id() == {j['id']}).get_frame_rect(); [r.x, r.y]")
+        self.mover(x + 280, y + 130)
+        time.sleep(.3)
+        for _ in range(vezes):
+            for estado in ("PRESSED", "RELEASED"):
+                self.js(f"global.rato.notify_button(imports.gi.GLib.get_monotonic_time(), 1, imports.gi.Clutter.ButtonState.{estado}); 1")
+                time.sleep(.03)
 
     def janelas(self):
         return self.js("global.get_window_actors().map(a => a.meta_window).map(w => ({id: w.get_id(), classe: (w.get_wm_class() || '').toLowerCase(), titulo: w.get_title() || '', "
@@ -201,7 +225,8 @@ def item(nome):
                 if "aramelo" in x and "usar.py" not in x:
                     print("processo:", x[:160])
             if Path("/tmp/pasta.txt").exists():
-                print("".join(f"pasta: {x}\n" for x in Path("/tmp/pasta.txt").read_text(errors="replace").splitlines()[-15:]))
+                ditos = [x for x in Path("/tmp/pasta.txt").read_text(errors="replace").splitlines() if x and not re.search("CRITICAL|WARNING|warning|xkbcommon|Tracker", x)]
+                print("\n".join(f"pasta: {x}" for x in ditos[-8:]))
         try:
             m.foto(f"{ambiente}-{len(resultado):02}")
         except Exception as e:
@@ -211,17 +236,21 @@ def item(nome):
 
 
 def abrir_pela_pasta(arq: Path):
-    """Como quem dá dois cliques: abre a pasta, com o arquivo escolhido (ou todos, se há mais de um), e aperta Enter."""
+    """Com dois cliques. Se a pasta tem mais de um arquivo, escolhe todos e aperta Enter."""
     antes = {j["id"] for j in m.janelas()}
     with open("/tmp/pasta.txt", "a") as f:  # o que a pasta e o Caramelo aberto por ela escrevem
-        subprocess.Popen(["nautilus", "--new-window", "--select", str(arq)] if ambiente == "gnome" else ["thunar", str(arq.parent)], stdout=f, stderr=f)
-    assert ate(lambda: [j for j in m.janelas() if j["classe"] == m.arquivos and j["foco"] and j["id"] not in antes]), "a pasta não abriu na frente"
+        subprocess.Popen(["nautilus", "--new-window", str(arq.parent)] if ambiente == "gnome" else ["thunar", str(arq.parent)], stdout=f, stderr=f)
+    pasta = ate(lambda: [j for j in m.janelas() if j["classe"] == m.arquivos and j["foco"] and j["id"] not in antes])
+    assert pasta, "a pasta não abriu na frente"
     time.sleep(3)
-    if ambiente != "gnome" or len(list(arq.parent.iterdir())) > 1:
+    varios = len(list(arq.parent.iterdir())) > 1
+    m.clicar(pasta[0], 1 if varios else 2)
+    if varios:
+        time.sleep(.7)
         teclar("a", com=("ctrl",))
         time.sleep(.7)
-    m.foto(f"{ambiente}-pasta-{arq.parent.name.replace(' ', '-')}")
-    teclar("enter")
+        m.foto(f"{ambiente}-pasta")
+        teclar("enter")
 
 
 if __name__ == "__main__":
@@ -245,6 +274,7 @@ if __name__ == "__main__":
 
     @item("acentos do teclado")
     def _():
+        assert caramelo(foco=True), "não deu para testar: o Caramelo não está na frente"
         time.sleep(1)
         teclar("f", com=("ctrl",))
         teclar("a", "ç", "~", "a", "o", "espaco", "´", "e", "espaco", "~")
@@ -271,9 +301,22 @@ if __name__ == "__main__":
         assert {j["tela"] for j in cheias} == {0, 1}, f"as duas ficaram na mesma tela: {cheias}"
         onde = {j["titulo"].split(" - ")[0]: j["tela"] for j in cheias}
         assert onde == {"Tela do apresentador": aqui, "Apresentação": 1 - aqui}, f"a plateia veria as anotações, ou as telas estão trocadas: {onde}"
-        assert [j for j in cheias if j["foco"] and j["tela"] == aqui], f"as teclas não vão para a tela de quem apresenta: {cheias}"
+        # no GNOME, quem escolhe qual das duas recebe o teclado é o sistema; as duas obedecem às mesmas teclas
+        assert ate(lambda: caramelo(cheia=True, foco=True), 5), f"nenhuma das duas recebe as teclas: {cheias}"
+
+        def plateia(nome):
+            time.sleep(1.5)
+            m.foto(f"{ambiente}-plateia-{nome}")
+            x = TELAS[0][0] * (1 - aqui)
+            larg, alt = TELAS[1 - aqui]
+            return Image.open(FOTOS / f"{ambiente}-plateia-{nome}.png").convert("L").crop((x, 0, x + larg, alt))
+        antes = plateia("1")
         teclar("direita")
-        time.sleep(1.5)
+        depois = plateia("2")
+        branco = sum(depois.histogram()[250:]) / (depois.width * depois.height)
+        mudou = sum(ImageChops.difference(antes, depois).histogram()[60:]) / (depois.width * depois.height)
+        assert branco > .2 and mudou > .01, f"a plateia não viu a página virar: {branco:.0%} de branco, {mudou:.1%} mudou"
+        return f"ok (a página virou: {mudou:.1%} da tela da plateia mudou)"
 
     @item("sair da apresentação")
     def _():
