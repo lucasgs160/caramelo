@@ -118,10 +118,14 @@ class Gnome:
             print(Path("/tmp/gnome.txt").read_text()[-5000:])
             sys.exit("::error::o GNOME não abriu")
         print(rodar("gnome-shell", "--version"), "telas:", self.js("global.display.get_n_monitors()"))
-        ate(lambda: self.js("!Main.layoutManager._startingUp"))  # antes disso, a visão geral ficaria aberta na segunda tela, por cima de tudo
-        self.js("Main.overview.hide(); 1")
-        if not ate(lambda: self.js("!Main.overview.visible && !Main.overview.animationInProgress")):
-            sys.exit("::error::preparo: a visão geral do GNOME não fechou")
+        fechada, fim = 0, time.time() + 40
+        while fechada < 4:  # seguidas: a visão geral abre sozinha no começo, às vezes depois de o GNOME se dizer pronto, e cobriria tudo
+            if time.time() > fim:
+                sys.exit("::error::preparo: a visão geral do GNOME não fechou")
+            time.sleep(1)
+            fechada = fechada + 1 if self.js("!Main.layoutManager._startingUp && !Main.overview.visible && !Main.overview.animationInProgress") else 0
+            if not fechada:
+                self.js("Main.overview.hide(); 1")
         os.environ.pop("DISPLAY", None)
         self.sessao, = self.chamar("org.gnome.Mutter.RemoteDesktop", "/org/gnome/Mutter/RemoteDesktop", "org.gnome.Mutter.RemoteDesktop", "CreateSession")
         self.chamar("org.gnome.Mutter.RemoteDesktop", self.sessao, "org.gnome.Mutter.RemoteDesktop.Session", "Start")
