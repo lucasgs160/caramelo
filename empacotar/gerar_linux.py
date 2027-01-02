@@ -25,7 +25,7 @@ RUNTIME = ("https://github.com/AppImage/type2-runtime/releases/download/20251108
 
 # Sobras que o PyInstaller leva junto e o Caramelo não carrega. A lista do Windows não serve: aqui, platforminputcontexts
 # são os acentos do teclado, qopensslbackend é a conexão segura, e o Qt precisa do libQt6OpenGL para abrir a janela.
-SOBRAS = ["pymupdf/layout", "pymupdf/mupdf-devel", "PySide6/Qt/qml", *(f"PySide6/Qt/lib/libQt6{n}*" for n in ("Pdf", "Qml", "Quick", "VirtualKeyboard", "EglFS")),
+SOBRAS = ["pymupdf/layout", "pymupdf/mupdf-devel", "PySide6/Qt/qml", *(f"PySide6/Qt/lib/libQt6{n}*" for n in ("Pdf", "Qml", "Quick", "VirtualKeyboard", "EglFS", "EglFs")),
           *(f"PySide6/Qt/plugins/{n}" for n in ("generic", "networkinformation", "egldeviceintegrations", "imageformats/libqpdf.so", "tls/libqcertonlybackend.so",
                                                 "platforminputcontexts/libqtvirtualkeyboardplugin.so", "platforms/libqeglfs.so", "platforms/libqlinuxfb.so",
                                                 "platforms/libqminimal*.so", "platforms/libqvnc.so", "platforms/libqvkkhrdisplay.so"))]
@@ -72,23 +72,28 @@ def cortar():
     for p in list(DENTRO.rglob("*")):
         if p.is_symlink() and not p.exists():  # apontava para algo cortado
             p.unlink()
+    while True:  # as bibliotecas que vieram do sistema de quem gera por causa de algo cortado
+        usadas = {n for f in elfs(PROG) for n in precisa(f)}
+        sobras = [f for f in elfs(DENTRO) if f.parent == DENTRO and f.name not in usadas and not f.name.startswith("libpython")]  # esta, o próprio programa carrega
+        if not sobras:
+            break
+        for f in sobras:
+            print("tirada:", f.name)
+            f.unlink()
 
 
 def conferir() -> set[str]:
     """Tudo o que o programa pede está dentro dele ou na lista do sistema? Devolve os pacotes que o .deb tem de exigir."""
-    nomes, pacotes, falta, usadas = {p.name for p in PROG.rglob("*")}, set(SEMPRE), [], set()
+    nomes, pacotes, falta = {p.name for p in PROG.rglob("*")}, set(SEMPRE), []
     for f in elfs(PROG):
         opcional = any(fnmatch.fnmatch(f.as_posix(), o) for o in OPCIONAIS)
         for n in precisa(f):
-            usadas.add(n)
             if n in SISTEMA:
                 pacotes.add(SISTEMA[n])
             elif n not in nomes and not opcional:
                 falta.append(f"{f.relative_to(PROG)} pede {n}")
     if falta:
         sys.exit("Faltam bibliotecas no programa:\n" + "\n".join(falta))
-    soltas = [f.relative_to(PROG).as_posix() for f in elfs(DENTRO) if f.parent == DENTRO and f.name not in usadas]
-    print("bibliotecas levadas do sistema de quem gera que ninguém pede:", soltas or "nenhuma")
     return pacotes
 
 
@@ -182,6 +187,8 @@ if __name__ == "__main__":
     shutil.copytree(idiomas, PROG / "tessdata", dirs_exist_ok=True)
     licencas()
     print(f"depois dos cortes: {tamanho(PROG):.0f} MB em {PROG}\nexige: {', '.join(sorted(pacotes))}")
+    for f in sorted((p for p in PROG.rglob("*") if p.is_file() and not p.is_symlink()), key=lambda p: -p.stat().st_size)[:12]:
+        print(f"  {f.stat().st_size / 1e6:6.1f} MB {f.relative_to(PROG)}")
     SAIDA.mkdir(exist_ok=True)
     for f in (deb(pacotes), appimage()):
         print(f"{f.name}: {f.stat().st_size / 1e6:.0f} MB, SHA-256 {hashlib.sha256(f.read_bytes()).hexdigest()}")
