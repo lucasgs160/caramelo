@@ -220,7 +220,7 @@ class DialogoImpressao(Dialogo):
         raiz.setSpacing(0)
         lado = QWidget()
         lado.setObjectName("lateral")
-        lado.setFixedWidth(412)
+        lado.setFixedWidth(412 if WINDOWS else 432)  # no Linux, a mesma letra sai um pouco mais larga
         v = QVBoxLayout(lado)
         v.setContentsMargins(18, 18, 18, 18)
         f = QFormLayout()

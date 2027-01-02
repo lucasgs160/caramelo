@@ -174,6 +174,7 @@ def test_ctrl_p_e_enter_imprime(app, tmp_path, monkeypatch, windows):
         d.show()
         f = d.focusWidget()
         assert bool(f and f.objectName() == "principal") is not windows
+        assert windows or d.marcas.width() >= d.marcas.sizeHint().width()  # ficava cortada no Linux
         d.reject()
     j.close()
 
