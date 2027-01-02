@@ -111,3 +111,42 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends fuse3 xvfb xauth openbox libegl1 libopengl0 libcups2t64 libwayland-cursor0 libwayland-egl1 fonts-dejavu-core
           chmod +x instalador/*.AppImage
           xvfb-run -a -s "-screen 0 1366x768x24" bash -c 'openbox & sleep 1; CARAMELO_PROVA_REDE=1 python3 empacotar/provar.py instalador/*.AppImage'
+
+  usar:  # como uma pessoa: teclado com acentos, gerenciador de arquivos, duas telas e impressora
+    needs: gerar
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [ubuntu-24.04, ubuntu-26.04]
+        ambiente: [gnome, x11]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux
+          path: instalador
+      - name: Instalar a área de trabalho, a impressora e o Caramelo
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends cups printer-driver-cups-pdf poppler-utils libglib2.0-bin shared-mime-info desktop-file-utils fonts-dejavu-core dbus-daemon \
+            ${{ matrix.ambiente == 'gnome' && 'gnome-shell nautilus python3-gi at-spi2-core dconf-gsettings-backend adwaita-icon-theme' || 'xvfb openbox thunar xdotool wmctrl xclip imagemagick x11-utils x11-xserver-utils x11-xkb-utils' }} ./instalador/*.deb
+          sudo systemctl start cups
+          lpstat -p -d; sudo lpadmin -d PDF -o PageSize=A4; sudo lpadmin -p PDF -o PageSize=A4
+      - name: Usar
+        run: |
+          export XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"
+          LANG=C.UTF-8 CARAMELO_IDIOMA=pt dbus-run-session -- /usr/bin/python3 empacotar/linux/usar.py ${{ matrix.ambiente }}
+      - name: Registros
+        if: failure()
+        run: tail -n 60 /tmp/gnome.txt || true; sudo tail -n 30 /var/log/cups/error_log || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: uso-${{ matrix.sistema }}-${{ matrix.ambiente }}
+          path: /tmp/provas/*.png
+          if-no-files-found: ignore
+          retention-days: 7
