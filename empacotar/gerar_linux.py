@@ -41,7 +41,9 @@ SISTEMA = {
     **{f"lib{n}-2.0.so.0": "libglib2.0-0 | libglib2.0-0t64" for n in ("glib", "gobject", "gio", "gthread", "gmodule")},
     "libcups.so.2": "libcups2 | libcups2t64", "libssl.so.3": "libssl3 | libssl3t64", "libcrypto.so.3": "libssl3 | libssl3t64",
 }
-SEMPRE = {"libssl3 | libssl3t64"}  # o Qt a procura ao abrir a conexão, e por isso ela não aparece na conferência
+SEMPRE = {"libssl3 | libssl3t64", "ca-certificates"}  # o Qt os procura ao abrir a conexão, e por isso não aparecem na conferência
+# No AppImage, estas vão dentro: o Fedora 45, por exemplo, não traz mais a versão 3, e o Qt não usa outra.
+OPENSSL = ("libssl.so.3", "libcrypto.so.3")
 OPCIONAIS = ("*/platformthemes/libqgtk3.so",)  # usa o GTK se o sistema tiver; sem ele, o Qt desenha as janelas de arquivo
 
 
@@ -110,8 +112,12 @@ def licencas():
             continue
         r = subprocess.run(["dpkg", "-S", f"*/{f.name}"], capture_output=True, text=True)
         for pacote in {x.split(":")[0] for x in r.stdout.splitlines()}:
-            if (c := Path("/usr/share/doc") / pacote / "copyright").is_file():
-                shutil.copyfile(c, PROG / "licencas" / f"sistema - {pacote}.txt")
+            licenca_do_sistema(pacote, PROG / "licencas")
+
+
+def licenca_do_sistema(pacote: str, pasta: Path):
+    if (c := Path("/usr/share/doc") / pacote / "copyright").is_file():
+        shutil.copyfile(c, pasta / f"sistema - {pacote}.txt")
 
 
 def arvore(raiz: Path):
@@ -165,6 +171,11 @@ def appimage() -> Path:
         sys.exit("o runtime do AppImage não confere")
     raiz = BUILD / "AppDir"
     usr = arvore(raiz)
+    programa = usr / "lib" / "caramelo"
+    for n in OPENSSL:
+        shutil.copyfile(Path("/usr/lib/x86_64-linux-gnu") / n, programa / "_internal" / n)
+        (programa / "_internal" / n).chmod(0o755)
+    licenca_do_sistema("libssl3", programa / "licencas")
     (raiz / "AppRun").symlink_to("usr/lib/caramelo/caramelo")
     shutil.copyfile(usr / "share" / "applications" / "caramelo.desktop", raiz / "caramelo.desktop")
     shutil.copyfile(usr / "share" / "icons" / "hicolor" / "256x256" / "apps" / "caramelo.png", raiz / "caramelo.png")

@@ -138,6 +138,14 @@ def provar(pasta) -> int:
     def _():
         assert QSslSocket.supportsSsl() and ("schannel" if windows else "openssl") in QSslSocket.availableBackends(), QSslSocket.availableBackends()
         DialogoModelo([recorte.OLHO]).reject()
+        if os.environ.get("CARAMELO_PROVA_REDE"):  # de verdade, com os certificados do sistema
+            from PySide6.QtCore import QUrl
+            from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
+            rede = QNetworkAccessManager()
+            r = rede.head(QNetworkRequest(QUrl(recorte.endereco(recorte.OLHO))))
+            ate(r.isFinished)
+            assert r.error() == QNetworkReply.NoError, r.errorString()
+            return "ok (com a internet)"
 
     @item("recorte por modelo")
     def _():

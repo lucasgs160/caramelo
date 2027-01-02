@@ -23,7 +23,7 @@ else
   exe=/tmp/Caramelo.AppImage; export APPIMAGE_EXTRACT_AND_RUN=1  # um contêiner não deixa montar o disco
   (cd /tmp && ./Caramelo.AppImage --appimage-extract >/dev/null); pasta=/tmp/squashfs-root/usr/lib/caramelo
   if command -v dnf >/dev/null; then  # o que um Fedora com tela já tem
-    pegar libglvnd-glx libglvnd-egl libglvnd-opengl fontconfig freetype dbus-libs glib2 libX11 libX11-xcb libxcb cups-libs libwayland-client libwayland-cursor libwayland-egl openssl-libs
+    pegar libglvnd-glx libglvnd-egl libglvnd-opengl fontconfig freetype dbus-libs glib2 libX11 libX11-xcb libxcb cups-libs libwayland-client libwayland-cursor libwayland-egl ca-certificates
   else
     pegar $(dpkg-deb -f instalador/*.deb Depends | tr ',' '\n' | sed 's/|.*//; s/(.*//')  # os nomes do Debian 12
   fi
@@ -36,7 +36,7 @@ done | tee /tmp/falta.txt
 [ ! -s /tmp/falta.txt ] || falta "faltam bibliotecas"
 
 if command -v dnf >/dev/null; then pegar python3 xorg-x11-server-Xvfb openbox dejavu-sans-fonts ImageMagick procps-ng
-else pegar python3 xvfb xauth openbox fonts-dejavu-core imagemagick x11-utils procps desktop-file-utils libglib2.0-bin; fi
+else pegar python3 xvfb xauth openbox fonts-dejavu-core imagemagick x11-utils procps desktop-file-utils shared-mime-info libglib2.0-bin; fi
 
 if [ "$tela" = wayland ]; then
   pegar weston
@@ -49,12 +49,12 @@ else
   export DISPLAY=:9; sleep 2; openbox >/dev/null 2>&1 &
   sleep 1
 fi
-python3 empacotar/provar.py "$exe"
+CARAMELO_PROVA_REDE=1 python3 empacotar/provar.py "$exe"
 
 if [ "$tipo" = deb ] && [ "$tela" = x11 ]; then
   echo "== menu, ícone e tipo de arquivo"
   desktop-file-validate /usr/share/applications/caramelo.desktop
-  gio mime application/pdf | grep -q caramelo.desktop || falta "não aparece em Abrir com"
+  m=$(gio mime application/pdf 2>&1 || true); [[ $m == *caramelo.desktop* ]] || falta "não aparece em Abrir com: $m"
   [ -f /usr/share/icons/hicolor/256x256/apps/caramelo.png ] || falta "sem ícone"
   printf '%%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 500]>>endobj trailer<</Root 1 0 R>>' > "/tmp/um ação.pdf"
   LANG=pt_BR.UTF-8 setsid caramelo >/tmp/saida.txt 2>&1 & sleep 7

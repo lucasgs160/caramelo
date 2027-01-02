@@ -1,15 +1,14 @@
 [Desktop Entry]
 Type=Application
-Version=1.5
 Name=Caramelo
 GenericName=PDF reader and editor
 GenericName[pt]=Leitor e editor de PDF
 GenericName[es]=Lector y editor de PDF
 GenericName[fr]=Lecteur et éditeur de PDF
-Comment=PDF reader and editor
-Comment[pt]=Leitor e editor de PDF
-Comment[es]=Lector y editor de PDF
-Comment[fr]=Lecteur et éditeur de PDF
+Comment=Read, edit and sign PDF files
+Comment[pt]=Leia, edite e assine arquivos PDF
+Comment[es]=Lee, edita y firma archivos PDF
+Comment[fr]=Lire, modifier et signer des fichiers PDF
 Keywords=pdf;
 Exec=caramelo %F
 Icon=caramelo

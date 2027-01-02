@@ -98,9 +98,11 @@ def segunda_abertura():
 
 
 def usam(pasta: Path) -> bool:
-    """No Linux, algum Caramelo está nesta pasta ou usa um arquivo de programa dela?"""
+    """No Linux, algum Caramelo está nesta pasta ou usa um arquivo de programa dela? O que abre o AppImage não conta: não carrega nada."""
     for p in Path("/proc").glob("[0-9]*"):
         try:
+            if Path(os.readlink(p / "exe")).name != "caramelo":
+                continue
             if Path(os.readlink(p / "cwd")).is_relative_to(pasta) or any(f"{pasta}/" in x and not x.endswith(".pdf") for x in (p / "maps").read_text("utf-8", "replace").splitlines()):
                 return True
         except OSError:

@@ -110,4 +110,4 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends fuse3 xvfb xauth openbox libegl1 libopengl0 libcups2t64 libwayland-cursor0 libwayland-egl1 fonts-dejavu-core
           chmod +x instalador/*.AppImage
-          xvfb-run -a -s "-screen 0 1366x768x24" bash -c 'openbox & sleep 1; python3 empacotar/provar.py instalador/*.AppImage'
+          xvfb-run -a -s "-screen 0 1366x768x24" bash -c 'openbox & sleep 1; CARAMELO_PROVA_REDE=1 python3 empacotar/provar.py instalador/*.AppImage'
